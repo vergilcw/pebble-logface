@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install emulator system libraries
         run: sudo apt-get update && sudo apt-get install -y libsdl2-2.0-0 libfreetype6 libpixman-1-0 libglib2.0-0
@@ -27,13 +27,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.local/share/pebble-sdk/SDKs
-          key: pebble-sdk-${{ runner.os }}-v1
+          key: pebble-sdk-${{ runner.os }}-py313-v2
 
       - name: Install Pebble tool and SDK
         run: |
           pip install pebble-tool
-          pebble sdk install latest || pebble sdk activate "$(ls ~/.local/share/pebble-sdk/SDKs | sort -V | tail -1)"
-          pebble --version
+          pebble sdk install latest
+          pebble --version | tee /dev/stderr | grep -q "active SDK: v"
 
       - name: Unit tests (host)
         run: make test
