@@ -17,7 +17,7 @@ A clean, large, legible analog watch face for **Pebble Time 2** and **Pebble Rou
 ## Build
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install pebble-tool
+pip install uv pebble-tool
 pebble sdk install latest
 make test                          # host unit tests
 pebble build

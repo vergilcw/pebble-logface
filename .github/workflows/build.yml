@@ -31,7 +31,7 @@ jobs:
 
       - name: Install Pebble tool and SDK
         run: |
-          pip install pebble-tool
+          pip install uv pebble-tool
           pebble sdk install latest
           pebble --version | tee /dev/stderr | grep -q "active SDK: v"
 
