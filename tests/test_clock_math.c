@@ -1,17 +1,7 @@
 // Host-side unit tests for src/c/core. Run with: make test
 #include <stdio.h>
 #include "../src/c/core/clock_math.h"
-
-static int s_failures = 0;
-
-#define EXPECT_EQ(actual, expected)                                                   \
-  do {                                                                                \
-    long a_ = (long)(actual), e_ = (long)(expected);                                  \
-    if (a_ != e_) {                                                                   \
-      printf("FAIL %s:%d: %s = %ld, expected %ld\n", __FILE__, __LINE__, #actual, a_, e_); \
-      s_failures++;                                                                   \
-    }                                                                                 \
-  } while (0)
+#include "test_util.h"
 
 static void test_minute_angle(void) {
   EXPECT_EQ(lf_minute_angle(0, 0), 0);
@@ -40,10 +30,5 @@ int main(void) {
   test_minute_angle();
   test_hour_angle();
   test_second_angle();
-  if (s_failures) {
-    printf("%d failure(s)\n", s_failures);
-    return 1;
-  }
-  printf("All tests passed\n");
-  return 0;
+  return test_report("clock_math");
 }

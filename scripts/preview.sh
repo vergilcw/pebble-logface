@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build LogFace and save emulator screenshots of both watches at a fixed time.
+# Usage: scripts/preview.sh [out_dir] [time HH:MM:SS]
+# Env:   LF_FONT=<index> selects a candidate numeral font (see src/c/main.c).
+#        PEBBLE_VNC=--vnc (default) for headless machines; set PEBBLE_VNC= on a desktop.
+set -euo pipefail
+out_dir="${1:-screenshots}"
+when="${2:-10:09:30}"
+vnc="${PEBBLE_VNC---vnc}"
+mkdir -p "$out_dir"
+pebble build >/dev/null
+for platform in emery gabbro; do
+  pebble install --emulator "$platform" $vnc build/*.pbw >/dev/null \
+    || pebble install --emulator "$platform" $vnc build/*.pbw >/dev/null
+  pebble emu-set-time --emulator "$platform" $vnc "$when" >/dev/null
+  sleep 2
+  pebble screenshot --emulator "$platform" $vnc --no-open "$out_dir/${platform}.png" >/dev/null
+  echo "$out_dir/${platform}.png"
+done

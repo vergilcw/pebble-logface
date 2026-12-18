@@ -1,15 +1,18 @@
 # Convenience targets. The watch build itself is `pebble build`.
 CC ?= cc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror -O1
+CORE_SRC := $(wildcard src/c/core/*.c)
+CORE_HDR := $(wildcard src/c/core/*.h)
+TESTS := $(patsubst tests/%.c,tests/bin/%,$(wildcard tests/test_*.c))
 
 .PHONY: test build clean
 
-test: tests/bin/test_clock_math
-	tests/bin/test_clock_math
+test: $(TESTS)
+	@for t in $(TESTS); do $$t || exit 1; done
 
-tests/bin/test_clock_math: tests/test_clock_math.c src/c/core/clock_math.c src/c/core/clock_math.h
-	mkdir -p tests/bin
-	$(CC) $(CFLAGS) -o $@ tests/test_clock_math.c src/c/core/clock_math.c
+tests/bin/%: tests/%.c tests/test_util.h $(CORE_SRC) $(CORE_HDR)
+	@mkdir -p tests/bin
+	$(CC) $(CFLAGS) -o $@ $< $(CORE_SRC)
 
 build:
 	pebble build

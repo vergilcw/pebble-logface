@@ -2,7 +2,11 @@
   "name": "pebble-logface",
   "author": "LogFace",
   "version": "0.1.0",
-  "keywords": ["pebble-app", "watchface", "analog"],
+  "keywords": [
+    "pebble-app",
+    "watchface",
+    "analog"
+  ],
   "private": true,
   "dependencies": {},
   "pebble": {
@@ -10,13 +14,77 @@
     "uuid": "c676d2bc-df0d-4fbd-8652-f0608b2730ee",
     "sdkVersion": "3",
     "enableMultiJS": true,
-    "targetPlatforms": ["emery", "gabbro"],
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
     "watchapp": {
       "watchface": true
     },
     "messageKeys": [],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "type": "font",
+          "name": "LF_MICHROMA_28",
+          "file": "fonts/Michroma-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_MICHROMA_24",
+          "file": "fonts/Michroma-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_ORBITLF_38",
+          "file": "fonts/OrbitLF-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_ORBITLF_32",
+          "file": "fonts/OrbitLF-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_SAIRA_38",
+          "file": "fonts/SairaSemiCondensed-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_SAIRA_34",
+          "file": "fonts/SairaSemiCondensed-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_B612_36",
+          "file": "fonts/B612-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_B612_32",
+          "file": "fonts/B612-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_ATKINSON_40",
+          "file": "fonts/AtkinsonHyperlegible-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_ATKINSON_36",
+          "file": "fonts/AtkinsonHyperlegible-Bold.ttf",
+          "characterRegex": "[0-9]"
+        }
+      ]
     }
   }
 }
