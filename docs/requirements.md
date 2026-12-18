@@ -1,0 +1,128 @@
+# LogFace — Requirements
+
+Status: **Draft** · Targets: Pebble Time 2 (`emery`, 200×228 rect) and Pebble Round 2 (`gabbro`, 260×260 round)
+
+## 1. Vision
+
+A clean, large, highly legible analog watch face built for everyday use, with
+deep per-element customization. On round hardware the default look is
+aviator-style: big numerals, bold hands and markers, no decorative styling.
+
+LogFace is an **original** watch face. It takes inspiration from the qualities of
+classic minimalist analog faces (clean layout, big type, per-element colors) but
+does not copy any other watch face's code, artwork, name or font files.
+
+## 2. Design principles
+
+1. **Legibility first.** Every default must read at a glance, in sunlight and in dim light.
+2. **Utility, no flair.** No ornamental textures, gradients or shadows by default.
+3. **Customizable, not complicated.** Sensible defaults; advanced options grouped and collapsible.
+4. **Battery-respectful.** Minute-level redraws by default; second hand optional.
+5. **Same face, two shapes.** Rect and round share one layout engine; per-shape defaults differ.
+
+## 3. Functional requirements
+
+### 3.1 Dial
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| D1 | Hour and minute hands, each with independent color and width/style | Must |
+| D2 | Optional second hand (off by default) | Must |
+| D3 | Hour markers: none · lines · dots · **triangles** · numerals | Must |
+| D4 | Numerals: all 12 · cardinal (12/3/6/9) · none | Must |
+| D5 | **Minute ticks** mode: off · all · **current 5-minute segment only** · all, with the current 5-minute segment emphasized; independent color | Must |
+| D6 | Font choice for numerals from a set of legible, openly licensed fonts | Must |
+| D7 | Round layout follows the bezel; rect layout uses the full rectangle (numerals hug the edges) | Must |
+| D8 | Respects the unobstructed area (Timeline Quick View) | Should |
+| D9 | Separate colors for all hour markers and for the cardinal markers (12/3/6/9) | Must |
+| D10 | Marker line weight: thin · thick | Must |
+| D12 | Hand styles: solid · outlined (hollow center); optional thin stem between the pivot and the hand body; per-hand choice | Should |
+| D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
+
+### 3.2 Center & status
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| S1 | **Bluetooth status as the center cap:** filled dot = connected, hollow ring = disconnected | Must |
+| S2 | Optional vibration on disconnect (respects Quiet Time) | Should |
+| S4 | Optional hourly vibration within a configurable time window; the pattern encodes the hour | Could |
+| S6 | **Quiet Time indicator:** a small icon shown only while Quiet Time (Do Not Disturb) is on; on/off, own color, subject to hand avoidance | Must |
+| S5 | Optional backlight on a gentle wrist raise (if the system setting doesn't already cover it) | Could |
+
+### 3.3 Complications
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| C1 | **Up to 4 complications**, each assigned to a position (top, bottom, left, right, upper-center, lower-center; on Time 2 also the four corners) | Must |
+| C2 | **Hand avoidance:** each complication has a home position and stays there while hand coverage is slight. Once a hand would cover enough of the text to hurt legibility, the complication shifts the **smallest distance** from home that keeps it legible (a short slide along the dial or a small move toward/away from center), within a bounded offset. It never jumps or swaps to another slot. It returns home once home is clear again (with a small margin, so it doesn't flicker back and forth). Recomputed once per minute only; no animation by default | Must |
+| C2a | Coverage measure: the overlap between each hand's drawn shape (including its width) and the complication's text box. The "slight coverage" tolerance and maximum offset are tuning constants, set by testing legibility in the emulator on both shapes and covered by unit tests | Must |
+| C3 | Complication types: current temperature (+ condition icon), weekday + date, date, weekday, steps (switching to last night's sleep after waking), **heart rate**, distance, active calories, battery %, second time zone, sunrise/sunset | Must (temp, date, steps, HR) / Should (rest) |
+| C4 | Heart rate only offered on watches with a heart-rate sensor; uses the system's sampling, never forces faster sampling | Must |
+| C5 | Weather: °C/°F; cached on the watch; stale data marked; graceful offline | Must |
+| C6 | Weather source swappable (phone-side fetch today; Pebble Weather plugin when it is out of preview) | Should |
+| C7 | Each complication has its own color; complication text size: small · large | Must |
+| C8 | **Low-battery icon** (separate from the 4 complications): a battery outline with 3 segments inside, shown only at or below 30%: 3 segments at 21–30%, 2 at 11–20%, 1 at 10% or less. Own color; threshold configurable | Must |
+| C9 | While charging, the battery icon shows a charging mark regardless of level | Should |
+
+### 3.4 Themes
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| T1 | Built-in themes: **Light**, **Dark**, **Night** (high-contrast, no color: pure black on white, readable through a red night filter on a reflective display) | Must |
+| T2 | Every element's color is overridable on top of a theme | Must |
+| T3 | **Save the current look as a named custom theme**; load/rename/delete custom themes | Must |
+| T4 | "Reset to defaults" restores the shipped default look | Must |
+| T5 | Export/import a theme as a short text code (shareable) | Could |
+| T6 | Auto-switch to a chosen theme on a schedule or at sunset/sunrise | Could |
+
+### 3.5 Settings
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| G1 | Phone configuration page grouped as: Theme · Dial · Hands · Complications · Advanced | Must |
+| G2 | Color pickers limited to the 64-color Pebble palette, with a sunlight-corrected preview where possible | Should |
+| G3 | Settings persist on the watch; the face works fully without the phone | Must |
+| G4 | **Live preview** in the settings page: a drawing of the face (round or rect, matching the connected watch) that updates as settings change, before saving | Should |
+| G5 | Optional "try on watch": send settings to the watch temporarily; revert if not saved | Could |
+
+## 4. Non-functional requirements
+- **Battery:** every default must be low-drain:
+  - redraw once per minute; second hand off by default (and when on, limited by time window / battery level);
+  - complication layout (hand avoidance) computed once per minute, not per frame; moves are instant, not animated;
+  - weather refreshed at most every 30–60 minutes, and only from the phone;
+  - health data read on the minute tick or via health events, never polled faster; heart rate uses system sampling;
+  - no accelerometer data subscription by default (tap events only, if enabled);
+  - vibrations off by default.
+  Battery impact of each option is noted in the settings page where it matters.
+- **Memory:** fit comfortably within `emery`/`gabbro` app heap; fonts loaded once.
+- **Accessibility:** default stroke widths and numeral sizes chosen for low-vision readability; Night theme meets maximum contrast.
+- **Privacy:** location used only to fetch weather; no analytics; no data leaves the phone except the weather request.
+- **Store-ready:** screenshots for both platforms, description, changelog, open-source license.
+
+## 5. Defaults
+The shipped default look (the "Classic Light" theme). Colors are Pebble palette names; ⚠ = to confirm in the emulator with sunlight-corrected colors.
+
+| Setting | Default |
+|---------|---------|
+| Background | White |
+| Hour markers (1–12) | Black |
+| Cardinal markers (12/3/6/9) | Black |
+| Marker weight | Thick |
+| Hour hand | Black |
+| Minute hand | Cobalt Blue `0x0055AA` ⚠ |
+| Second hand | Dark Candy Apple Red `0xAA0000` ⚠, **off** by default |
+| Complication colors | Black |
+| Complication text size | Large |
+| Low-battery threshold | 30% |
+| Hourly vibration | Off |
+| Bluetooth disconnect vibration | Off |
+| Backlight on wrist raise | Off |
+| Bluetooth center cap | On (filled = connected) |
+| Minute ticks | Rect: off · Round: all |
+| Markers | Rect: numerals 1–12 only · Round: numerals 1–12 **and** hour markers |
+| Numeral placement | Rect: hugging the screen edges, as large as fits · Round: on a ring inside the bezel (aviator style) |
+| Numeral font | Squared, extended sans (open font with that feel, see ADR 0004) |
+| Hour hand | Outlined (hollow center), thick, rounded ends |
+| Minute hand | Solid, longer and thinner than the hour hand |
+| Complications | Top: **current temperature** · Lower-center: weekday + date · Bottom: steps · 4th slot empty · hand avoidance on (small shifts, never swaps) |
+| Low-battery icon | Top-right (rect) / near 12 inside the numerals (round) |
+| Quiet Time icon | On; left of center, between center and 9 |
+| Hand stems | On for both hands (thin stem from the pivot, then the hand body) |
+
+## 6. Out of scope (v1)
+Older platforms (aplite, basalt, chalk, diorite, flint); digital time display; health metrics beyond steps/sleep (see `feature-ideas.md`).

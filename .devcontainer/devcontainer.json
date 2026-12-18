@@ -1,0 +1,16 @@
+{
+  "name": "LogFace (Pebble SDK)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y libsdl2-2.0-0 libfreetype6 && pip install pebble-tool && pebble sdk install latest",
+  "forwardPorts": [6080],
+  "portsAttributes": { "6080": { "label": "Emulator desktop (noVNC)" } },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-vscode.cpptools", "dbaeumer.vscode-eslint"]
+    }
+  }
+}

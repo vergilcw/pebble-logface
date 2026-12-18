@@ -1,0 +1,29 @@
+name: Bug report
+description: Something looks or behaves wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: watch
+    attributes:
+      label: Watch
+      options: [Pebble Time 2, Pebble Round 2, Emulator]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LogFace version
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Relevant settings (theme, markers, font…)
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
