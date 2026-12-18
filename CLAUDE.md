@@ -10,8 +10,13 @@ Analog Pebble watch face for **Pebble Time 2 (`emery`)** and **Pebble Round 2 (`
 ## Toolchain
 - CLI: `pebble-tool` (Core Devices), installed in a Python venv (system setuptools can't build its `pyqrcode` dependency).
 - SDK: `pebble sdk install latest` (downloads from `sdk.repebble.com`).
-- Build: `pebble build` → `build/*.pbw`.
-- Emulator: `pebble install --emulator emery` (or `gabbro`), `pebble screenshot --emulator gabbro --no-open`.
+- Build: `pebble build` → `build/*.pbw`. Host unit tests for `src/c/core/`: `make test`.
+- Emulator: `pebble install --emulator emery` (or `gabbro`), `pebble screenshot --emulator gabbro --no-open shot.png`.
+- Headless (cloud sessions, CI): add `--vnc` to **every** emulator command (install, screenshot, `emu-*`). The first launch boots the firmware and can take a few minutes.
+- Reproducible screenshots: `pebble emu-set-time --emulator <platform> --vnc 10:09:30` before `pebble screenshot`.
+- Containers without IPv6: the emulator's phone-side helper (pypkjs) fails to listen ("Address family not supported") and installs get "Connection refused". Local workaround only: in the venv's `pypkjs/runner/websocket.py`, bind `("0.0.0.0", self.port)` instead of `("", self.port)`. GitHub runners don't need this.
+- CI: `.github/workflows/build.yml` runs unit tests, builds, and uploads the `.pbw` and emulator screenshots as artifacts.
+- SDK docs index: https://developer.repebble.com/llms.txt (append `.md` to any docs URL for Markdown).
 - Useful emulator controls: `emu-bt-connection`, `emu-battery`, `emu-set-time`, `emu-time-format`, `emu-app-config`, `emu-set-location`, `emu-permission`.
 
 ## Conventions

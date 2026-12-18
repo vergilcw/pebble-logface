@@ -1,0 +1,22 @@
+{
+  "name": "pebble-logface",
+  "author": "LogFace",
+  "version": "0.1.0",
+  "keywords": ["pebble-app", "watchface", "analog"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "LogFace",
+    "uuid": "c676d2bc-df0d-4fbd-8652-f0608b2730ee",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["emery", "gabbro"],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [],
+    "resources": {
+      "media": []
+    }
+  }
+}

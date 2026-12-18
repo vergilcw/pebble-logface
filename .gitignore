@@ -1,0 +1,8 @@
+build/
+.lock-waf*
+.waf*
+node_modules/
+*.pyc
+.venv/
+screenshots/*.png
+tests/bin/
