@@ -6,7 +6,7 @@ There are two kinds of candidate numeral fonts:
 
 - `LFNumerals{A–R}-Regular.ttf`: derivatives of fonts under the SIL Open Font License 1.1; each
   license file sits next to its font.
-- `LFNumerals{G1–G4,X1–X9}-{Rect,Round}.ttf`: LogFace's own pixel numerals, generated from
+- `LFNumerals{G1–G4,X1–X9,L1–L3}-{Rect,Round}.ttf`: LogFace's own pixel numerals, generated from
   `scripts/pixel_numerals.py` (see below). They contain no outlines from any other font.
 
 ## Derived fonts
@@ -51,7 +51,8 @@ Drawn on the watch's pixel grid by `scripts/pixel_numerals.py`, one design per d
 for Pebble Time 2 in the `-Rect` file, 21 px for Pebble Round 2 in the `-Round` file). Each pixel
 becomes a 64-unit square at 32 px per em; the font compiler renders them at 32 px, which reproduces
 the design exactly (`pixel_numerals.py build` checks every digit with FreeType). The grid designs
-keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004).
+keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004); the line designs are
+drawn from straight 3-px strokes with round ends.
 
 | Key | Family | Idea |
 |-----|--------|------|
@@ -68,6 +69,9 @@ keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004).
 | X7 | LF Numerals Segment | seven pointed segments, after the first digital watches |
 | X8 | LF Numerals Lozenge | big 45° cuts on top-left and bottom-right corners only |
 | X9 | LF Numerals Stencil | square forms, each bowl bridged by 1-px stencil breaks |
+| L1 | LF Numerals Line | drawn from straight 3-px lines with round ends; square corners, wide (19 px / 17 px) |
+| L2 | LF Numerals Line Narrow | Line at two-thirds width (16 px / 14 px) |
+| L3 | LF Numerals Line Soft | Line with outer corners cut at 45° |
 
 To change a design, edit `scripts/pixel_numerals.py`, preview it with
 `scripts/pixel_numerals.py sheet out.png` or `show KEY rect`, then run `scripts/pixel_numerals.py build`

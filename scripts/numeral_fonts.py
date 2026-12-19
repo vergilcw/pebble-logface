@@ -62,6 +62,7 @@ PIXEL_FONTS = [
     ("G1", "Grid Neo"), ("G2", "Grid Geo"), ("G3", "Grid Tech"), ("G4", "Grid Square"),
     ("X1", "Offcut"), ("X2", "Overhang"), ("X3", "Tophat"), ("X4", "Inline"), ("X5", "Contrast"),
     ("X6", "Lean"), ("X7", "Segment"), ("X8", "Lozenge"), ("X9", "Stencil"),
+    ("L1", "Line"), ("L2", "Line Narrow"), ("L3", "Line Soft"),
 ]
 # Pebble system fonts, built into the watch firmware (nothing is bundled). Their digit ink boxes
 # were measured on the emery and gabbro emulators (SDK 4.44) by drawing each digit alone in a box

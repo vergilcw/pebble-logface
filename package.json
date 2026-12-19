@@ -395,6 +395,42 @@
           "name": "LF_LFNUM_X9_ROUND_32",
           "file": "fonts/LFNumeralsX9-Round.ttf",
           "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1_RECT_32",
+          "file": "fonts/LFNumeralsL1-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1_ROUND_32",
+          "file": "fonts/LFNumeralsL1-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L2_RECT_32",
+          "file": "fonts/LFNumeralsL2-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L2_ROUND_32",
+          "file": "fonts/LFNumeralsL2-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3_RECT_32",
+          "file": "fonts/LFNumeralsL3-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3_ROUND_32",
+          "file": "fonts/LFNumeralsL3-Round.ttf",
+          "characterRegex": "[0-9]"
         }
       ]
     }

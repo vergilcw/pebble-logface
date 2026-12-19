@@ -9,7 +9,8 @@ Pebble Iconography Style Guide (github.com/pebble-dev/iconography, STYLE-GUIDE.m
     1:3, so each edge steps evenly across the pixel grid;
   - strokes are whole pixels, 3 px (the guide's solid-outline weight for 50 px icons);
   - curves are built from short edges at those angles, never anti-aliased.
-The "experimental" designs bend these rules on purpose.
+The "experimental" designs bend these rules on purpose. The "line" designs are drawn from straight
+3-px strokes with round ends, as a watch face draws lines, instead of from filled shapes.
 
 Each design becomes two TrueType files, one per display shape, whose outlines are the design's
 pixels as squares of 64 font units at 32 px per em. The Pebble font compiler renders them at 32 px,
@@ -482,6 +483,79 @@ def overhang_overrides():
     return {2: two, 3: three, 4: four, 5: five, 6: six, 7: seven, 9: nine}
 
 
+# ---------------------------------------------------------------------------------------------
+# Line-drawn designs: each digit is a few straight strokes, given as paths through pixel centres
+# and drawn 3 px wide with round ends, the way a watch face draws lines. A pixel is inked when its
+# centre lies within LINE_R of a path; that radius gives 3-px strokes, a 1-px rounded nub at each
+# free end and a 1-px rounded notch at each square corner. Diagonals are widened by half a pixel
+# so they read as heavy as the straight strokes (4 px per row at 1:1).
+
+LINE_R = 1.3
+
+
+def _seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    n = dx * dx + dy * dy
+    t = 0.0 if n == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / n))
+    return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
+
+
+def stroke(paths, w, h):
+    """Pixels of the given paths drawn 3 px wide with round ends."""
+    px = set()
+    for path in paths:
+        for (ax, ay), (bx, by) in zip(path, path[1:]):
+            shifts = (0.0, 0.5) if ax != bx and ay != by else (0.0,)
+            for x in range(-1, w + 1):
+                for y in range(-1, h + 1):
+                    if any(_seg_dist(x - sx, y, ax, ay, bx, by) <= LINE_R for sx in shifts):
+                        px.add((x, y))
+    return px
+
+
+def loop(x0, y0, x1, y1, c, cut="tl tr br bl"):
+    """A closed rectangular path, clockwise from the top-left, with the named corners cut by c."""
+    cut = cut.split() if c else []
+    pts = []
+    for name, (x, y), a, b in (("tl", (x0, y0), (x0, y0 + c), (x0 + c, y0)),
+                               ("tr", (x1, y0), (x1 - c, y0), (x1, y0 + c)),
+                               ("br", (x1, y1), (x1, y1 - c), (x1 - c, y1)),
+                               ("bl", (x0, y1), (x0 + c, y1), (x0, y1 - c))):
+        pts += [a, b] if name in cut else [(x, y)]
+    return pts + [pts[0]]
+
+
+def line_paths(w, h, c):
+    """Skeletons of the digits 0-9 in a w x h cell; c cuts the outer corners at 45 degrees."""
+    L, T, R, B = 1, 1, w - 2, h - 2        # the 3-px strokes reach the cell's edges
+    M = round((h - 1) * 0.46)              # waist: upper bowls a little smaller than lower ones
+    X = (L + R) // 2
+    stem = R - 3                           # 4: stem a little in from the right, bar runs past it
+    drop = (B - T) // 2                    # 7: a 1:2 diagonal from the top-right corner
+    return [
+        [loop(L, T, R, B, c)],
+        [[(X, T), (X, B)]],
+        [[(L, T), (R - c, T), (R, T + c), (R, B - (R - L)), (L, B), (R, B)]],
+        [[(L, T), (R, T), (R - (M - T), M), (R - c, M), (R, M + c), (R, B - c), (R - c, B), (L, B)]],
+        [[(stem, B), (stem, T), (L, T + stem - L), (R, T + stem - L)]],
+        [[(R, T), (L + c, T), (L, T + c), (L, M), (R - c, M), (R, M + c), (R, B - c), (R - c, B), (L, B)]],
+        [[(R, T), (L + c, T), (L, T + c), (L, B - c), (L + c, B), (R - c, B), (R, B - c), (R, M + c),
+          (R - c, M), (L, M)]],
+        [[(L, T), (R, T), (R - drop, T + 2 * drop)]],
+        [loop(L + 1, T, R - 1, M, c), loop(L, M, R, B, c)],
+        [[(L, B), (R - c, B), (R, B - c), (R, T + c), (R - c, T), (L + c, T), (L, T + c), (L, M - c),
+          (L + c, M), (R, M)]],
+    ]
+
+
+def line_build(widths, c):
+    """A builder for a line-drawn design: cell width per display shape, corner cut c."""
+    def build(shape):
+        w, h = widths[shape], HEIGHT[shape]
+        return [stroke(paths, w, h) for paths in line_paths(w, h, c)]
+    return build
+
+
 def rule_params(rect, rnd):
     return {"rect": rect, "round": rnd}
 
@@ -577,6 +651,18 @@ DESIGNS = [
      styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="bent"),
                         dict(w=13, two="square", four="open", six="square", seven="bent")),
             cut=every(0), post=stencil)),
+
+    # --- Line-drawn designs: straight 3-px strokes with round ends ---
+    ("L1", "LF Numerals Line",
+     "Drawn with straight 3-px lines and round ends: square corners, a diagonal 2 and 4, a "
+     "flat-topped 3. Wide, about four-fifths as wide as tall.",
+     line_build({"rect": 19, "round": 17}, c=0)),
+    ("L2", "LF Numerals Line Narrow",
+     "Line at two-thirds width, closer to the other candidates' proportions.",
+     line_build({"rect": 16, "round": 14}, c=0)),
+    ("L3", "LF Numerals Line Soft",
+     "Line with every outer corner cut at 45 degrees, for softer bowls.",
+     line_build({"rect": 19, "round": 17}, c=2)),
 ]
 
 
