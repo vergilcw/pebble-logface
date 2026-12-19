@@ -63,6 +63,19 @@ PIXEL_FONTS = [
     ("X1", "Offcut"), ("X2", "Overhang"), ("X3", "Tophat"), ("X4", "Inline"), ("X5", "Contrast"),
     ("X6", "Lean"), ("X7", "Segment"), ("X8", "Lozenge"), ("X9", "Stencil"),
 ]
+# Pebble system fonts, built into the watch firmware (nothing is bundled). Their digit ink boxes
+# were measured on the emery and gabbro emulators (SDK 4.44) by drawing each digit alone in a box
+# and reading its ink from a screenshot; both platforms render them identically.
+# (key, display name, system font key, [(left, width, top, height) for digits 0-9]).
+SYSTEM_FONTS = [
+    ("SYS_BITHAM_BOLD", "Bitham Bold (Pebble system font, 42 Bold)", "FONT_KEY_BITHAM_42_BOLD",
+     [(2, 26, 12, 30), (1, 12, 13, 29), (2, 21, 12, 30), (2, 21, 13, 29), (2, 25, 13, 29),
+      (2, 22, 13, 29), (2, 23, 12, 30), (3, 21, 13, 29), (2, 22, 12, 30), (2, 23, 12, 30)]),
+    ("SYS_BITHAM_BLACK", "Bitham Black (Pebble system font, 30 Black)", "FONT_KEY_BITHAM_30_BLACK",
+     [(1, 20, 9, 21), (1, 10, 9, 21), (1, 17, 9, 21), (1, 17, 9, 21), (0, 20, 9, 21),
+      (1, 17, 9, 21), (1, 18, 9, 21), (1, 17, 9, 21), (1, 17, 9, 21), (1, 18, 9, 21)]),
+]
+
 FONTS += [("LFNUM_" + k, f"LF Numerals {n}",
            {"rect": f"LFNumerals{k}-Rect.ttf", "round": f"LFNumerals{k}-Round.ttf"})
           for k, n in PIXEL_FONTS]
@@ -113,6 +126,9 @@ def generate():
             entry[shape] = (res, digit_metrics(path, size))
             media.append({"type": "font", "name": res, "file": f"fonts/{file}", "characterRegex": "[0-9]"})
         rows.append(entry)
+    for key, name, sys_key, ink in SYSTEM_FONTS:
+        metrics = [{"left": l, "width": w, "advance": l + w + 2, "top": t, "height": h} for l, w, t, h in ink]
+        rows.append({"key": key, "name": name, "system": sys_key, "rect": (None, metrics), "round": (None, metrics)})
 
     # De-duplicate resources (two shapes can share a size).
     seen, unique = set(), []
@@ -133,7 +149,8 @@ def generate():
         '#include "core/numeral_layout.h"',
         "",
         "typedef struct {",
-        "  uint32_t resource;",
+        "  uint32_t resource;          // bundled font resource, or 0 for a system font",
+        "  const char *system_key;     // FONT_KEY_* of a Pebble system font, or NULL",
         "  LfGlyphInk digits[10];",
         "} NumeralFontSize;",
         "",
@@ -148,11 +165,15 @@ def generate():
     for e in rows:
         rs, rm = e["rect"]
         os_, om = e["round"]
+        if e.get("system"):
+            ref = lambda res: f'0, {e["system"]}'
+        else:
+            ref = lambda res: f"RESOURCE_ID_{res}, NULL"
         lines += [
             "  {",
             f'    "{e["name"]}",',
-            f'    {{RESOURCE_ID_{rs}, {{{glyphs(rm)}}}}},',
-            f'    {{RESOURCE_ID_{os_}, {{{glyphs(om)}}}}},',
+            f'    {{{ref(rs)}, {{{glyphs(rm)}}}}},',
+            f'    {{{ref(os_)}, {{{glyphs(om)}}}}},',
             "  },",
         ]
     lines += ["};", ""]
@@ -169,7 +190,7 @@ def generate():
         f.write("\n")
 
     for i, e in enumerate(rows):
-        print(f'{i:2d} {e["name"]}: {e["rect"][0]}, {e["round"][0]}')
+        print(f'{i:2d} {e["name"]}: {e.get("system") or (e["rect"][0] + ", " + e["round"][0])}')
 
 
 def one_stem(path):

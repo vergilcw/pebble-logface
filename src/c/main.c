@@ -187,7 +187,8 @@ static void prv_window_load(Window *window) {
   const GRect bounds = layer_get_bounds(root);
   const int font_index = (LF_FONT >= 0 && LF_FONT < LF_FONT_COUNT) ? LF_FONT : 0;
   s_font = PBL_IF_ROUND_ELSE(&s_numeral_fonts[font_index].round, &s_numeral_fonts[font_index].rect);
-  s_numeral_font = fonts_load_custom_font(resource_get_handle(s_font->resource));
+  s_numeral_font = s_font->system_key ? fonts_get_system_font(s_font->system_key)
+                                      : fonts_load_custom_font(resource_get_handle(s_font->resource));
   prv_layout_numerals(bounds);
 
   s_dial_layer = layer_create(bounds);
@@ -197,7 +198,9 @@ static void prv_window_load(Window *window) {
 
 static void prv_window_unload(Window *window) {
   layer_destroy(s_dial_layer);
-  fonts_unload_custom_font(s_numeral_font);
+  if (!s_font->system_key) {
+    fonts_unload_custom_font(s_numeral_font);
+  }
 }
 
 static void prv_init(void) {

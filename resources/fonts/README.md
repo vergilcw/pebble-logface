@@ -73,6 +73,13 @@ To change a design, edit `scripts/pixel_numerals.py`, preview it with
 `scripts/pixel_numerals.py sheet out.png` or `show KEY rect`, then run `scripts/pixel_numerals.py build`
 (Python with fontTools and freetype-py).
 
+## Pebble system fonts
+
+Candidates may also be Pebble system fonts, which are built into the watch firmware and are not
+bundled here: Bitham 42 Bold (`FONT_KEY_BITHAM_42_BOLD`, 30 px digits) and Bitham 30 Black
+(`FONT_KEY_BITHAM_30_BLACK`, 21 px digits). Their digit ink metrics were measured on the emery and
+gabbro emulators and are listed in `SYSTEM_FONTS` in `scripts/numeral_fonts.py`.
+
 ## Regenerating metrics
 
 After adding or changing a font, run `scripts/numeral_fonts.py` (with the pebble-tool Python, which
