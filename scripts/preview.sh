@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build LogFace and save emulator screenshots of both watches at a fixed time.
 # Usage: scripts/preview.sh [out_dir] [time HH:MM:SS]
-# Env:   LF_FONT=<index> selects a candidate numeral font (see src/c/main.c).
+# Env:   LF_FONT=<index> selects a candidate numeral font (order in scripts/numeral_fonts.py).
 #        PEBBLE_VNC=--vnc (default) for headless machines; set PEBBLE_VNC= on a desktop.
 set -euo pipefail
 out_dir="${1:-screenshots}"

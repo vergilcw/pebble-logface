@@ -116,7 +116,7 @@ The shipped default look (the "Classic Light" theme). Colors are Pebble palette 
 | Minute ticks | Rect: off · Round: all |
 | Markers | Rect: numerals 1–12 only · Round: numerals 1–12 **and** hour markers |
 | Numeral placement | Rect: hugging the screen edges, as large as fits · Round: on a ring inside the bezel (aviator style) |
-| Numeral font | Squared, extended sans (open font with that feel, see ADR 0004) |
+| Numeral font | Squared, narrow sans (open font with that feel, see ADR 0004); the digits of 10, 11 and 12 tightly spaced, with a wide gap inside 11 |
 | Hour hand | Outlined (hollow center), thick, rounded ends |
 | Minute hand | Solid, longer and thinner than the hour hand |
 | Complications | Top: **current temperature** · Lower-center: weekday + date · Bottom: steps · 4th slot empty · hand avoidance on (small shifts, never swaps) |

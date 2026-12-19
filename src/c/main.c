@@ -2,35 +2,18 @@
 #include <pebble.h>
 #include "core/clock_math.h"
 #include "core/dial_layout.h"
+#include "core/numeral_layout.h"
 
 _Static_assert(LF_ANGLE_MAX == TRIG_MAX_ANGLE, "clock_math angle unit must match the SDK");
 _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must match the SDK");
 
+#include "numeral_fonts_gen.h"
+
+// Candidate numeral font, selected at build time with LF_FONT=<index> (see scripts/numeral_fonts.py).
 #ifndef LF_FONT
 #define LF_FONT 0
 #endif
-
-// Candidate numeral fonts. Pebble draws digits below the top of their text box, so each font
-// records how far its ink starts below the box top and ends above the box bottom, in
-// thousandths of the font size (measured from emulator screenshots).
-typedef struct {
-  uint32_t rect_resource;
-  uint32_t round_resource;
-  uint8_t rect_size;
-  uint8_t round_size;
-  uint16_t ink_top_permille;
-  uint16_t ink_bottom_permille;
-} NumeralFont;
-
-// Selected at build time with LF_FONT=<index>.
-static const NumeralFont s_fonts[] = {
-  {RESOURCE_ID_LF_MICHROMA_28, RESOURCE_ID_LF_MICHROMA_24, 28, 24, 206, 0},
-  {RESOURCE_ID_LF_ORBITLF_38, RESOURCE_ID_LF_ORBITLF_32, 38, 32, 294, 30},
-  {RESOURCE_ID_LF_SAIRA_38, RESOURCE_ID_LF_SAIRA_34, 38, 34, 294, 30},
-  {RESOURCE_ID_LF_B612_36, RESOURCE_ID_LF_B612_32, 36, 32, 235, 30},
-  {RESOURCE_ID_LF_ATKINSON_40, RESOURCE_ID_LF_ATKINSON_36, 40, 36, 353, 30},
-};
-#define LF_FONT_COUNT ((int)ARRAY_LENGTH(s_fonts))
+#define LF_FONT_COUNT ((int)ARRAY_LENGTH(s_numeral_fonts))
 
 // Dial style. Defaults per shape (requirements §5); becomes user settings in M5.
 typedef struct {
@@ -56,12 +39,14 @@ static const DialStyle s_style = {
 static Window *s_window;
 static Layer *s_dial_layer;
 static GFont s_numeral_font;
-static const NumeralFont *s_font;
+static const NumeralFontSize *s_font;
 static struct tm s_now;
 
-// Numeral boxes are computed once per layout change, not per redraw.
-static GRect s_numeral_boxes[12];
+// Numeral ink boxes are computed once per layout change, not per redraw.
+static LfNumeralInk s_numeral_ink[12];
+static GPoint s_numeral_origin[12];   // top-left of each numeral's visible ink
 static char s_numeral_text[12][3];
+static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static int32_t prv_clock_angle(int index, int divisions) {
   return TRIG_MAX_ANGLE * index / divisions;
@@ -96,24 +81,19 @@ static void prv_layout_numerals(GRect bounds) {
   for (int hour = 1; hour <= 12; hour++) {
     const int i = hour - 1;
     snprintf(s_numeral_text[i], sizeof(s_numeral_text[i]), "%d", hour);
-    const GSize size = graphics_text_layout_get_content_size(
-        s_numeral_text[i], s_numeral_font, GRect(0, 0, 100, 100), GTextOverflowModeWordWrap,
-        GTextAlignmentCenter);
+    LfNumeralInk *ink = &s_numeral_ink[i];
+    lf_numeral_ink(s_numeral_text[i], s_font->digits, ink);
     // Lay out the visible ink, not the text box, so numerals sit evenly against the edges.
-    const int font_size = PBL_IF_ROUND_ELSE(s_font->round_size, s_font->rect_size);
-    const int16_t ink_top = font_size * s_font->ink_top_permille / 1000;
-    const int16_t ink_bottom = font_size * s_font->ink_bottom_permille / 1000;
-    const int16_t ink_h = size.h - ink_top - ink_bottom;
+    const int16_t hw = ink->width / 2, hh = ink->height / 2;
     const int32_t angle = prv_clock_angle(hour, 12);
     const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
 #if defined(PBL_ROUND)
-    const LfPoint p = lf_round_numeral_center(prv_lf(center), bounds.size.w / 2, inset,
-                                              size.w / 2, ink_h / 2, s, c);
+    const LfPoint p = lf_round_numeral_center(prv_lf(center), bounds.size.w / 2, inset, hw, hh, s, c);
 #else
     const LfPoint p = lf_rect_numeral_center(prv_lf(center), bounds.size.w / 2, bounds.size.h / 2,
-                                             inset, size.w / 2, ink_h / 2, s, c);
+                                             inset, hw, hh, s, c);
 #endif
-    s_numeral_boxes[i] = GRect(p.x - size.w / 2, p.y - ink_h / 2 - ink_top, size.w, size.h);
+    s_numeral_origin[i] = GPoint(p.x - hw, p.y - hh);
   }
 }
 
@@ -142,11 +122,23 @@ static void prv_draw_ticks(GContext *ctx, GRect bounds) {
   }
 }
 
+// Each digit is drawn on its own so that LogFace, not the font, sets the spacing inside 10, 11, 12.
 static void prv_draw_numerals(GContext *ctx) {
   graphics_context_set_text_color(ctx, GColorBlack);
   for (int i = 0; i < 12; i++) {
-    graphics_draw_text(ctx, s_numeral_text[i], s_numeral_font, s_numeral_boxes[i],
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+    const LfNumeralInk *ink = &s_numeral_ink[i];
+    for (int d = 0; d < ink->count; d++) {
+      const int digit = s_numeral_text[i][d] - '0';
+      const LfGlyphInk *g = &s_font->digits[digit];
+      const GRect box = GRect(s_numeral_origin[i].x + ink->pen_x[d], s_numeral_origin[i].y - ink->top,
+                              g->advance + g->width + 4, ink->top + ink->height + 12);
+      graphics_draw_text(ctx, s_digit_text[digit], s_numeral_font, box, GTextOverflowModeFill,
+                         GTextAlignmentLeft, NULL);
+    }
+#ifdef LF_DEBUG_INK
+    graphics_context_set_stroke_color(ctx, GColorRed); graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_rect(ctx, GRect(s_numeral_origin[i].x - 1, s_numeral_origin[i].y - 1, ink->width + 2, ink->height + 2));
+#endif
   }
 }
 
@@ -194,9 +186,8 @@ static void prv_window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   const GRect bounds = layer_get_bounds(root);
   const int font_index = (LF_FONT >= 0 && LF_FONT < LF_FONT_COUNT) ? LF_FONT : 0;
-  s_font = &s_fonts[font_index];
-  s_numeral_font = fonts_load_custom_font(
-      resource_get_handle(PBL_IF_ROUND_ELSE(s_font->round_resource, s_font->rect_resource)));
+  s_font = PBL_IF_ROUND_ELSE(&s_numeral_fonts[font_index].round, &s_numeral_fonts[font_index].rect);
+  s_numeral_font = fonts_load_custom_font(resource_get_handle(s_font->resource));
   prv_layout_numerals(bounds);
 
   s_dial_layer = layer_create(bounds);

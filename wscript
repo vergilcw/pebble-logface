@@ -35,6 +35,9 @@ def build(ctx):
         ctx.set_group(ctx.env.PLATFORM_NAME)
         # Development switch for previewing candidate numeral fonts: LF_FONT=<index> pebble build
         ctx.env.append_unique('DEFINES', 'LF_FONT={}'.format(int(os.environ.get('LF_FONT', '0'))))
+        # LF_DEBUG_INK=1 pebble build: frame each numeral's computed ink box in red.
+        if os.environ.get('LF_DEBUG_INK'):
+            ctx.env.append_unique('DEFINES', 'LF_DEBUG_INK=1')
         app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
         ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app_elf, bin_type='app')
 

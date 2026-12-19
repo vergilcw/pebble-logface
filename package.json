@@ -26,62 +26,62 @@
       "media": [
         {
           "type": "font",
-          "name": "LF_MICHROMA_28",
-          "file": "fonts/Michroma-Regular.ttf",
+          "name": "LF_RAJDHANI_37",
+          "file": "fonts/Rajdhani-SemiBold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_MICHROMA_24",
-          "file": "fonts/Michroma-Regular.ttf",
+          "name": "LF_RAJDHANI_33",
+          "file": "fonts/Rajdhani-SemiBold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_ORBITLF_38",
-          "file": "fonts/OrbitLF-Bold.ttf",
+          "name": "LF_SHARETECH_33",
+          "file": "fonts/ShareTech-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_ORBITLF_32",
-          "file": "fonts/OrbitLF-Bold.ttf",
+          "name": "LF_SHARETECH_29",
+          "file": "fonts/ShareTech-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SAIRA_38",
-          "file": "fonts/SairaSemiCondensed-Bold.ttf",
+          "name": "LF_SAIRAXC_34",
+          "file": "fonts/SairaExtraCondensed-SemiBold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SAIRA_34",
-          "file": "fonts/SairaSemiCondensed-Bold.ttf",
+          "name": "LF_SAIRAXC_30",
+          "file": "fonts/SairaExtraCondensed-SemiBold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_B612_36",
-          "file": "fonts/B612-Bold.ttf",
+          "name": "LF_TEKTURLF_34",
+          "file": "fonts/TekturLF-CondensedMedium.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_B612_32",
-          "file": "fonts/B612-Bold.ttf",
+          "name": "LF_TEKTURLF_30",
+          "file": "fonts/TekturLF-CondensedMedium.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_ATKINSON_40",
-          "file": "fonts/AtkinsonHyperlegible-Bold.ttf",
+          "name": "LF_SHOULDERSLF_30",
+          "file": "fonts/ShouldersLF-TextSemiBold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_ATKINSON_36",
-          "file": "fonts/AtkinsonHyperlegible-Bold.ttf",
+          "name": "LF_SHOULDERSLF_26",
+          "file": "fonts/ShouldersLF-TextSemiBold.ttf",
           "characterRegex": "[0-9]"
         }
       ]
