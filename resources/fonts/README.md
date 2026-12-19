@@ -4,9 +4,9 @@ Only the digits 0–9 are bundled into the watch app (`characterRegex` in `packa
 
 There are two kinds of candidate numeral fonts:
 
-- `LFNumerals{A–P}-Regular.ttf`: derivatives of fonts under the SIL Open Font License 1.1; each
+- `LFNumerals{A–R}-Regular.ttf`: derivatives of fonts under the SIL Open Font License 1.1; each
   license file sits next to its font.
-- `LFNumerals{G1–G4,X1–X8}-{Rect,Round}.ttf`: LogFace's own pixel numerals, generated from
+- `LFNumerals{G1–G4,X1–X9}-{Rect,Round}.ttf`: LogFace's own pixel numerals, generated from
   `scripts/pixel_numerals.py` (see below). They contain no outlines from any other font.
 
 ## Derived fonts
@@ -17,12 +17,12 @@ Every derived candidate is a LogFace derivative of an OFL font, made with
 - a static instance of variable fonts at the axis values below,
 - digits only,
 - a narrower "1", so that 10, 11 and 12 are only slightly wider than a single digit: either a
-  plain vertical stroke at the font's own stroke width and height (`--one=stem`, fonts A–E), or
+  plain vertical stroke at the font's own stroke width and height (`--one=stem`, fonts A–E, Q and R), or
   the font's own 1 with any foot folded into the stroke and its flag kept in its own shape but
   shortened to about half a stroke width (`--one=trim`, fonts F–P).
 
-Because they are modified, they carry new family names, as the OFL requires (Aldrich is a Reserved
-Font Name, and Plex is reserved by IBM).
+Because they are modified, they carry new family names, as the OFL requires (Aldrich and Orbitron are
+Reserved Font Names, and Plex is reserved by IBM).
 
 | File | Source (google/fonts) | Instance |
 |------|------------------------|----------|
@@ -42,6 +42,8 @@ Font Name, and Plex is reserved by IBM).
 | `LFNumeralsN-Regular.ttf` "LF Numerals N" | Sofia Sans Semi Condensed (variable) | wght=600 |
 | `LFNumeralsO-Regular.ttf` "LF Numerals O" | Bai Jamjuree SemiBold | static |
 | `LFNumeralsP-Regular.ttf` "LF Numerals P" | Chakra Petch SemiBold | static |
+| `LFNumeralsQ-Regular.ttf` "LF Numerals Q" | Orbitron (variable) | wght=500 |
+| `LFNumeralsR-Regular.ttf` "LF Numerals R" | Goldman Regular | static |
 
 ## LogFace pixel numerals
 
@@ -65,6 +67,7 @@ keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004).
 | X6 | LF Numerals Lean | geometric forms leaning 1 px every 4 rows |
 | X7 | LF Numerals Segment | seven pointed segments, after the first digital watches |
 | X8 | LF Numerals Lozenge | big 45° cuts on top-left and bottom-right corners only |
+| X9 | LF Numerals Stencil | square forms, each bowl bridged by 1-px stencil breaks |
 
 To change a design, edit `scripts/pixel_numerals.py`, preview it with
 `scripts/pixel_numerals.py sheet out.png` or `show KEY rect`, then run `scripts/pixel_numerals.py build`

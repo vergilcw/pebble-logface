@@ -51,6 +51,8 @@ FONTS = [
     ("LFNUM_N", "LF Numerals N (from Sofia Sans Semi Condensed SemiBold)", "LFNumeralsN-Regular.ttf"),
     ("LFNUM_O", "LF Numerals O (from Bai Jamjuree SemiBold)", "LFNumeralsO-Regular.ttf"),
     ("LFNUM_P", "LF Numerals P (from Chakra Petch SemiBold)", "LFNumeralsP-Regular.ttf"),
+    ("LFNUM_Q", "LF Numerals Q (from Orbitron Medium)", "LFNumeralsQ-Regular.ttf"),
+    ("LFNUM_R", "LF Numerals R (from Goldman)", "LFNumeralsR-Regular.ttf"),
 ]
 
 # LogFace's own pixel numerals (scripts/pixel_numerals.py): one file per display shape, drawn for
@@ -59,7 +61,7 @@ PIXEL_EM = 32
 PIXEL_FONTS = [
     ("G1", "Grid Neo"), ("G2", "Grid Geo"), ("G3", "Grid Tech"), ("G4", "Grid Square"),
     ("X1", "Offcut"), ("X2", "Overhang"), ("X3", "Tophat"), ("X4", "Inline"), ("X5", "Contrast"),
-    ("X6", "Lean"), ("X7", "Segment"), ("X8", "Lozenge"),
+    ("X6", "Lean"), ("X7", "Segment"), ("X8", "Lozenge"), ("X9", "Stencil"),
 ]
 FONTS += [("LFNUM_" + k, f"LF Numerals {n}",
            {"rect": f"LFNumerals{k}-Rect.ttf", "round": f"LFNumerals{k}-Round.ttf"})

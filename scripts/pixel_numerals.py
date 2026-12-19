@@ -348,6 +348,49 @@ def grid(params, c, f=None, nocut=None, **kw):
 
 # -- experimental post-processes -----------------------------------------------------------------
 
+def counters(px, w, h):
+    """Enclosed counters: groups of empty pixels inside the glyph box not reachable from outside."""
+    seen, out = set(), []
+    outside = set()
+    stack = [(x, y) for x in range(-1, w + 1) for y in (-1, h)] + \
+            [(x, y) for y in range(-1, h + 1) for x in (-1, w)]
+    while stack:
+        p = stack.pop()
+        if p in outside or p in px or not (-1 <= p[0] <= w and -1 <= p[1] <= h):
+            continue
+        outside.add(p)
+        x, y = p
+        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    for x in range(w):
+        for y in range(h):
+            if (x, y) in px or (x, y) in outside or (x, y) in seen:
+                continue
+            comp, stack = set(), [(x, y)]
+            while stack:
+                q = stack.pop()
+                if q in comp or q in px or q in outside or not (0 <= q[0] < w and 0 <= q[1] < h):
+                    continue
+                comp.add(q)
+                stack += [(q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)]
+            seen |= comp
+            out.append(comp)
+    return out
+
+
+def stencil(px, w, h, dg, d):
+    """Stencil bridges: each enclosed counter's top and bottom strokes broken by a 1-px gap."""
+    out = set(px)
+    for comp in counters(px, w, h):
+        x0, y0, x1, y1 = bounds(comp)
+        cx = (x0 + x1) // 2
+        for start, step in ((y0 - 1, -1), (y1, 1)):
+            y = start
+            while (cx, y) in px:
+                out.discard((cx, y))
+                y += step
+    return out
+
+
 def inline(px, w, h, dg, d):
     """An engraved line down the middle of every stroke at least 5 px thick (runs of 4 px or more)."""
     core = {(x, y) for (x, y) in px
@@ -529,6 +572,11 @@ DESIGNS = [
                         dict(w=13, two="square", four="diag", six="square", seven="bent", flag=3, flag_run=3)),
             cut=lambda dg: {"tl": 5 if dg.h > 21 else 4, "br": 5 if dg.h > 21 else 4},
             fill=lambda dg: {"tl": 2, "br": 2})),
+    ("X9", "LF Numerals Stencil",
+     "Square stencil forms: each enclosed bowl bridged by 1-px breaks.",
+     styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="bent"),
+                        dict(w=13, two="square", four="open", six="square", seven="bent")),
+            cut=every(0), post=stencil)),
 ]
 
 
