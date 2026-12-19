@@ -30,7 +30,7 @@ typedef struct {
 static const DialStyle s_style = {
 #if defined(PBL_ROUND)
   .numerals = true, .hour_markers = true, .minute_ticks = true,
-  .edge_margin = -3, .tick_length = 10, .marker_length = 16, .marker_width = 5,
+  .edge_margin = -3, .tick_length = 8, .marker_length = 12, .marker_width = 5,
 #else
   .numerals = true, .hour_markers = false, .minute_ticks = false,
   .edge_margin = 2, .tick_length = 6, .marker_length = 12, .marker_width = 4,
