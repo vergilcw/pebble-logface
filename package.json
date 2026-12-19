@@ -26,62 +26,62 @@
       "media": [
         {
           "type": "font",
-          "name": "LF_RAJDHANI_37",
-          "file": "fonts/Rajdhani-SemiBold.ttf",
+          "name": "LF_LFNUM_A_34",
+          "file": "fonts/LFNumeralsA-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_RAJDHANI_33",
-          "file": "fonts/Rajdhani-SemiBold.ttf",
+          "name": "LF_LFNUM_A_30",
+          "file": "fonts/LFNumeralsA-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SHARETECH_33",
-          "file": "fonts/ShareTech-Regular.ttf",
+          "name": "LF_LFNUM_B_37",
+          "file": "fonts/LFNumeralsB-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SHARETECH_29",
-          "file": "fonts/ShareTech-Regular.ttf",
+          "name": "LF_LFNUM_B_33",
+          "file": "fonts/LFNumeralsB-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SAIRAXC_34",
-          "file": "fonts/SairaExtraCondensed-SemiBold.ttf",
+          "name": "LF_LFNUM_C_34",
+          "file": "fonts/LFNumeralsC-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SAIRAXC_30",
-          "file": "fonts/SairaExtraCondensed-SemiBold.ttf",
+          "name": "LF_LFNUM_C_30",
+          "file": "fonts/LFNumeralsC-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_TEKTURLF_34",
-          "file": "fonts/TekturLF-CondensedMedium.ttf",
+          "name": "LF_LFNUM_D_34",
+          "file": "fonts/LFNumeralsD-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_TEKTURLF_30",
-          "file": "fonts/TekturLF-CondensedMedium.ttf",
+          "name": "LF_LFNUM_D_30",
+          "file": "fonts/LFNumeralsD-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SHOULDERSLF_30",
-          "file": "fonts/ShouldersLF-TextSemiBold.ttf",
+          "name": "LF_LFNUM_E_32",
+          "file": "fonts/LFNumeralsE-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_SHOULDERSLF_26",
-          "file": "fonts/ShouldersLF-TextSemiBold.ttf",
+          "name": "LF_LFNUM_E_28",
+          "file": "fonts/LFNumeralsE-Regular.ttf",
           "characterRegex": "[0-9]"
         }
       ]

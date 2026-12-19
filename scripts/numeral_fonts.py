@@ -10,9 +10,14 @@ place numerals by their visible ink and to space the digits of 10, 11 and 12 its
 
 Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
-  scripts/numeral_fonts.py instance SRC DST AXIS=VALUE...   # static instance of a variable font
+  scripts/numeral_fonts.py derive SRC DST "FAMILY" [AXIS=VALUE...]
 
-Requires freetype-py (installed with pebble-tool) and, for `instance`, fontTools.
+`derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
+fonts), the digits only, and a plain vertical-stroke "1" in place of the font's own. The bare 1
+keeps the font's stroke width and height, so 10, 11 and 12 come out only slightly wider than a
+single digit. Modified fonts get a new family name, as the OFL requires.
+
+Requires freetype-py (installed with pebble-tool) and, for `derive`, fontTools.
 """
 import json
 import os
@@ -27,11 +32,11 @@ TARGET_HEIGHT = {"rect": 24, "round": 21}
 
 # key, display name, file in resources/fonts. Order = LF_FONT index.
 FONTS = [
-    ("RAJDHANI", "Rajdhani SemiBold", "Rajdhani-SemiBold.ttf"),
-    ("SHARETECH", "Share Tech", "ShareTech-Regular.ttf"),
-    ("SAIRAXC", "Saira ExtraCondensed SemiBold", "SairaExtraCondensed-SemiBold.ttf"),
-    ("TEKTURLF", "TekturLF Condensed Medium", "TekturLF-CondensedMedium.ttf"),
-    ("SHOULDERSLF", "ShouldersLF Text SemiBold", "ShouldersLF-TextSemiBold.ttf"),
+    ("LFNUM_A", "LF Numerals A (from Aldrich)", "LFNumeralsA-Regular.ttf"),
+    ("LFNUM_B", "LF Numerals B (from Rajdhani SemiBold)", "LFNumeralsB-Regular.ttf"),
+    ("LFNUM_C", "LF Numerals C (from Oxanium Medium)", "LFNumeralsC-Regular.ttf"),
+    ("LFNUM_D", "LF Numerals D (from Saira Medium)", "LFNumeralsD-Regular.ttf"),
+    ("LFNUM_E", "LF Numerals E (from Tomorrow Medium)", "LFNumeralsE-Regular.ttf"),
 ]
 
 
@@ -134,16 +139,81 @@ def generate():
         print(f'{e["name"]}: rect {e["rect"][0]} px, round {e["round"][0]} px')
 
 
-def instance(src, dst, axes):
+def one_stem(path):
+    """Left edge and width of the 1's vertical stroke at mid-height, in font units."""
+    import freetype
+    face = freetype.Face(path)
+    upm = face.units_per_EM
+    face.set_pixel_sizes(0, upm)            # one pixel per font unit
+    face.load_char("1", freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_HINTING)
+    g = face.glyph
+    b = g.bitmap
+    row = b.buffer[(b.rows // 2) * b.pitch:(b.rows // 2) * b.pitch + b.width]
+    runs, start = [], None
+    for x, v in enumerate(list(row) + [0]):
+        if v >= 128 and start is None:
+            start = x
+        elif v < 128 and start is not None:
+            runs.append((start, x))
+            start = None
+    x0, x1 = max(runs, key=lambda r: r[1] - r[0])
+    return g.bitmap_left + x0, x1 - x0
+
+
+def derive(src, dst, family, axes):
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
-    loc = {k: float(v) for k, v in (a.split("=") for a in axes)}
-    font = instancer.instantiateVariableFont(TTFont(src), loc)
+    from fontTools.subset import Subsetter, Options
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    import tempfile
+
+    font = TTFont(src)
+    if "fvar" in font:
+        loc = {k: float(v) for k, v in (a.split("=") for a in axes)}
+        font = instancer.instantiateVariableFont(font, loc)
+    opts = Options()
+    opts.name_IDs = ["*"]
+    opts.name_languages = ["*"]
+    opts.layout_features = []
+    sub = Subsetter(opts)
+    sub.populate(text="0123456789")
+    sub.subset(font)
+    with tempfile.NamedTemporaryFile(suffix=".ttf") as tmp:
+        font.save(tmp.name)
+        x0, stem = one_stem(tmp.name)
+
+    name = font.getBestCmap()[ord("1")]
+    glyf = font["glyf"]
+    old = glyf[name]
+    old.recalcBounds(glyf)
+    y0, y1 = old.yMin, old.yMax
+    pen = TTGlyphPen(None)
+    pen.moveTo((x0, y0))
+    pen.lineTo((x0, y1))
+    pen.lineTo((x0 + stem, y1))
+    pen.lineTo((x0 + stem, y0))
+    pen.closePath()
+    glyf[name] = pen.glyph()
+    glyf[name].recalcBounds(glyf)
+    adv, _ = font["hmtx"][name]
+    font["hmtx"][name] = (adv, x0)
+    for tag in ("hdmx", "LTSH", "VDMX"):
+        if tag in font:
+            del font[tag]
+
+    ps = family.replace(" ", "") + "-Regular"
+    n = font["name"]
+    for nid in (16, 17, 21, 22, 25):
+        n.removeNames(nameID=nid)
+    for nid, val in [(1, family), (2, "Regular"), (3, ps + ";LogFace"), (4, family), (6, ps)]:
+        n.setName(val, nid, 3, 1, 0x409)
+        n.setName(val, nid, 1, 0, 0)
     font.save(dst)
+    print(f"{dst}: bare 1 stem {stem} units at x={x0}, y {y0}..{y1}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "instance":
-        instance(sys.argv[2], sys.argv[3], sys.argv[4:])
+    if len(sys.argv) > 1 and sys.argv[1] == "derive":
+        derive(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
     else:
         generate()
