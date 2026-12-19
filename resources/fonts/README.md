@@ -1,9 +1,17 @@
 # Fonts
 
-All fonts are licensed under the SIL Open Font License 1.1; each license file sits next to its font.
 Only the digits 0–9 are bundled into the watch app (`characterRegex` in `package.json`).
 
-Every candidate is a LogFace derivative of an OFL font, made with
+There are two kinds of candidate numeral fonts:
+
+- `LFNumerals{A–O}-Regular.ttf`: derivatives of fonts under the SIL Open Font License 1.1; each
+  license file sits next to its font.
+- `LFNumerals{G1–G4,X1–X10}-{Rect,Round}.ttf`: LogFace's own pixel numerals, generated from
+  `scripts/pixel_numerals.py` (see below). They contain no outlines from any other font.
+
+## Derived fonts
+
+Every derived candidate is a LogFace derivative of an OFL font, made with
 `scripts/numeral_fonts.py derive SRC DST "FAMILY" [AXIS=VALUE...]`:
 
 - a static instance of variable fonts at the axis values below,
@@ -33,6 +41,37 @@ Font Name, and Plex is reserved by IBM).
 | `LFNumeralsM-Regular.ttf` "LF Numerals M" | Public Sans (variable) | wght=600 |
 | `LFNumeralsN-Regular.ttf` "LF Numerals N" | Sofia Sans Semi Condensed (variable) | wght=600 |
 | `LFNumeralsO-Regular.ttf` "LF Numerals O" | Bai Jamjuree SemiBold | static |
+
+## LogFace pixel numerals
+
+Drawn on the watch's pixel grid by `scripts/pixel_numerals.py`, one design per display height (24 px
+for Pebble Time 2 in the `-Rect` file, 21 px for Pebble Round 2 in the `-Round` file). Each pixel
+becomes a 64-unit square at 32 px per em; the font compiler renders them at 32 px, which reproduces
+the design exactly (`pixel_numerals.py build` checks every digit with FreeType). The grid designs
+keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004).
+
+| Key | Family | Idea |
+|-----|--------|------|
+| G1 | LF Numerals Grid Neo | Public Sans spirit: neo-grotesque, small 2:1/1:1/1:2 curves, straight 1:2 7 |
+| G2 | LF Numerals Grid Geo | Jost spirit: roundest bowls the rules allow, flat-topped 3, 1:2 spines on 6, 7, 9 |
+| G3 | LF Numerals Grid Tech | IBM Plex Sans spirit: squarish bowls, tight 45° corners, ends sliced at 45° |
+| G4 | LF Numerals Grid Square | Bai Jamjuree spirit: wide squared forms, small cuts, square counters, open 4 |
+| X1 | LF Numerals Offcut | one big 45° cut on every top-right corner |
+| X2 | LF Numerals Stencil | bowls bridged by 1-px stencil breaks |
+| X3 | LF Numerals Overhang | bars of 2, 5, 6, 7, 9 run past their bowls; 4's stem starts low |
+| X4 | LF Numerals Tophat | high waist: small upper bowls over full lower ones |
+| X5 | LF Numerals Breach | bowls broken open at opposite corners by a 45° cut |
+| X6 | LF Numerals Inline | heavy 5-px verticals engraved with a 1-px line |
+| X7 | LF Numerals Contrast | 5-px verticals, 3-px horizontals, square corners |
+| X8 | LF Numerals Lean | geometric forms leaning 1 px every 4 rows |
+| X9 | LF Numerals Segment | seven pointed segments, after the first digital watches |
+| X10 | LF Numerals Lozenge | big 45° cuts on top-left and bottom-right corners only |
+
+To change a design, edit `scripts/pixel_numerals.py`, preview it with
+`scripts/pixel_numerals.py sheet out.png` or `show KEY rect`, then run `scripts/pixel_numerals.py build`
+(Python with fontTools and freetype-py).
+
+## Regenerating metrics
 
 After adding or changing a font, run `scripts/numeral_fonts.py` (with the pebble-tool Python, which
 has freetype-py). It picks each font's pixel size from a target digit height, writes the font

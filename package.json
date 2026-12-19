@@ -203,6 +203,174 @@
           "name": "LF_LFNUM_O_29",
           "file": "fonts/LFNumeralsO-Regular.ttf",
           "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G1_RECT_32",
+          "file": "fonts/LFNumeralsG1-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G1_ROUND_32",
+          "file": "fonts/LFNumeralsG1-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G2_RECT_32",
+          "file": "fonts/LFNumeralsG2-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G2_ROUND_32",
+          "file": "fonts/LFNumeralsG2-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G3_RECT_32",
+          "file": "fonts/LFNumeralsG3-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G3_ROUND_32",
+          "file": "fonts/LFNumeralsG3-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G4_RECT_32",
+          "file": "fonts/LFNumeralsG4-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G4_ROUND_32",
+          "file": "fonts/LFNumeralsG4-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X1_RECT_32",
+          "file": "fonts/LFNumeralsX1-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X1_ROUND_32",
+          "file": "fonts/LFNumeralsX1-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X2_RECT_32",
+          "file": "fonts/LFNumeralsX2-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X2_ROUND_32",
+          "file": "fonts/LFNumeralsX2-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X3_RECT_32",
+          "file": "fonts/LFNumeralsX3-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X3_ROUND_32",
+          "file": "fonts/LFNumeralsX3-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X4_RECT_32",
+          "file": "fonts/LFNumeralsX4-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X4_ROUND_32",
+          "file": "fonts/LFNumeralsX4-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X5_RECT_32",
+          "file": "fonts/LFNumeralsX5-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X5_ROUND_32",
+          "file": "fonts/LFNumeralsX5-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X6_RECT_32",
+          "file": "fonts/LFNumeralsX6-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X6_ROUND_32",
+          "file": "fonts/LFNumeralsX6-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7_RECT_32",
+          "file": "fonts/LFNumeralsX7-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7_ROUND_32",
+          "file": "fonts/LFNumeralsX7-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X8_RECT_32",
+          "file": "fonts/LFNumeralsX8-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X8_ROUND_32",
+          "file": "fonts/LFNumeralsX8-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X9_RECT_32",
+          "file": "fonts/LFNumeralsX9-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X9_ROUND_32",
+          "file": "fonts/LFNumeralsX9-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X10_RECT_32",
+          "file": "fonts/LFNumeralsX10-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X10_ROUND_32",
+          "file": "fonts/LFNumeralsX10-Round.ttf",
+          "characterRegex": "[0-9]"
         }
       ]
     }

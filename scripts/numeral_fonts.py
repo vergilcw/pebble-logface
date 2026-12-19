@@ -52,6 +52,18 @@ FONTS = [
     ("LFNUM_O", "LF Numerals O (from Bai Jamjuree SemiBold)", "LFNumeralsO-Regular.ttf"),
 ]
 
+# LogFace's own pixel numerals (scripts/pixel_numerals.py): one file per display shape, drawn for
+# 32 px per em, so they are always compiled at that size. LF_FONT indices continue from FONTS.
+PIXEL_EM = 32
+PIXEL_FONTS = [
+    ("G1", "Grid Neo"), ("G2", "Grid Geo"), ("G3", "Grid Tech"), ("G4", "Grid Square"),
+    ("X1", "Offcut"), ("X2", "Stencil"), ("X3", "Overhang"), ("X4", "Tophat"), ("X5", "Breach"),
+    ("X6", "Inline"), ("X7", "Contrast"), ("X8", "Lean"), ("X9", "Segment"), ("X10", "Lozenge"),
+]
+FONTS += [("LFNUM_" + k, f"LF Numerals {n}",
+           {"rect": f"LFNumerals{k}-Rect.ttf", "round": f"LFNumerals{k}-Round.ttf"})
+          for k, n in PIXEL_FONTS]
+
 
 def load_flags(freetype):
     return freetype.FT_LOAD_RENDER | freetype.FT_LOAD_MONOCHROME | freetype.FT_LOAD_TARGET_MONO
@@ -85,13 +97,18 @@ def size_for(path, target):
 def generate():
     rows, media = [], []
     for key, name, fn in FONTS:
-        path = os.path.join(FONT_DIR, fn)
         entry = {"key": key, "name": name}
         for shape in ("rect", "round"):
-            size = size_for(path, TARGET_HEIGHT[shape])
-            entry[shape] = (size, digit_metrics(path, size))
-            media.append({"type": "font", "name": f"LF_{key}_{size}", "file": f"fonts/{fn}",
-                          "characterRegex": "[0-9]"})
+            if isinstance(fn, dict):      # a pixel font: its own file per shape, at its design size
+                path = os.path.join(FONT_DIR, fn[shape])
+                size, res = PIXEL_EM, f"LF_{key}_{shape.upper()}_{PIXEL_EM}"
+                file = fn[shape]
+            else:
+                path = os.path.join(FONT_DIR, fn)
+                size = size_for(path, TARGET_HEIGHT[shape])
+                res, file = f"LF_{key}_{size}", fn
+            entry[shape] = (res, digit_metrics(path, size))
+            media.append({"type": "font", "name": res, "file": f"fonts/{file}", "characterRegex": "[0-9]"})
         rows.append(entry)
 
     # De-duplicate resources (two shapes can share a size).
@@ -131,8 +148,8 @@ def generate():
         lines += [
             "  {",
             f'    "{e["name"]}",',
-            f'    {{RESOURCE_ID_LF_{e["key"]}_{rs}, {{{glyphs(rm)}}}}},',
-            f'    {{RESOURCE_ID_LF_{e["key"]}_{os_}, {{{glyphs(om)}}}}},',
+            f'    {{RESOURCE_ID_{rs}, {{{glyphs(rm)}}}}},',
+            f'    {{RESOURCE_ID_{os_}, {{{glyphs(om)}}}}},',
             "  },",
         ]
     lines += ["};", ""]
@@ -148,8 +165,8 @@ def generate():
         json.dump(pj, f, indent=2)
         f.write("\n")
 
-    for e in rows:
-        print(f'{e["name"]}: rect {e["rect"][0]} px, round {e["round"][0]} px')
+    for i, e in enumerate(rows):
+        print(f'{i:2d} {e["name"]}: {e["rect"][0]}, {e["round"][0]}')
 
 
 def one_stem(path):
