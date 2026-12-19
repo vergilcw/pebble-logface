@@ -348,62 +348,6 @@ def grid(params, c, f=None, nocut=None, **kw):
 
 # -- experimental post-processes -----------------------------------------------------------------
 
-def counters(px, w, h):
-    """Enclosed counters: groups of empty pixels inside the glyph box not reachable from outside."""
-    seen, out = set(), []
-    outside = set()
-    stack = [(x, y) for x in range(-1, w + 1) for y in (-1, h)] + \
-            [(x, y) for y in range(-1, h + 1) for x in (-1, w)]
-    while stack:
-        p = stack.pop()
-        if p in outside or p in px or not (-1 <= p[0] <= w and -1 <= p[1] <= h):
-            continue
-        outside.add(p)
-        x, y = p
-        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    for x in range(w):
-        for y in range(h):
-            if (x, y) in px or (x, y) in outside or (x, y) in seen:
-                continue
-            comp, stack = set(), [(x, y)]
-            while stack:
-                q = stack.pop()
-                if q in comp or q in px or q in outside or not (0 <= q[0] < w and 0 <= q[1] < h):
-                    continue
-                comp.add(q)
-                stack += [(q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)]
-            seen |= comp
-            out.append(comp)
-    return out
-
-
-def stencil(px, w, h, dg, d):
-    """Stencil bridges: each enclosed counter's top and bottom strokes broken by a 1-px gap."""
-    out = set(px)
-    for comp in counters(px, w, h):
-        x0, y0, x1, y1 = bounds(comp)
-        cx = (x0 + x1) // 2
-        for start, step in ((y0 - 1, -1), (y1, 1)):
-            y = start
-            while (cx, y) in px:
-                out.discard((cx, y))
-                y += step
-    return out
-
-
-def breach(px, w, h, dg, d):
-    """Bowls broken open by a 45-degree cut at the glyph's top-right and bottom-left corners."""
-    out = set(px)
-    n = dg.sv + dg.sh + 1
-    for comp in counters(px, w, h):
-        x0, y0, x1, y1 = bounds(comp)
-        if y0 == dg.sh:
-            out -= tri(x1 - 1 + dg.sv, 0, "tr", n)
-        if y1 == h - dg.sh:
-            out -= tri(x0 - dg.sv, h - 1, "bl", n)
-    return out
-
-
 def inline(px, w, h, dg, d):
     """An engraved line down the middle of every stroke at least 5 px thick (runs of 4 px or more)."""
     core = {(x, y) for (x, y) in px
@@ -545,16 +489,11 @@ DESIGNS = [
                         dict(w=13, two="square", four="open", six="square", seven="drop")),
             cut=lambda dg: {"tr": 6 if dg.h > 21 else 5, "bl": 2},
             fill=lambda dg: {"tr": 3 if dg.h > 21 else 2})),
-    ("X2", "LF Numerals Stencil",
-     "Square stencil forms: each stroke stops a pixel short of the left-hand verticals.",
-     styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="bent"),
-                        dict(w=13, two="square", four="open", six="square", seven="bent")),
-            cut=every(0), post=stencil)),
-    ("X3", "LF Numerals Overhang",
+    ("X2", "LF Numerals Overhang",
      "Uneven lengths: bars of 2, 5, 6, 7 and 9 run past their bowls; 4's stem starts low.",
      styled(rule_params(dict(w=15, three="square"), dict(w=13, three="square")),
             cut=every(3), fill=every(1), overrides=overhang_overrides())),
-    ("X4", "LF Numerals Tophat",
+    ("X3", "LF Numerals Tophat",
      "High waist: small upper bowls over full lower ones, like a well-set 8.",
      grid(rule_params(
          dict(w=15, mid=-2, eight_inset=2, three_upper=2, three_mid=5, three_top=2, two="square",
@@ -562,34 +501,29 @@ DESIGNS = [
          dict(w=13, mid=-2, eight_inset=2, three_upper=2, three_mid=4, three_top=2, two="square",
               five_top=10, six="square", six_top=9, four="open", four_bar=11, seven="drop")),
          c=2)),
-    ("X5", "LF Numerals Breach",
-     "Every bowl broken open at its top-right and bottom-left corners by a 45-degree cut.",
-     styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="drop", mid=-1),
-                        dict(w=13, two="square", four="open", six="square", seven="drop", mid=-1)),
-            cut=every(2), fill={}, post=breach)),
-    ("X6", "LF Numerals Inline",
+    ("X4", "LF Numerals Inline",
      "Heavy 5-px verticals engraved with a 1-px line, light 3-px horizontals, cut corners.",
      styled(rule_params(dict(w=17, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="bent",
                              seven_foot=5),
                         dict(w=15, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="bent",
                              seven_foot=4)),
             cut=every(3), fill=every(1), post=inline)),
-    ("X7", "LF Numerals Contrast",
+    ("X5", "LF Numerals Contrast",
      "Heavy 5-px verticals, 3-px horizontals, square corners: a squared modern face.",
      styled(rule_params(dict(w=17, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="drop"),
                         dict(w=15, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="drop")),
             cut=every(1))),
-    ("X8", "LF Numerals Lean",
+    ("X6", "LF Numerals Lean",
      "Geometric forms leaning one pixel every four rows.",
      grid(rule_params(dict(w=14, two="diag", three="flat", four="diag", six="diag", seven="bent",
                            seven_foot=4, eight_inset=1, mid=-1, four_ext=0),
                       dict(w=12, two="diag", three="flat", four="diag", six="diag", seven="bent",
                            seven_foot=3, eight_inset=1, mid=-1, four_ext=0)),
           c=4, post=shear(4))),
-    ("X9", "LF Numerals Segment",
+    ("X7", "LF Numerals Segment",
      "Seven separate segments with pointed ends, after the first digital watches.",
      segment_build),
-    ("X10", "LF Numerals Lozenge",
+    ("X8", "LF Numerals Lozenge",
      "Big 45-degree cuts on the top-left and bottom-right corners only.",
      styled(rule_params(dict(w=15, two="square", four="diag", six="square", seven="bent", flag=3, flag_run=3),
                         dict(w=13, two="square", four="diag", six="square", seven="bent", flag=3, flag_run=3)),

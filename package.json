@@ -206,6 +206,18 @@
         },
         {
           "type": "font",
+          "name": "LF_LFNUM_P_34",
+          "file": "fonts/LFNumeralsP-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_P_30",
+          "file": "fonts/LFNumeralsP-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
           "name": "LF_LFNUM_G1_RECT_32",
           "file": "fonts/LFNumeralsG1-Rect.ttf",
           "characterRegex": "[0-9]"
@@ -346,30 +358,6 @@
           "type": "font",
           "name": "LF_LFNUM_X8_ROUND_32",
           "file": "fonts/LFNumeralsX8-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X9_RECT_32",
-          "file": "fonts/LFNumeralsX9-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X9_ROUND_32",
-          "file": "fonts/LFNumeralsX9-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X10_RECT_32",
-          "file": "fonts/LFNumeralsX10-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X10_ROUND_32",
-          "file": "fonts/LFNumeralsX10-Round.ttf",
           "characterRegex": "[0-9]"
         }
       ]
