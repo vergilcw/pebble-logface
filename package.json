@@ -83,6 +83,126 @@
           "name": "LF_LFNUM_E_28",
           "file": "fonts/LFNumeralsE-Regular.ttf",
           "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_F_31",
+          "file": "fonts/LFNumeralsF-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_F_28",
+          "file": "fonts/LFNumeralsF-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G_34",
+          "file": "fonts/LFNumeralsG-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G_30",
+          "file": "fonts/LFNumeralsG-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_H_33",
+          "file": "fonts/LFNumeralsH-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_H_29",
+          "file": "fonts/LFNumeralsH-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_I_34",
+          "file": "fonts/LFNumeralsI-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_I_29",
+          "file": "fonts/LFNumeralsI-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_J_34",
+          "file": "fonts/LFNumeralsJ-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_J_29",
+          "file": "fonts/LFNumeralsJ-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_34",
+          "file": "fonts/LFNumeralsK-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_30",
+          "file": "fonts/LFNumeralsK-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L_36",
+          "file": "fonts/LFNumeralsL-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L_31",
+          "file": "fonts/LFNumeralsL-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_M_33",
+          "file": "fonts/LFNumeralsM-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_M_28",
+          "file": "fonts/LFNumeralsM-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_N_36",
+          "file": "fonts/LFNumeralsN-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_N_31",
+          "file": "fonts/LFNumeralsN-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_O_34",
+          "file": "fonts/LFNumeralsO-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_O_29",
+          "file": "fonts/LFNumeralsO-Regular.ttf",
+          "characterRegex": "[0-9]"
         }
       ]
     }

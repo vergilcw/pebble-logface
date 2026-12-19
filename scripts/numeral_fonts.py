@@ -10,12 +10,15 @@ place numerals by their visible ink and to space the digits of 10, 11 and 12 its
 
 Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
-  scripts/numeral_fonts.py derive SRC DST "FAMILY" [AXIS=VALUE...]
+  scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]
 
 `derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
-fonts), the digits only, and a plain vertical-stroke "1" in place of the font's own. The bare 1
-keeps the font's stroke width and height, so 10, 11 and 12 come out only slightly wider than a
-single digit. Modified fonts get a new family name, as the OFL requires.
+fonts), the digits only, and a narrower "1", so that 10, 11 and 12 come out only slightly wider
+than a single digit:
+  --one=stem  a plain vertical stroke at the font's own stroke width and height;
+  --one=trim  (default) the font's own 1, with any foot removed and its flag kept in its own
+              shape but shortened to about half a stroke width.
+Modified fonts get a new family name, as the OFL requires.
 
 Requires freetype-py (installed with pebble-tool) and, for `derive`, fontTools.
 """
@@ -37,6 +40,16 @@ FONTS = [
     ("LFNUM_C", "LF Numerals C (from Oxanium Medium)", "LFNumeralsC-Regular.ttf"),
     ("LFNUM_D", "LF Numerals D (from Saira Medium)", "LFNumeralsD-Regular.ttf"),
     ("LFNUM_E", "LF Numerals E (from Tomorrow Medium)", "LFNumeralsE-Regular.ttf"),
+    ("LFNUM_F", "LF Numerals F (from B612 Bold)", "LFNumeralsF-Regular.ttf"),
+    ("LFNUM_G", "LF Numerals G (from Barlow Semi Condensed SemiBold)", "LFNumeralsG-Regular.ttf"),
+    ("LFNUM_H", "LF Numerals H (from Overpass SemiBold)", "LFNumeralsH-Regular.ttf"),
+    ("LFNUM_I", "LF Numerals I (from Roboto Condensed SemiBold)", "LFNumeralsI-Regular.ttf"),
+    ("LFNUM_J", "LF Numerals J (from Jost Medium)", "LFNumeralsJ-Regular.ttf"),
+    ("LFNUM_K", "LF Numerals K (from IBM Plex Sans Condensed SemiBold)", "LFNumeralsK-Regular.ttf"),
+    ("LFNUM_L", "LF Numerals L (from Titillium Web SemiBold)", "LFNumeralsL-Regular.ttf"),
+    ("LFNUM_M", "LF Numerals M (from Public Sans SemiBold)", "LFNumeralsM-Regular.ttf"),
+    ("LFNUM_N", "LF Numerals N (from Sofia Sans Semi Condensed SemiBold)", "LFNumeralsN-Regular.ttf"),
+    ("LFNUM_O", "LF Numerals O (from Bai Jamjuree SemiBold)", "LFNumeralsO-Regular.ttf"),
 ]
 
 
@@ -160,7 +173,67 @@ def one_stem(path):
     return g.bitmap_left + x0, x1 - x0
 
 
-def derive(src, dst, family, axes):
+def one_profile(path):
+    """Stroke of the 1 (left edge, width) and the top of its foot, if any, in font units."""
+    import freetype
+    face = freetype.Face(path)
+    face.set_pixel_sizes(0, face.units_per_EM)   # one pixel per font unit
+    face.load_char("1", freetype.FT_LOAD_RENDER | freetype.FT_LOAD_NO_HINTING)
+    g = face.glyph
+    b = g.bitmap
+
+    def row_runs(r):
+        row = b.buffer[r * b.pitch:r * b.pitch + b.width]
+        runs, start = [], None
+        for x, v in enumerate(list(row) + [0]):
+            if v >= 128 and start is None:
+                start = x
+            elif v < 128 and start is not None:
+                runs.append((start, x))
+                start = None
+        return runs
+
+    mid = row_runs(b.rows // 2)
+    x0, x1 = max(mid, key=lambda r: r[1] - r[0])
+    stem = x1 - x0
+    # Walk up from the bottom until a row is no wider than the stroke: that is the foot's top.
+    foot_top = g.bitmap_top - b.rows   # baseline-relative y of the bottom row
+    for r in range(b.rows - 1, b.rows // 2, -1):
+        runs = row_runs(r)
+        if runs and runs[0][0] >= x0 - stem * 0.15 and runs[-1][1] <= x1 + stem * 0.15:
+            foot_top = g.bitmap_top - r
+            break
+    return g.bitmap_left + x0, stem, foot_top
+
+
+def trim_one(font, glyph_name, x0, stem, foot_top, keep_ratio=0.55):
+    """Shorten the 1's flag in its own shape and fold any foot into the stroke."""
+    glyf = font["glyf"]
+    g = glyf[glyph_name]
+    coords = g.getCoordinates(glyf)[0]
+    x1 = x0 + stem
+    flag = [x for x, y in coords if y > foot_top + 1 and x < x0 - 1]
+    flag_len = (x0 - min(flag)) if flag else 0
+    keep = keep_ratio * stem
+    scale = min(1.0, keep / flag_len) if flag_len else 1.0
+    out = []
+    for x, y in coords:
+        if y <= foot_top + 1:
+            x = min(max(x, x0), x1)                       # foot: fold into the stroke
+        elif x < x0:
+            x = x0 - (x0 - x) * scale                     # flag: same shape, shorter
+        out.append((round(x), y))
+    from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
+    g.coordinates = GlyphCoordinates(out)
+    if hasattr(g, "program"):
+        from fontTools.ttLib.tables import ttProgram
+        g.program = ttProgram.Program()
+        g.program.fromBytecode(b"")
+    g.recalcBounds(glyf)
+    return flag_len, scale
+
+
+def derive(src, dst, family, axes, one="trim"):
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
     from fontTools.subset import Subsetter, Options
@@ -181,22 +254,34 @@ def derive(src, dst, family, axes):
     with tempfile.NamedTemporaryFile(suffix=".ttf") as tmp:
         font.save(tmp.name)
         x0, stem = one_stem(tmp.name)
+        _, _, foot_top = one_profile(tmp.name)
 
     name = font.getBestCmap()[ord("1")]
     glyf = font["glyf"]
+    if glyf[name].isComposite():   # flatten into plain contours so the outline can be edited
+        pen = TTGlyphPen(font.getGlyphSet())
+        font.getGlyphSet()[name].draw(pen)
+        glyf[name] = pen.glyph()
     old = glyf[name]
-    old.recalcBounds(glyf)
-    y0, y1 = old.yMin, old.yMax
-    pen = TTGlyphPen(None)
-    pen.moveTo((x0, y0))
-    pen.lineTo((x0, y1))
-    pen.lineTo((x0 + stem, y1))
-    pen.lineTo((x0 + stem, y0))
-    pen.closePath()
-    glyf[name] = pen.glyph()
-    glyf[name].recalcBounds(glyf)
-    adv, _ = font["hmtx"][name]
-    font["hmtx"][name] = (adv, x0)
+    if one == "trim":
+        flag_len, scale = trim_one(font, name, x0, stem, foot_top)
+        adv, _ = font["hmtx"][name]
+        font["hmtx"][name] = (adv, glyf[name].xMin)
+        desc = f"trimmed 1: stroke {stem}, flag {flag_len} -> {round(flag_len * scale)}, foot top {foot_top}"
+    else:
+        old.recalcBounds(glyf)
+        y0, y1 = old.yMin, old.yMax
+        pen = TTGlyphPen(None)
+        pen.moveTo((x0, y0))
+        pen.lineTo((x0, y1))
+        pen.lineTo((x0 + stem, y1))
+        pen.lineTo((x0 + stem, y0))
+        pen.closePath()
+        glyf[name] = pen.glyph()
+        glyf[name].recalcBounds(glyf)
+        adv, _ = font["hmtx"][name]
+        font["hmtx"][name] = (adv, x0)
+        desc = f"bare 1 stem {stem} units at x={x0}"
     for tag in ("hdmx", "LTSH", "VDMX"):
         if tag in font:
             del font[tag]
@@ -209,11 +294,13 @@ def derive(src, dst, family, axes):
         n.setName(val, nid, 3, 1, 0x409)
         n.setName(val, nid, 1, 0, 0)
     font.save(dst)
-    print(f"{dst}: bare 1 stem {stem} units at x={x0}, y {y0}..{y1}")
+    print(f"{dst}: {desc}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "derive":
-        derive(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
+        rest = sys.argv[5:]
+        mode = next((a.split("=", 1)[1] for a in rest if a.startswith("--one=")), "trim")
+        derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode)
     else:
         generate()
