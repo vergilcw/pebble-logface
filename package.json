@@ -38,18 +38,6 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_A_BOLD_32",
-          "file": "fonts/LFNumeralsA-Bold.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_A_BOLD_28",
-          "file": "fonts/LFNumeralsA-Bold.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
           "name": "LF_LFNUM_P_34",
           "file": "fonts/LFNumeralsP-Regular.ttf",
           "characterRegex": "[0-9]"

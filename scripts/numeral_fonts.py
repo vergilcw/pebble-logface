@@ -10,7 +10,7 @@ place numerals by their visible ink and to space the digits of 10, 11 and 12 its
 
 Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
-  scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [--embolden=UNITS] [AXIS=VALUE...]
+  scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]
 
 `derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
 fonts), the digits only, and a narrower "1", so that 10, 11 and 12 come out only slightly wider
@@ -18,8 +18,6 @@ than a single digit:
   --one=stem  a plain vertical stroke at the font's own stroke width and height;
   --one=trim  (default) the font's own 1, with any foot removed and its flag kept in its own
               shape but shortened to about half a stroke width.
-  --embolden=UNITS  thickens every digit by UNITS font units on each side, for a bold rendition of
-              a font that has no bold weight.
 Modified fonts get a new family name, as the OFL requires.
 
 Requires freetype-py (installed with pebble-tool) and, for `derive`, fontTools.
@@ -38,7 +36,6 @@ TARGET_HEIGHT = {"rect": 24, "round": 21}
 # key, display name, file in resources/fonts. Order = LF_FONT index.
 FONTS = [
     ("LFNUM_A", "LF Numerals A (from Aldrich)", "LFNumeralsA-Regular.ttf"),
-    ("LFNUM_A_BOLD", "LF Numerals A Bold (from Aldrich, emboldened)", "LFNumeralsA-Bold.ttf"),
     ("LFNUM_P", "LF Numerals P (from Chakra Petch SemiBold)", "LFNumeralsP-Regular.ttf"),
     ("LFNUM_P_BOLD", "LF Numerals P Bold (from Chakra Petch Bold)", "LFNumeralsP-Bold.ttf"),
     ("LFNUM_Q", "LF Numerals Q (from Orbitron Medium)", "LFNumeralsQ-Regular.ttf"),
@@ -277,64 +274,7 @@ def trim_one(font, glyph_name, x0, stem, foot_top, keep_ratio=0.55):
     return flag_len, scale
 
 
-def embolden(font, units):
-    """Thicken every digit by `units` on each side (mitred corners), for fonts without a bold.
-    Curves are flattened into short lines, which the watch renders identically at these sizes."""
-    from fontTools.pens.basePen import BasePen
-    from fontTools.pens.ttGlyphPen import TTGlyphPen
-    from shapely.geometry import Polygon
-    from shapely.geometry.polygon import orient
-
-    class Rings(BasePen):
-        def __init__(self, gs):
-            super().__init__(gs)
-            self.rings, self.cur = [], []
-
-        def _moveTo(self, p):
-            self.cur = [p]
-
-        def _lineTo(self, p):
-            self.cur.append(p)
-
-        def _qCurveToOne(self, p1, p2):
-            p0 = self.cur[-1]
-            for i in range(1, 9):
-                t = i / 8
-                self.cur.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
-                                 (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
-
-        def _closePath(self):
-            if len(self.cur) > 2:
-                self.rings.append(self.cur)
-            self.cur = []
-
-    gs = font.getGlyphSet()
-    glyf, hmtx = font["glyf"], font["hmtx"]
-    for ch in "0123456789":
-        name = font.getBestCmap()[ord(ch)]
-        rings = Rings(gs)
-        gs[name].draw(rings)
-        shape = Polygon()
-        for r in rings.rings:          # even-odd fill: holes are the rings inside other rings
-            shape = shape.symmetric_difference(Polygon(r).buffer(0))
-        shape = shape.buffer(units, join_style=2, mitre_limit=3)
-        polys = list(shape.geoms) if hasattr(shape, "geoms") else [shape]
-        pen = TTGlyphPen(None)
-        for poly in polys:
-            poly = orient(poly, sign=-1.0)   # TrueType: outer contours clockwise
-            for ring in [poly.exterior] + list(poly.interiors):
-                pts = [(round(x + units), round(y)) for x, y in ring.coords[:-1]]
-                pen.moveTo(pts[0])
-                for q in pts[1:]:
-                    pen.lineTo(q)
-                pen.closePath()
-        glyf[name] = pen.glyph()
-        glyf[name].recalcBounds(glyf)
-        adv, _ = hmtx[name]
-        hmtx[name] = (adv + 2 * units, glyf[name].xMin)
-
-
-def derive(src, dst, family, axes, one="trim", bold=0):
+def derive(src, dst, family, axes, one="trim"):
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
     from fontTools.subset import Subsetter, Options
@@ -383,9 +323,6 @@ def derive(src, dst, family, axes, one="trim", bold=0):
         adv, _ = font["hmtx"][name]
         font["hmtx"][name] = (adv, x0)
         desc = f"bare 1 stem {stem} units at x={x0}"
-    if bold:
-        embolden(font, bold)
-        desc += f", emboldened by {bold} units a side"
     for tag in ("hdmx", "LTSH", "VDMX"):
         if tag in font:
             del font[tag]
@@ -405,7 +342,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "derive":
         rest = sys.argv[5:]
         mode = next((a.split("=", 1)[1] for a in rest if a.startswith("--one=")), "trim")
-        bold = int(next((a.split("=", 1)[1] for a in rest if a.startswith("--embolden=")), "0"))
-        derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode, bold)
+        derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode)
     else:
         generate()

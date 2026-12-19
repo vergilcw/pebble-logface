@@ -2,9 +2,10 @@
 
 Only the digits 0–9 are bundled into the watch app (`characterRegex` in `package.json`).
 
-There are two kinds of candidate numeral fonts, each in a standard and a bold rendition:
+There are two kinds of candidate numeral fonts, in a standard and a bold rendition (Aldrich, which
+has no bold weight, in its standard weight only):
 
-- `LFNumerals{A,J,K,P,Q}-{Regular,Bold}.ttf`: derivatives of fonts under the SIL Open Font License
+- `LFNumeralsA-Regular.ttf` and `LFNumerals{J,K,P,Q}-{Regular,Bold}.ttf`: derivatives of fonts under the SIL Open Font License
   1.1; each family's license file (`LFNumerals{A,J,K,P,Q}-OFL.txt`) sits next to its fonts.
 - `LFNumerals{G3,G4,X5,X7,X9,L1,L2,L3}{,B}-{Rect,Round}.ttf`: LogFace's own pixel numerals (the `B`
   keys are the bold renditions), generated from `scripts/pixel_numerals.py` (see below). They
@@ -13,16 +14,14 @@ There are two kinds of candidate numeral fonts, each in a standard and a bold re
 ## Derived fonts
 
 Every derived candidate is a LogFace derivative of an OFL font, made with
-`scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [--embolden=UNITS] [AXIS=VALUE...]`:
+`scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]`:
 
 - a static instance of variable fonts at the axis values below,
 - digits only,
 - a narrower "1", so that 10, 11 and 12 are only slightly wider than a single digit: either a
   plain vertical stroke at the font's own stroke width and height (`--one=stem`, fonts A and Q), or
   the font's own 1 with any foot folded into the stroke and its flag kept in its own shape but
-  shortened to about half a stroke width (`--one=trim`, fonts J, K and P),
-- for Aldrich, which has no bold weight, a bold rendition thickened by 40 units a side
-  (`--embolden=40`).
+  shortened to about half a stroke width (`--one=trim`, fonts J, K and P).
 
 Because they are modified, they carry new family names, as the OFL requires (Aldrich and Orbitron are
 Reserved Font Names, and Plex is reserved by IBM).
@@ -30,7 +29,6 @@ Reserved Font Names, and Plex is reserved by IBM).
 | File | Source (google/fonts) | Instance |
 |------|------------------------|----------|
 | `LFNumeralsA-Regular.ttf` "LF Numerals A" | Aldrich Regular | static |
-| `LFNumeralsA-Bold.ttf` "LF Numerals A Bold" | Aldrich Regular | static, emboldened by 40 units |
 | `LFNumeralsP-Regular.ttf` "LF Numerals P" | Chakra Petch SemiBold | static |
 | `LFNumeralsP-Bold.ttf` "LF Numerals P Bold" | Chakra Petch Bold | static |
 | `LFNumeralsQ-Regular.ttf` "LF Numerals Q" | Orbitron (variable) | wght=500 |
