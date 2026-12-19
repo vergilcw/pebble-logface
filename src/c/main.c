@@ -20,7 +20,8 @@ typedef struct {
   bool numerals;
   bool hour_markers;
   bool minute_ticks;
-  int16_t edge_margin;    // gap between the screen edge and the outermost element
+  int16_t edge_margin;    // gap between the screen edge and the ticks' outer ends; a negative
+                          // margin runs them off the edge, so the screen clips them flat
   int16_t tick_length;
   int16_t marker_length;
   uint8_t marker_width;
@@ -29,7 +30,7 @@ typedef struct {
 static const DialStyle s_style = {
 #if defined(PBL_ROUND)
   .numerals = true, .hour_markers = true, .minute_ticks = true,
-  .edge_margin = 3, .tick_length = 7, .marker_length = 16, .marker_width = 5,
+  .edge_margin = -3, .tick_length = 10, .marker_length = 16, .marker_width = 5,
 #else
   .numerals = true, .hour_markers = false, .minute_ticks = false,
   .edge_margin = 2, .tick_length = 6, .marker_length = 12, .marker_width = 4,
