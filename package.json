@@ -38,170 +38,14 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_B_37",
-          "file": "fonts/LFNumeralsB-Regular.ttf",
+          "name": "LF_LFNUM_A_BOLD_32",
+          "file": "fonts/LFNumeralsA-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_B_33",
-          "file": "fonts/LFNumeralsB-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_C_34",
-          "file": "fonts/LFNumeralsC-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_C_30",
-          "file": "fonts/LFNumeralsC-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_D_34",
-          "file": "fonts/LFNumeralsD-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_D_30",
-          "file": "fonts/LFNumeralsD-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_E_32",
-          "file": "fonts/LFNumeralsE-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_E_28",
-          "file": "fonts/LFNumeralsE-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_F_31",
-          "file": "fonts/LFNumeralsF-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_F_28",
-          "file": "fonts/LFNumeralsF-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_G_34",
-          "file": "fonts/LFNumeralsG-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_G_30",
-          "file": "fonts/LFNumeralsG-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_H_33",
-          "file": "fonts/LFNumeralsH-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_H_29",
-          "file": "fonts/LFNumeralsH-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_I_34",
-          "file": "fonts/LFNumeralsI-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_I_29",
-          "file": "fonts/LFNumeralsI-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_J_34",
-          "file": "fonts/LFNumeralsJ-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_J_29",
-          "file": "fonts/LFNumeralsJ-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_K_34",
-          "file": "fonts/LFNumeralsK-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_K_30",
-          "file": "fonts/LFNumeralsK-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_L_36",
-          "file": "fonts/LFNumeralsL-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_L_31",
-          "file": "fonts/LFNumeralsL-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_M_33",
-          "file": "fonts/LFNumeralsM-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_M_28",
-          "file": "fonts/LFNumeralsM-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_N_36",
-          "file": "fonts/LFNumeralsN-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_N_31",
-          "file": "fonts/LFNumeralsN-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_O_34",
-          "file": "fonts/LFNumeralsO-Regular.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_O_29",
-          "file": "fonts/LFNumeralsO-Regular.ttf",
+          "name": "LF_LFNUM_A_BOLD_28",
+          "file": "fonts/LFNumeralsA-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
@@ -218,6 +62,18 @@
         },
         {
           "type": "font",
+          "name": "LF_LFNUM_P_BOLD_34",
+          "file": "fonts/LFNumeralsP-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_P_BOLD_30",
+          "file": "fonts/LFNumeralsP-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
           "name": "LF_LFNUM_Q_33",
           "file": "fonts/LFNumeralsQ-Regular.ttf",
           "characterRegex": "[0-9]"
@@ -230,38 +86,62 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_R_39",
-          "file": "fonts/LFNumeralsR-Regular.ttf",
+          "name": "LF_LFNUM_Q_BOLD_33",
+          "file": "fonts/LFNumeralsQ-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_R_35",
-          "file": "fonts/LFNumeralsR-Regular.ttf",
+          "name": "LF_LFNUM_Q_BOLD_29",
+          "file": "fonts/LFNumeralsQ-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G1_RECT_32",
-          "file": "fonts/LFNumeralsG1-Rect.ttf",
+          "name": "LF_LFNUM_J_34",
+          "file": "fonts/LFNumeralsJ-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G1_ROUND_32",
-          "file": "fonts/LFNumeralsG1-Round.ttf",
+          "name": "LF_LFNUM_J_29",
+          "file": "fonts/LFNumeralsJ-Regular.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G2_RECT_32",
-          "file": "fonts/LFNumeralsG2-Rect.ttf",
+          "name": "LF_LFNUM_J_BOLD_33",
+          "file": "fonts/LFNumeralsJ-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G2_ROUND_32",
-          "file": "fonts/LFNumeralsG2-Round.ttf",
+          "name": "LF_LFNUM_J_BOLD_29",
+          "file": "fonts/LFNumeralsJ-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_34",
+          "file": "fonts/LFNumeralsK-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_30",
+          "file": "fonts/LFNumeralsK-Regular.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_BOLD_34",
+          "file": "fonts/LFNumeralsK-Bold.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_BOLD_30",
+          "file": "fonts/LFNumeralsK-Bold.ttf",
           "characterRegex": "[0-9]"
         },
         {
@@ -278,6 +158,18 @@
         },
         {
           "type": "font",
+          "name": "LF_LFNUM_G3B_RECT_32",
+          "file": "fonts/LFNumeralsG3B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G3B_ROUND_32",
+          "file": "fonts/LFNumeralsG3B-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
           "name": "LF_LFNUM_G4_RECT_32",
           "file": "fonts/LFNumeralsG4-Rect.ttf",
           "characterRegex": "[0-9]"
@@ -290,50 +182,14 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X1_RECT_32",
-          "file": "fonts/LFNumeralsX1-Rect.ttf",
+          "name": "LF_LFNUM_G4B_RECT_32",
+          "file": "fonts/LFNumeralsG4B-Rect.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X1_ROUND_32",
-          "file": "fonts/LFNumeralsX1-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X2_RECT_32",
-          "file": "fonts/LFNumeralsX2-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X2_ROUND_32",
-          "file": "fonts/LFNumeralsX2-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X3_RECT_32",
-          "file": "fonts/LFNumeralsX3-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X3_ROUND_32",
-          "file": "fonts/LFNumeralsX3-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X4_RECT_32",
-          "file": "fonts/LFNumeralsX4-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X4_ROUND_32",
-          "file": "fonts/LFNumeralsX4-Round.ttf",
+          "name": "LF_LFNUM_G4B_ROUND_32",
+          "file": "fonts/LFNumeralsG4B-Round.ttf",
           "characterRegex": "[0-9]"
         },
         {
@@ -350,38 +206,14 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X6_RECT_32",
-          "file": "fonts/LFNumeralsX6-Rect.ttf",
+          "name": "LF_LFNUM_X5B_RECT_32",
+          "file": "fonts/LFNumeralsX5B-Rect.ttf",
           "characterRegex": "[0-9]"
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X6_ROUND_32",
-          "file": "fonts/LFNumeralsX6-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X7_RECT_32",
-          "file": "fonts/LFNumeralsX7-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X7_ROUND_32",
-          "file": "fonts/LFNumeralsX7-Round.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X8_RECT_32",
-          "file": "fonts/LFNumeralsX8-Rect.ttf",
-          "characterRegex": "[0-9]"
-        },
-        {
-          "type": "font",
-          "name": "LF_LFNUM_X8_ROUND_32",
-          "file": "fonts/LFNumeralsX8-Round.ttf",
+          "name": "LF_LFNUM_X5B_ROUND_32",
+          "file": "fonts/LFNumeralsX5B-Round.ttf",
           "characterRegex": "[0-9]"
         },
         {
@@ -398,6 +230,42 @@
         },
         {
           "type": "font",
+          "name": "LF_LFNUM_X9B_RECT_32",
+          "file": "fonts/LFNumeralsX9B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X9B_ROUND_32",
+          "file": "fonts/LFNumeralsX9B-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7_RECT_32",
+          "file": "fonts/LFNumeralsX7-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7_ROUND_32",
+          "file": "fonts/LFNumeralsX7-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7B_RECT_32",
+          "file": "fonts/LFNumeralsX7B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7B_ROUND_32",
+          "file": "fonts/LFNumeralsX7B-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
           "name": "LF_LFNUM_L1_RECT_32",
           "file": "fonts/LFNumeralsL1-Rect.ttf",
           "characterRegex": "[0-9]"
@@ -406,6 +274,18 @@
           "type": "font",
           "name": "LF_LFNUM_L1_ROUND_32",
           "file": "fonts/LFNumeralsL1-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1B_RECT_32",
+          "file": "fonts/LFNumeralsL1B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1B_ROUND_32",
+          "file": "fonts/LFNumeralsL1B-Round.ttf",
           "characterRegex": "[0-9]"
         },
         {
@@ -422,6 +302,18 @@
         },
         {
           "type": "font",
+          "name": "LF_LFNUM_L2B_RECT_32",
+          "file": "fonts/LFNumeralsL2B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L2B_ROUND_32",
+          "file": "fonts/LFNumeralsL2B-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
           "name": "LF_LFNUM_L3_RECT_32",
           "file": "fonts/LFNumeralsL3-Rect.ttf",
           "characterRegex": "[0-9]"
@@ -430,6 +322,18 @@
           "type": "font",
           "name": "LF_LFNUM_L3_ROUND_32",
           "file": "fonts/LFNumeralsL3-Round.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3B_RECT_32",
+          "file": "fonts/LFNumeralsL3B-Rect.ttf",
+          "characterRegex": "[0-9]"
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3B_ROUND_32",
+          "file": "fonts/LFNumeralsL3B-Round.ttf",
           "characterRegex": "[0-9]"
         }
       ]

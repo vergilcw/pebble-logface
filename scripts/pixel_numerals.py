@@ -23,6 +23,7 @@ Usage:
 
 Requires fontTools (and freetype-py to check the build).
 """
+import math
 import os
 import sys
 
@@ -392,105 +393,53 @@ def stencil(px, w, h, dg, d):
     return out
 
 
-def inline(px, w, h, dg, d):
-    """An engraved line down the middle of every stroke at least 5 px thick (runs of 4 px or more)."""
-    core = {(x, y) for (x, y) in px
-            if all((x + i, y + j) in px for i in range(-2, 3) for j in range(-2, 3))}
-    return px - drop_crumbs(core, 4)
-
-
-def shear(step):
-    def post(px, w, h, dg, d):
-        return {(x + (h - 1 - y) // step, y) for x, y in px}
-    return post
-
-
 # -- seven segments --------------------------------------------------------------------------------
 
 SEGMENTS = {0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc",
             7: "abc", 8: "abcdefg", 9: "abcdfg"}
 
 
-def segment_build(shape):
-    h = HEIGHT[shape]
-    w = 15 if shape == "rect" else 13
-    t = 3
-    rows = {"a": 1, "g": (h - t) // 2 + 1, "d": h - 2}    # centre rows of the horizontal segments
+def segment_build(widths, t):
+    """A seven-segment design: cell width per display shape, segment thickness t."""
+    def build(shape):
+        h, w = HEIGHT[shape], widths[shape]
+        a = (t - 1) / 2                        # half thickness, from the centre row or column
+        centre = {"a": a, "g": (h - t) // 2 + a, "d": h - 1 - a}
 
-    def hseg(c):        # pointed at both ends: the centre row is two pixels longer
-        return box(3, c, w - 3, c + 1) | box(4, c - 1, w - 4, c) | box(4, c + 1, w - 4, c + 2)
+        def hseg(cy):   # pointed at both ends, clear of the vertical segments
+            return {(x, y) for y in range(h) if abs(y - cy) <= a
+                    for x in range(t + int(abs(y - cy)), w - t - int(abs(y - cy)))}
 
-    def vseg(x, c0, c1):   # between two centre rows, pointed at both ends, a pixel clear of them
-        return box(x + 1, c0 + 1, x + 2, c1) | box(x, c0 + 2, x + 1, c1 - 1) | box(x + 2, c0 + 2, x + 3, c1 - 1)
+        def vseg(x0, c0, c1):   # between two centre rows, pointed at both ends, a pixel clear of them
+            out = set()
+            for k in range(t):
+                dist = int(abs(k - a))
+                y0, y1 = math.ceil(c0) + 1 + dist, math.floor(c1) - 1 - dist
+                out |= {(x0 + k, y) for y in range(y0, y1 + 1)}
+            return out
 
-    seg = {"a": hseg(rows["a"]), "g": hseg(rows["g"]), "d": hseg(rows["d"]),
-           "f": vseg(0, rows["a"], rows["g"]), "b": vseg(w - t, rows["a"], rows["g"]),
-           "e": vseg(0, rows["g"], rows["d"]), "c": vseg(w - t, rows["g"], rows["d"])}
-    out = []
-    for d in range(10):
-        px = set()
-        for k in SEGMENTS[d]:
-            px |= seg[k]
-        out.append(normalize(px)[0])
-    return out
-
-
-# -- uneven lengths ---------------------------------------------------------------------------------
-
-def overhang_overrides():
-    def two(dg):
-        w, h, sv, sh, ym, yb = dg.w - 3, dg.h, dg.sv, dg.sh, dg.ym, dg.yb
-        px = box(0, 0, w, sh) | box(w - sv, 0, w, yb) | box(0, ym, w, yb) | box(0, ym, sv, h)
-        px |= box(0, h - sh, w + 5, h)
-        return px, w + 5
-
-    def four(dg):
-        w, h, sv, sh = dg.w, dg.h, dg.sv, dg.sh
-        yc = round(h * 0.6)
-        xs = w - sv - 3
-        px = box(0, 0, sv, yc + sh) | box(0, yc, w, yc + sh) | box(xs, 3, xs + sv, h)
-        return px, w
-
-    def five(dg):
-        w, h, sv, sh, ym, yb = dg.w, dg.h, dg.sv, dg.sh, dg.ym, dg.yb
-        px = box(0, 0, w + 2, sh) | box(0, 0, sv, yb) | box(0, ym, w, yb)
-        px |= box(w - sv, ym, w, h) | box(0, h - sh, w, h)
-        return px, w + 2
-
-    def seven(dg):
-        w, h, sv, sh, td = dg.w + 2, dg.h, dg.sv, dg.sh, dg.td
-        x7 = 3
-        yd = w - td - x7 - 2
-        px = box(0, 0, w, sh) | band(range(0, yd + 1), lambda y: w - td - y, td)
-        px |= box(x7 + 2, yd, x7 + 2 + sv, h)
-        return px, w
-
-    def three(dg):
-        w, h, sv, sh, ym, yb = dg.w, dg.h, dg.sv, dg.sh, dg.ym, dg.yb
-        px = box(2, 0, w, sh) | box(w - sv, 0, w, h) | box(sv + 2, ym, w, yb) | box(0, h - sh, w, h)
-        return px, w
-
-    def six(dg):
-        w, h, sv, sh, ym, yb = dg.w, dg.h, dg.sv, dg.sh, dg.ym, dg.yb
-        px = box(0, 0, sv, h) | box(0, 0, w + 2, sh) | box(0, ym, w, yb)
-        px |= box(w - sv, ym, w, h) | box(0, h - sh, w, h)
-        return px, w + 2
-
-    def nine(dg):
-        px, w = six(dg)
-        return rot180(px, w, dg.h), w
-
-    return {2: two, 3: three, 4: four, 5: five, 6: six, 7: seven, 9: nine}
+        seg = {"a": hseg(centre["a"]), "g": hseg(centre["g"]), "d": hseg(centre["d"]),
+               "f": vseg(0, centre["a"], centre["g"]), "b": vseg(w - t, centre["a"], centre["g"]),
+               "e": vseg(0, centre["g"], centre["d"]), "c": vseg(w - t, centre["g"], centre["d"])}
+        out = []
+        for d in range(10):
+            px = set()
+            for k in SEGMENTS[d]:
+                px |= seg[k]
+            out.append(normalize(px)[0])
+        return out
+    return build
 
 
 # ---------------------------------------------------------------------------------------------
 # Line-drawn designs: each digit is a few straight strokes, given as paths through pixel centres
-# and drawn 3 px wide with round ends, the way a watch face draws lines. A pixel is inked when its
-# centre lies within LINE_R of a path; that radius gives 3-px strokes, a 1-px rounded nub at each
-# free end and a 1-px rounded notch at each square corner. Diagonals are widened by half a pixel
-# so they read as heavy as the straight strokes (4 px per row at 1:1).
+# and drawn with round ends, the way a watch face draws lines. A pixel is inked when its centre
+# lies within a radius of a path. Regular strokes are 3 px (radius 1.3, paths on pixel centres);
+# bold strokes are 4 px (radius 1.8, paths on pixel corners). Either radius gives a 1-px rounded
+# nub at each free end and a 1-px rounded notch at each square corner. Diagonals are widened by
+# half a pixel so they read as heavy as the straight strokes.
 
-LINE_R = 1.3
+LINE = {3: (1.3, 0.0), 4: (1.8, 0.5)}      # stroke width: (radius, path offset)
 
 
 def _seg_dist(px, py, ax, ay, bx, by):
@@ -500,15 +449,17 @@ def _seg_dist(px, py, ax, ay, bx, by):
     return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
 
 
-def stroke(paths, w, h):
-    """Pixels of the given paths drawn 3 px wide with round ends."""
+def stroke(paths, w, h, t=3):
+    """Pixels of the given paths drawn t px wide with round ends."""
+    r, off = LINE[t]
     px = set()
     for path in paths:
         for (ax, ay), (bx, by) in zip(path, path[1:]):
+            ax, ay, bx, by = ax + off, ay + off, bx + off, by + off
             shifts = (0.0, 0.5) if ax != bx and ay != by else (0.0,)
             for x in range(-1, w + 1):
                 for y in range(-1, h + 1):
-                    if any(_seg_dist(x - sx, y, ax, ay, bx, by) <= LINE_R for sx in shifts):
+                    if any(_seg_dist(x - sx, y, ax, ay, bx, by) <= r for sx in shifts):
                         px.add((x, y))
     return px
 
@@ -525,9 +476,9 @@ def loop(x0, y0, x1, y1, c, cut="tl tr br bl"):
     return pts + [pts[0]]
 
 
-def line_paths(w, h, c):
+def line_paths(w, h, c, t=3):
     """Skeletons of the digits 0-9 in a w x h cell; c cuts the outer corners at 45 degrees."""
-    L, T, R, B = 1, 1, w - 2, h - 2        # the 3-px strokes reach the cell's edges
+    L, T, R, B = 1, 1, w - t + 1, h - t + 1   # the strokes reach the cell's edges
     M = round((h - 1) * 0.46)              # waist: upper bowls a little smaller than lower ones
     X = (L + R) // 2
     stem = R - 3                           # 4: stem a little in from the right, bar runs past it
@@ -548,11 +499,11 @@ def line_paths(w, h, c):
     ]
 
 
-def line_build(widths, c):
-    """A builder for a line-drawn design: cell width per display shape, corner cut c."""
+def line_build(widths, c, t=3):
+    """A builder for a line-drawn design: cell width per display shape, corner cut c, stroke t."""
     def build(shape):
         w, h = widths[shape], HEIGHT[shape]
-        return [stroke(paths, w, h) for paths in line_paths(w, h, c)]
+        return [stroke(paths, w, h, t) for paths in line_paths(w, h, c, t)]
     return build
 
 
@@ -560,27 +511,10 @@ def rule_params(rect, rnd):
     return {"rect": rect, "round": rnd}
 
 
+# Bold versions keep each design's shapes with 4-px strokes (5 to 6 px for Contrast's heavy
+# verticals) and cells widened to keep the counters open.
 DESIGNS = [
-    # --- Grid designs: 0/45/90-degree edges, odd strokes of 3 px, whole-pixel corners ---
-    ("G1", "LF Numerals Grid Neo",
-     "In the spirit of Public Sans: neo-grotesque, medium width, small curves of 2:1, 1:1 and 1:2 "
-     "steps, a diagonal-spine 2 and a straight 1:2 7.",
-     grid(rule_params(
-         dict(w=15, two="diag", three="square", four="diag", six="square", six_top=13,
-              seven="straight", flag=2, eight_inset=1, mid=-1),
-         dict(w=13, two="diag", three="square", four="diag", six="square", six_top=11,
-              seven="straight", flag=2, eight_inset=1, mid=-1)),
-         c=lambda dg: [4, 2, 1, 1] if dg.h > 21 else [3, 1, 1], f=[1])),
-    ("G2", "LF Numerals Grid Geo",
-     "In the spirit of Jost: geometric, the roundest bowls the rules allow, a flat-topped 3, "
-     "straight 1:2 spines on 6, 7 and 9.",
-     grid(rule_params(
-         dict(w=15, two="diag", three="flat", four="diag", six="diag", six_slope=2, seven="straight",
-              flag=2, eight_inset=1, mid=-1, four_ext=0),
-         dict(w=13, two="diag", three="flat", four="diag", six="diag", six_slope=2, seven="straight",
-              flag=2, eight_inset=1, mid=-1, four_ext=0)),
-         c=lambda dg: [5, 3, 2, 1, 1] if dg.h > 21 else [4, 2, 1, 1],
-         f=lambda dg: [2, 1] if dg.h > 21 else [1])),
+    # --- Grid designs: permitted angles, whole-pixel strokes and corners ---
     ("G3", "LF Numerals Grid Tech",
      "In the spirit of IBM Plex Sans: squarish bowls, tight 45-degree corners, stroke ends sliced "
      "at 45 degrees, a long-flagged 1.",
@@ -590,6 +524,14 @@ DESIGNS = [
          dict(w=13, two="square", three="square", three_mid=4, four="diag", six="square",
               six_top=13, seven="straight", flag=3, eight_inset=0)),
          c=3, terminal={"tl": 2, "br": 2})),
+    ("G3B", "LF Numerals Grid Tech Bold",
+     "Grid Tech with 4-px strokes.",
+     grid(rule_params(
+         dict(w=16, sv=4, sh=4, td=5, two="square", three="square", three_mid=6, four="diag",
+              six="square", six_top=16, seven="straight", flag=3, eight_inset=0),
+         dict(w=14, sv=4, sh=4, td=5, two="square", three="square", three_mid=5, four="diag",
+              six="square", six_top=14, seven="straight", flag=3, eight_inset=0)),
+         c=3, terminal={"tl": 2, "br": 2})),
     ("G4", "LF Numerals Grid Square",
      "In the spirit of Bai Jamjuree: wide squared forms, small outer cuts, square counters, open 4.",
      styled(rule_params(
@@ -598,71 +540,63 @@ DESIGNS = [
          dict(w=14, two="square", three="square", four="open", four_ext=1, six="square",
               seven="bent", seven_foot=3, eight_inset=0)),
          cut=every(2), fill={})),
+    ("G4B", "LF Numerals Grid Square Bold",
+     "Grid Square with 4-px strokes.",
+     styled(rule_params(
+         dict(w=17, sv=4, sh=4, td=5, two="square", three="square", four="open", four_ext=1,
+              six="square", seven="bent", seven_foot=4, eight_inset=0),
+         dict(w=15, sv=4, sh=4, td=5, two="square", three="square", four="open", four_ext=1,
+              six="square", seven="bent", seven_foot=3, eight_inset=0)),
+         cut=every(2), fill={})),
 
     # --- Experimental designs ---
-    ("X1", "LF Numerals Offcut",
-     "One big 45-degree cut on every top-right corner; every other corner square.",
-     styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="drop"),
-                        dict(w=13, two="square", four="open", six="square", seven="drop")),
-            cut=lambda dg: {"tr": 6 if dg.h > 21 else 5, "bl": 2},
-            fill=lambda dg: {"tr": 3 if dg.h > 21 else 2})),
-    ("X2", "LF Numerals Overhang",
-     "Uneven lengths: bars of 2, 5, 6, 7 and 9 run past their bowls; 4's stem starts low.",
-     styled(rule_params(dict(w=15, three="square"), dict(w=13, three="square")),
-            cut=every(3), fill=every(1), overrides=overhang_overrides())),
-    ("X3", "LF Numerals Tophat",
-     "High waist: small upper bowls over full lower ones, like a well-set 8.",
-     grid(rule_params(
-         dict(w=15, mid=-2, eight_inset=2, three_upper=2, three_mid=5, three_top=2, two="square",
-              five_top=12, six="square", six_top=11, four="open", four_bar=13, seven="drop"),
-         dict(w=13, mid=-2, eight_inset=2, three_upper=2, three_mid=4, three_top=2, two="square",
-              five_top=10, six="square", six_top=9, four="open", four_bar=11, seven="drop")),
-         c=2)),
-    ("X4", "LF Numerals Inline",
-     "Heavy 5-px verticals engraved with a 1-px line, light 3-px horizontals, cut corners.",
-     styled(rule_params(dict(w=17, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="bent",
-                             seven_foot=5),
-                        dict(w=15, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="bent",
-                             seven_foot=4)),
-            cut=every(3), fill=every(1), post=inline)),
     ("X5", "LF Numerals Contrast",
      "Heavy 5-px verticals, 3-px horizontals, square corners: a squared modern face.",
      styled(rule_params(dict(w=17, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="drop"),
                         dict(w=15, sv=5, sh=3, td=6, two="square", four="open", six="square", seven="drop")),
             cut=every(1))),
-    ("X6", "LF Numerals Lean",
-     "Geometric forms leaning one pixel every four rows.",
-     grid(rule_params(dict(w=14, two="diag", three="flat", four="diag", six="diag", seven="bent",
-                           seven_foot=4, eight_inset=1, mid=-1, four_ext=0),
-                      dict(w=12, two="diag", three="flat", four="diag", six="diag", seven="bent",
-                           seven_foot=3, eight_inset=1, mid=-1, four_ext=0)),
-          c=4, post=shear(4))),
+    ("X5B", "LF Numerals Contrast Bold",
+     "Contrast with 6-px verticals and 4-px horizontals.",
+     styled(rule_params(dict(w=18, sv=6, sh=4, td=7, two="square", four="open", six="square", seven="drop"),
+                        dict(w=16, sv=6, sh=4, td=7, two="square", four="open", six="square", seven="drop")),
+            cut=every(1))),
     ("X7", "LF Numerals Segment",
      "Seven separate segments with pointed ends, after the first digital watches.",
-     segment_build),
-    ("X8", "LF Numerals Lozenge",
-     "Big 45-degree cuts on the top-left and bottom-right corners only.",
-     styled(rule_params(dict(w=15, two="square", four="diag", six="square", seven="bent", flag=3, flag_run=3),
-                        dict(w=13, two="square", four="diag", six="square", seven="bent", flag=3, flag_run=3)),
-            cut=lambda dg: {"tl": 5 if dg.h > 21 else 4, "br": 5 if dg.h > 21 else 4},
-            fill=lambda dg: {"tl": 2, "br": 2})),
+     segment_build({"rect": 15, "round": 13}, t=3)),
+    ("X7B", "LF Numerals Segment Bold",
+     "Segment with 4-px segments.",
+     segment_build({"rect": 17, "round": 15}, t=4)),
     ("X9", "LF Numerals Stencil",
      "Square stencil forms: each enclosed bowl bridged by 1-px breaks.",
      styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="bent"),
                         dict(w=13, two="square", four="open", six="square", seven="bent")),
             cut=every(0), post=stencil)),
+    ("X9B", "LF Numerals Stencil Bold",
+     "Stencil with 4-px strokes.",
+     styled(rule_params(dict(w=16, sv=4, sh=4, td=5, two="square", four="open", six="square", seven="bent"),
+                        dict(w=14, sv=4, sh=4, td=5, two="square", four="open", six="square", seven="bent")),
+            cut=every(0), post=stencil)),
 
-    # --- Line-drawn designs: straight 3-px strokes with round ends ---
+    # --- Line-drawn designs: straight strokes with round ends ---
     ("L1", "LF Numerals Line",
      "Drawn with straight 3-px lines and round ends: square corners, a diagonal 2 and 4, a "
      "flat-topped 3. Wide, about four-fifths as wide as tall.",
      line_build({"rect": 19, "round": 17}, c=0)),
+    ("L1B", "LF Numerals Line Bold",
+     "Line with 4-px strokes.",
+     line_build({"rect": 20, "round": 18}, c=0, t=4)),
     ("L2", "LF Numerals Line Narrow",
      "Line at two-thirds width, closer to the other candidates' proportions.",
      line_build({"rect": 16, "round": 14}, c=0)),
+    ("L2B", "LF Numerals Line Narrow Bold",
+     "Line Narrow with 4-px strokes.",
+     line_build({"rect": 17, "round": 15}, c=0, t=4)),
     ("L3", "LF Numerals Line Soft",
      "Line with every outer corner cut at 45 degrees, for softer bowls.",
      line_build({"rect": 19, "round": 17}, c=2)),
+    ("L3B", "LF Numerals Line Soft Bold",
+     "Line Soft with 4-px strokes.",
+     line_build({"rect": 20, "round": 18}, c=2, t=4)),
 ]
 
 

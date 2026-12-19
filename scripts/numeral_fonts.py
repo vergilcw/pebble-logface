@@ -10,7 +10,7 @@ place numerals by their visible ink and to space the digits of 10, 11 and 12 its
 
 Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
-  scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]
+  scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [--embolden=UNITS] [AXIS=VALUE...]
 
 `derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
 fonts), the digits only, and a narrower "1", so that 10, 11 and 12 come out only slightly wider
@@ -18,6 +18,8 @@ than a single digit:
   --one=stem  a plain vertical stroke at the font's own stroke width and height;
   --one=trim  (default) the font's own 1, with any foot removed and its flag kept in its own
               shape but shortened to about half a stroke width.
+  --embolden=UNITS  thickens every digit by UNITS font units on each side, for a bold rendition of
+              a font that has no bold weight.
 Modified fonts get a new family name, as the OFL requires.
 
 Requires freetype-py (installed with pebble-tool) and, for `derive`, fontTools.
@@ -36,42 +38,42 @@ TARGET_HEIGHT = {"rect": 24, "round": 21}
 # key, display name, file in resources/fonts. Order = LF_FONT index.
 FONTS = [
     ("LFNUM_A", "LF Numerals A (from Aldrich)", "LFNumeralsA-Regular.ttf"),
-    ("LFNUM_B", "LF Numerals B (from Rajdhani SemiBold)", "LFNumeralsB-Regular.ttf"),
-    ("LFNUM_C", "LF Numerals C (from Oxanium Medium)", "LFNumeralsC-Regular.ttf"),
-    ("LFNUM_D", "LF Numerals D (from Saira Medium)", "LFNumeralsD-Regular.ttf"),
-    ("LFNUM_E", "LF Numerals E (from Tomorrow Medium)", "LFNumeralsE-Regular.ttf"),
-    ("LFNUM_F", "LF Numerals F (from B612 Bold)", "LFNumeralsF-Regular.ttf"),
-    ("LFNUM_G", "LF Numerals G (from Barlow Semi Condensed SemiBold)", "LFNumeralsG-Regular.ttf"),
-    ("LFNUM_H", "LF Numerals H (from Overpass SemiBold)", "LFNumeralsH-Regular.ttf"),
-    ("LFNUM_I", "LF Numerals I (from Roboto Condensed SemiBold)", "LFNumeralsI-Regular.ttf"),
-    ("LFNUM_J", "LF Numerals J (from Jost Medium)", "LFNumeralsJ-Regular.ttf"),
-    ("LFNUM_K", "LF Numerals K (from IBM Plex Sans Condensed SemiBold)", "LFNumeralsK-Regular.ttf"),
-    ("LFNUM_L", "LF Numerals L (from Titillium Web SemiBold)", "LFNumeralsL-Regular.ttf"),
-    ("LFNUM_M", "LF Numerals M (from Public Sans SemiBold)", "LFNumeralsM-Regular.ttf"),
-    ("LFNUM_N", "LF Numerals N (from Sofia Sans Semi Condensed SemiBold)", "LFNumeralsN-Regular.ttf"),
-    ("LFNUM_O", "LF Numerals O (from Bai Jamjuree SemiBold)", "LFNumeralsO-Regular.ttf"),
+    ("LFNUM_A_BOLD", "LF Numerals A Bold (from Aldrich, emboldened)", "LFNumeralsA-Bold.ttf"),
     ("LFNUM_P", "LF Numerals P (from Chakra Petch SemiBold)", "LFNumeralsP-Regular.ttf"),
+    ("LFNUM_P_BOLD", "LF Numerals P Bold (from Chakra Petch Bold)", "LFNumeralsP-Bold.ttf"),
     ("LFNUM_Q", "LF Numerals Q (from Orbitron Medium)", "LFNumeralsQ-Regular.ttf"),
-    ("LFNUM_R", "LF Numerals R (from Goldman)", "LFNumeralsR-Regular.ttf"),
+    ("LFNUM_Q_BOLD", "LF Numerals Q Bold (from Orbitron Bold)", "LFNumeralsQ-Bold.ttf"),
+    ("LFNUM_J", "LF Numerals J (from Jost Medium)", "LFNumeralsJ-Regular.ttf"),
+    ("LFNUM_J_BOLD", "LF Numerals J Bold (from Jost Bold)", "LFNumeralsJ-Bold.ttf"),
+    ("LFNUM_K", "LF Numerals K (from IBM Plex Sans Condensed SemiBold)", "LFNumeralsK-Regular.ttf"),
+    ("LFNUM_K_BOLD", "LF Numerals K Bold (from IBM Plex Sans Condensed Bold)", "LFNumeralsK-Bold.ttf"),
 ]
 
 # LogFace's own pixel numerals (scripts/pixel_numerals.py): one file per display shape, drawn for
 # 32 px per em, so they are always compiled at that size. LF_FONT indices continue from FONTS.
 PIXEL_EM = 32
 PIXEL_FONTS = [
-    ("G1", "Grid Neo"), ("G2", "Grid Geo"), ("G3", "Grid Tech"), ("G4", "Grid Square"),
-    ("X1", "Offcut"), ("X2", "Overhang"), ("X3", "Tophat"), ("X4", "Inline"), ("X5", "Contrast"),
-    ("X6", "Lean"), ("X7", "Segment"), ("X8", "Lozenge"), ("X9", "Stencil"),
-    ("L1", "Line"), ("L2", "Line Narrow"), ("L3", "Line Soft"),
+    ("G3", "Grid Tech"), ("G3B", "Grid Tech Bold"), ("G4", "Grid Square"), ("G4B", "Grid Square Bold"),
+    ("X5", "Contrast"), ("X5B", "Contrast Bold"), ("X9", "Stencil"), ("X9B", "Stencil Bold"),
+    ("X7", "Segment"), ("X7B", "Segment Bold"),
+    ("L1", "Line"), ("L1B", "Line Bold"), ("L2", "Line Narrow"), ("L2B", "Line Narrow Bold"),
+    ("L3", "Line Soft"), ("L3B", "Line Soft Bold"),
 ]
 # Pebble system fonts, built into the watch firmware (nothing is bundled). Their digit ink boxes
 # were measured on the emery and gabbro emulators (SDK 4.44) by drawing each digit alone in a box
 # and reading its ink from a screenshot; both platforms render them identically.
 # (key, display name, system font key, [(left, width, top, height) for digits 0-9]).
 SYSTEM_FONTS = [
+    ("SYS_BITHAM_42_MEDIUM", "Bitham Medium (Pebble system font, 42 Medium Numbers)", "FONT_KEY_BITHAM_42_MEDIUM_NUMBERS",
+     [(2, 25, 12, 30), (1, 11, 13, 29), (2, 20, 12, 30), (2, 21, 13, 29), (2, 24, 13, 29),
+      (2, 21, 13, 29), (2, 23, 12, 30), (3, 20, 13, 29), (2, 22, 11, 31), (2, 22, 12, 30)]),
     ("SYS_BITHAM_BOLD", "Bitham Bold (Pebble system font, 42 Bold)", "FONT_KEY_BITHAM_42_BOLD",
      [(2, 26, 12, 30), (1, 12, 13, 29), (2, 21, 12, 30), (2, 21, 13, 29), (2, 25, 13, 29),
       (2, 22, 13, 29), (2, 23, 12, 30), (3, 21, 13, 29), (2, 22, 12, 30), (2, 23, 12, 30)]),
+    ("SYS_BITHAM_34_MEDIUM", "Bitham Medium small (Pebble system font, 34 Medium Numbers)",
+     "FONT_KEY_BITHAM_34_MEDIUM_NUMBERS",
+     [(2, 20, 10, 24), (1, 9, 10, 24), (1, 17, 10, 24), (2, 17, 10, 24), (1, 20, 10, 24),
+      (3, 16, 10, 24), (2, 18, 10, 24), (2, 17, 10, 24), (2, 18, 10, 24), (2, 18, 10, 24)]),
     ("SYS_BITHAM_BLACK", "Bitham Black (Pebble system font, 30 Black)", "FONT_KEY_BITHAM_30_BLACK",
      [(1, 20, 9, 21), (1, 10, 9, 21), (1, 17, 9, 21), (1, 17, 9, 21), (0, 20, 9, 21),
       (1, 17, 9, 21), (1, 18, 9, 21), (1, 17, 9, 21), (1, 17, 9, 21), (1, 18, 9, 21)]),
@@ -275,7 +277,64 @@ def trim_one(font, glyph_name, x0, stem, foot_top, keep_ratio=0.55):
     return flag_len, scale
 
 
-def derive(src, dst, family, axes, one="trim"):
+def embolden(font, units):
+    """Thicken every digit by `units` on each side (mitred corners), for fonts without a bold.
+    Curves are flattened into short lines, which the watch renders identically at these sizes."""
+    from fontTools.pens.basePen import BasePen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from shapely.geometry import Polygon
+    from shapely.geometry.polygon import orient
+
+    class Rings(BasePen):
+        def __init__(self, gs):
+            super().__init__(gs)
+            self.rings, self.cur = [], []
+
+        def _moveTo(self, p):
+            self.cur = [p]
+
+        def _lineTo(self, p):
+            self.cur.append(p)
+
+        def _qCurveToOne(self, p1, p2):
+            p0 = self.cur[-1]
+            for i in range(1, 9):
+                t = i / 8
+                self.cur.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                                 (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
+
+        def _closePath(self):
+            if len(self.cur) > 2:
+                self.rings.append(self.cur)
+            self.cur = []
+
+    gs = font.getGlyphSet()
+    glyf, hmtx = font["glyf"], font["hmtx"]
+    for ch in "0123456789":
+        name = font.getBestCmap()[ord(ch)]
+        rings = Rings(gs)
+        gs[name].draw(rings)
+        shape = Polygon()
+        for r in rings.rings:          # even-odd fill: holes are the rings inside other rings
+            shape = shape.symmetric_difference(Polygon(r).buffer(0))
+        shape = shape.buffer(units, join_style=2, mitre_limit=3)
+        polys = list(shape.geoms) if hasattr(shape, "geoms") else [shape]
+        pen = TTGlyphPen(None)
+        for poly in polys:
+            poly = orient(poly, sign=-1.0)   # TrueType: outer contours clockwise
+            for ring in [poly.exterior] + list(poly.interiors):
+                pts = [(round(x + units), round(y)) for x, y in ring.coords[:-1]]
+                pen.moveTo(pts[0])
+                for q in pts[1:]:
+                    pen.lineTo(q)
+                pen.closePath()
+        glyf[name] = pen.glyph()
+        glyf[name].recalcBounds(glyf)
+        adv, _ = hmtx[name]
+        hmtx[name] = (adv + 2 * units, glyf[name].xMin)
+
+
+def derive(src, dst, family, axes, one="trim", bold=0):
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
     from fontTools.subset import Subsetter, Options
@@ -324,6 +383,9 @@ def derive(src, dst, family, axes, one="trim"):
         adv, _ = font["hmtx"][name]
         font["hmtx"][name] = (adv, x0)
         desc = f"bare 1 stem {stem} units at x={x0}"
+    if bold:
+        embolden(font, bold)
+        desc += f", emboldened by {bold} units a side"
     for tag in ("hdmx", "LTSH", "VDMX"):
         if tag in font:
             del font[tag]
@@ -343,6 +405,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "derive":
         rest = sys.argv[5:]
         mode = next((a.split("=", 1)[1] for a in rest if a.startswith("--one=")), "trim")
-        derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode)
+        bold = int(next((a.split("=", 1)[1] for a in rest if a.startswith("--embolden=")), "0"))
+        derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode, bold)
     else:
         generate()
