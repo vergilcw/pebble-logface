@@ -5,9 +5,9 @@ Only the digits 0–9 are bundled into the watch app (`characterRegex` in `packa
 There are two kinds of candidate numeral fonts, in a standard and a bold rendition (Aldrich, which
 has no bold weight, in its standard weight only):
 
-- `LFNumeralsA-Regular.ttf` and `LFNumerals{J,K,P,Q}-{Regular,Bold}.ttf`: derivatives of fonts under the SIL Open Font License
-  1.1; each family's license file (`LFNumerals{A,J,K,P,Q}-OFL.txt`) sits next to its fonts.
-- `LFNumerals{G3,G4,X5,X7,X9,L1,L2,L3}{,B}-{Rect,Round,Large}.ttf`: LogFace's own pixel numerals (the `B`
+- `LFNumeralsA-Regular.ttf` and `LFNumerals{J,K,Q}-{Regular,Bold}.ttf`: derivatives of fonts under the SIL Open Font License
+  1.1; each family's license file (`LFNumerals{A,J,K,Q}-OFL.txt`) sits next to its fonts.
+- `LFNumerals{G3,G4,X5,X7,X9,L1}{,B}-{Rect,Round,Large}.ttf`: LogFace's own pixel numerals (the `B`
   keys are the bold renditions), generated from `scripts/pixel_numerals.py` (see below). They
   contain no outlines from any other font.
 
@@ -21,9 +21,9 @@ Every derived candidate is a LogFace derivative of an OFL font, made with
 - a narrower "1", so that 10, 11 and 12 are only slightly wider than a single digit: either a
   plain vertical stroke at the font's own stroke width and height (`--one=stem`, fonts A and Q), or
   the font's own 1 with any foot folded into the stroke and its flag kept in its own shape but
-  shortened to about half a stroke width (`--one=trim`, fonts J, K and P),
+  shortened to about half a stroke width (`--one=trim`, fonts J and K),
 - a plain zero no wider than the typical digit or 0.8 of its height: Orbitron's slashed counter is
-  filled back in, and over-wide zeros (Aldrich, Chakra Petch, Jost, IBM Plex Sans Condensed,
+  filled back in, and over-wide zeros (Aldrich, Jost, IBM Plex Sans Condensed,
   Orbitron) lose a vertical slice from their middle (`scripts/numeral_fonts.py zero FONT...`
   applies this to fonts derived before the rule).
 
@@ -33,8 +33,6 @@ Reserved Font Names, and Plex is reserved by IBM).
 | File | Source (google/fonts) | Instance |
 |------|------------------------|----------|
 | `LFNumeralsA-Regular.ttf` "LF Numerals A" | Aldrich Regular | static |
-| `LFNumeralsP-Regular.ttf` "LF Numerals P" | Chakra Petch SemiBold | static |
-| `LFNumeralsP-Bold.ttf` "LF Numerals P Bold" | Chakra Petch Bold | static |
 | `LFNumeralsQ-Regular.ttf` "LF Numerals Q" | Orbitron (variable) | wght=500 |
 | `LFNumeralsQ-Bold.ttf` "LF Numerals Q Bold" | Orbitron (variable) | wght=700 |
 | `LFNumeralsJ-Regular.ttf` "LF Numerals J" | Jost (variable) | wght=500 |
@@ -60,8 +58,6 @@ drawn from straight strokes with round ends.
 | X7, X7B | LF Numerals Segment (Bold) | seven pointed segments, after the first digital watches |
 | X9, X9B | LF Numerals Block (Bold) | square-cornered block forms, open 4 (formerly Stencil, without its breaks) |
 | L1, L1B | LF Numerals Line (Bold) | drawn from straight lines with round ends; square corners, wide (19 px / 17 px) |
-| L2, L2B | LF Numerals Line Narrow (Bold) | Line at two-thirds width (16 px / 14 px) |
-| L3, L3B | LF Numerals Line Soft (Bold) | Line with outer corners cut at 45° |
 
 Standard renditions use 3-px strokes and bold ones 4-px strokes (except Contrast), in cells one or
 two pixels wider so the counters stay open.

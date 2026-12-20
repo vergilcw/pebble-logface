@@ -517,17 +517,17 @@ DESIGNS = [
      "In the spirit of Bai Jamjuree: wide squared forms, small outer cuts, square counters, open 4.",
      styled(rule_params(
          dict(w=16, two="square", three="square", four="open", four_ext=1, six="square",
-              seven="bent", seven_foot=4, eight_inset=0),
+              seven="bent", seven_foot=6, eight_inset=0),
          dict(w=14, two="square", three="square", four="open", four_ext=1, six="square",
-              seven="bent", seven_foot=3, eight_inset=0)),
+              seven="bent", seven_foot=5, eight_inset=0)),
          cut=every(2), fill={})),
     ("G4B", "LF Numerals Grid Square Bold",
      "Grid Square with 4-px strokes.",
      styled(rule_params(
          dict(w=17, sv=4, sh=4, td=5, two="square", three="square", four="open", four_ext=1,
-              six="square", seven="bent", seven_foot=4, eight_inset=0),
+              six="square", seven="bent", seven_foot=6, eight_inset=0),
          dict(w=15, sv=4, sh=4, td=5, two="square", three="square", four="open", four_ext=1,
-              six="square", seven="bent", seven_foot=3, eight_inset=0)),
+              six="square", seven="bent", seven_foot=5, eight_inset=0)),
          cut=every(2), fill={})),
 
     # --- Experimental designs ---
@@ -566,18 +566,6 @@ DESIGNS = [
     ("L1B", "LF Numerals Line Bold",
      "Line with 4-px strokes.",
      line_build({"rect": 20, "round": 18, "large": 22}, c=0, t=4)),
-    ("L2", "LF Numerals Line Narrow",
-     "Line at two-thirds width, closer to the other candidates' proportions.",
-     line_build({"rect": 16, "round": 14, "large": 18}, c=0)),
-    ("L2B", "LF Numerals Line Narrow Bold",
-     "Line Narrow with 4-px strokes.",
-     line_build({"rect": 17, "round": 15, "large": 19}, c=0, t=4)),
-    ("L3", "LF Numerals Line Soft",
-     "Line with every outer corner cut at 45 degrees, for softer bowls.",
-     line_build({"rect": 19, "round": 17, "large": 21}, c=2)),
-    ("L3B", "LF Numerals Line Soft Bold",
-     "Line Soft with 4-px strokes.",
-     line_build({"rect": 20, "round": 18, "large": 22}, c=2, t=4)),
 ]
 
 

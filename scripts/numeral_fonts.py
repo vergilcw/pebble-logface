@@ -44,8 +44,6 @@ PIXEL_SHAPE = {24: "rect", 21: "round", 27: "large"}
 # key, display name, file in resources/fonts. Order = LF_FONT index.
 FONTS = [
     ("LFNUM_A", "LF Numerals A (from Aldrich)", "LFNumeralsA-Regular.ttf"),
-    ("LFNUM_P", "LF Numerals P (from Chakra Petch SemiBold)", "LFNumeralsP-Regular.ttf"),
-    ("LFNUM_P_BOLD", "LF Numerals P Bold (from Chakra Petch Bold)", "LFNumeralsP-Bold.ttf"),
     ("LFNUM_Q", "LF Numerals Q (from Orbitron Medium)", "LFNumeralsQ-Regular.ttf"),
     ("LFNUM_Q_BOLD", "LF Numerals Q Bold (from Orbitron Bold)", "LFNumeralsQ-Bold.ttf"),
     ("LFNUM_J", "LF Numerals J (from Jost Medium)", "LFNumeralsJ-Regular.ttf"),
@@ -61,8 +59,7 @@ PIXEL_FONTS = [
     ("G3", "Grid Tech"), ("G3B", "Grid Tech Bold"), ("G4", "Grid Square"), ("G4B", "Grid Square Bold"),
     ("X5", "Contrast"), ("X5B", "Contrast Bold"), ("X9", "Block"), ("X9B", "Block Bold"),
     ("X7", "Segment"), ("X7B", "Segment Bold"),
-    ("L1", "Line"), ("L1B", "Line Bold"), ("L2", "Line Narrow"), ("L2B", "Line Narrow Bold"),
-    ("L3", "Line Soft"), ("L3B", "Line Soft Bold"),
+    ("L1", "Line"), ("L1B", "Line Bold"),
 ]
 # Pebble system fonts, built into the watch firmware (nothing is bundled). Their digit ink boxes
 # were measured on the emery and gabbro emulators (SDK 4.44) by drawing each digit alone in a box
