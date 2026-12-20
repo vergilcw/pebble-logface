@@ -2,6 +2,9 @@
 # Build LogFace and save emulator screenshots of both watches at a fixed time.
 # Usage: scripts/preview.sh [out_dir] [time HH:MM:SS]
 # Env:   LF_FONT=<index> selects a candidate numeral font (order in scripts/numeral_fonts.py).
+#        LF_HANDS=<0..6> selects the hand style (LfHandStyle in src/c/core/hands.h).
+#        LF_SHOW_DISCONNECTED=1 draws the center pin as if the phone were disconnected (the
+#        emulator's screenshot link keeps it connected).
 #        LF_ROUND_SIZE=<0..2> selects the Pebble Round 2 numeral size (21, 24 or 27 px).
 #        PLATFORMS="emery gabbro" (default) limits the screenshots to some watches.
 #        PEBBLE_VNC=--vnc (default) for headless machines; set PEBBLE_VNC= on a desktop.
@@ -14,6 +17,7 @@ pebble build >/dev/null
 for platform in ${PLATFORMS:-emery gabbro}; do
   pebble install --emulator "$platform" $vnc build/*.pbw >/dev/null \
     || pebble install --emulator "$platform" $vnc build/*.pbw >/dev/null
+  sleep 2
   pebble emu-set-time --emulator "$platform" $vnc "$when" >/dev/null
   sleep 2
   pebble screenshot --emulator "$platform" $vnc --no-open "$out_dir/${platform}.png" >/dev/null

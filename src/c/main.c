@@ -1,7 +1,8 @@
-// LogFace: M1 static dial (numerals, hour markers, minute ticks) with placeholder hands.
+// LogFace: analog dial (numerals, hour markers, minute ticks), hands and the Bluetooth center pin.
 #include <pebble.h>
 #include "core/clock_math.h"
 #include "core/dial_layout.h"
+#include "core/hands.h"
 #include "core/numeral_layout.h"
 
 _Static_assert(LF_ANGLE_MAX == TRIG_MAX_ANGLE, "clock_math angle unit must match the SDK");
@@ -18,6 +19,20 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #ifndef LF_ROUND_SIZE
 #define LF_ROUND_SIZE 0
 #endif
+
+// Hand style, selected at build time with LF_HANDS=<0..6> (see LfHandStyle in core/hands.h).
+#ifndef LF_HANDS
+#define LF_HANDS LF_HANDS_STANDARD
+#endif
+
+// Colors (requirements §5 defaults); become theme settings in M5. Black-and-white fallbacks.
+#define LF_COLOR_HOUR GColorBlack
+#define LF_COLOR_MINUTE PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack)
+#define LF_COLOR_LUME PBL_IF_COLOR_ELSE(GColorPastelYellow, GColorWhite)
+#define LF_COLOR_PIN GColorBlack
+#define LF_COLOR_DIAL GColorWhite
+#define LF_HAND_GAP 3       // pixels between the minute hand's tip and the numerals
+#define LF_PIN_RADIUS 6
 
 // Dial style. Defaults per shape (requirements §5); becomes user settings in M5.
 typedef struct {
@@ -51,6 +66,15 @@ static struct tm s_now;
 static LfNumeralInk s_numeral_ink[12];
 static GPoint s_numeral_origin[12];   // top-left of each numeral's visible ink
 static char s_numeral_text[12][3];
+// Room for the hands: on round, one reach for every direction; on rect, a clear rectangle whose
+// edge gives each direction's reach, so hands grow towards the corners.
+#if defined(PBL_ROUND)
+static int16_t s_round_reach;
+#else
+static int16_t s_clear_hw, s_clear_hh;
+#endif
+static bool s_bt_connected = true;
+static LfHand s_hand;
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static int32_t prv_clock_angle(int index, int divisions) {
@@ -100,6 +124,20 @@ static void prv_layout_numerals(GRect bounds) {
 #endif
     s_numeral_origin[i] = GPoint(p.x - hw, p.y - hh);
   }
+
+  // The hands stay clear of the numerals; without numerals, of the ticks and markers.
+  LfRect boxes[12];
+  const int count = s_style.numerals ? 12 : 0;
+  for (int i = 0; i < count; i++) {
+    boxes[i] = (LfRect){s_numeral_origin[i].x, s_numeral_origin[i].y, s_numeral_ink[i].width,
+                        s_numeral_ink[i].height};
+  }
+#if defined(PBL_ROUND)
+  s_round_reach = lf_round_hand_reach(prv_lf(center), boxes, count, bounds.size.w / 2 - inset, LF_HAND_GAP);
+#else
+  lf_rect_hand_clearance(prv_lf(center), boxes, count, bounds.size.w / 2 - inset,
+                         bounds.size.h / 2 - inset, LF_HAND_GAP, &s_clear_hw, &s_clear_hh);
+#endif
 }
 
 static void prv_draw_ticks(GContext *ctx, GRect bounds) {
@@ -147,24 +185,72 @@ static void prv_draw_numerals(GContext *ctx) {
   }
 }
 
-static GPoint prv_hand_end(GPoint center, int32_t angle, int16_t length) {
-  return GPoint(center.x + (int16_t)(sin_lookup(angle) * length / TRIG_MAX_RATIO),
-                center.y - (int16_t)(cos_lookup(angle) * length / TRIG_MAX_RATIO));
+// Minute-hand reach along a direction; hour hands are a fixed fraction of it.
+static int16_t prv_reach(int32_t s, int32_t c) {
+#if defined(PBL_ROUND)
+  (void)s;
+  (void)c;
+  return s_round_reach;
+#else
+  return lf_ray_rect_length(s_clear_hw, s_clear_hh, s, c);
+#endif
 }
 
-static void prv_draw_hand(GContext *ctx, GPoint center, int32_t angle, int16_t length,
-                          uint8_t width, GColor color) {
-  graphics_context_set_stroke_color(ctx, color);
-  graphics_context_set_stroke_width(ctx, width);
-  graphics_draw_line(ctx, center, prv_hand_end(center, angle, length));
+static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t angle, GColor color) {
+  const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
+  int16_t length = prv_reach(s, c);
+  if (kind == LF_HAND_HOUR) {
+    length = (int16_t)(length * LF_HOUR_REACH_PERMILLE / 1000);
+  }
+  lf_hand_build((LfHandStyle)LF_HANDS, kind, prv_lf(center), s, c, length, &s_hand);
+  for (int i = 0; i < s_hand.count; i++) {
+    const LfHandPart *part = &s_hand.parts[i];
+    const GColor part_color = part->role == LF_ROLE_LUME ? LF_COLOR_LUME : color;
+    GPoint points[LF_HAND_MAX_POINTS];
+    for (int j = 0; j < part->count; j++) {
+      points[j] = prv_gp(part->points[j]);
+    }
+    if (part->stroke == 0) {
+      GPath path = {.num_points = part->count, .points = points};
+      graphics_context_set_fill_color(ctx, part_color);
+      gpath_draw_filled(ctx, &path);
+      graphics_context_set_stroke_color(ctx, part_color);
+      graphics_context_set_stroke_width(ctx, 1);
+      gpath_draw_outline(ctx, &path);   // a crisp edge around the fill
+    } else {
+      // An outline only: the inside stays transparent, so whatever is behind shows through.
+      // Round-capped strokes from point to point make smooth joins.
+      graphics_context_set_stroke_color(ctx, part_color);
+      graphics_context_set_stroke_width(ctx, part->stroke);
+      for (int j = 0; j < part->count; j++) {
+        graphics_draw_line(ctx, points[j], points[(j + 1) % part->count]);
+      }
+    }
+  }
+}
+
+// Preview switch: LF_SHOW_DISCONNECTED=1 draws the pin as if the phone were disconnected. The
+// emulator's screenshot link counts as the phone connection, so it cannot show the real state.
+#ifndef LF_SHOW_DISCONNECTED
+#define LF_SHOW_DISCONNECTED 0
+#endif
+
+// Center pin: a filled dot while the phone is connected, an open ring when not. The ring's
+// inside is the dial color, so it reads as open even over the hands' roots.
+static void prv_draw_pin(GContext *ctx, GPoint center) {
+  graphics_context_set_fill_color(ctx, LF_COLOR_PIN);
+  graphics_fill_circle(ctx, center, LF_PIN_RADIUS);
+  if (!s_bt_connected || LF_SHOW_DISCONNECTED) {
+    graphics_context_set_fill_color(ctx, LF_COLOR_DIAL);
+    graphics_fill_circle(ctx, center, LF_PIN_RADIUS - 2);
+  }
 }
 
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   const GRect bounds = layer_get_bounds(layer);
   const GPoint center = grect_center_point(&bounds);
-  const int16_t radius = (bounds.size.w < bounds.size.h ? bounds.size.w : bounds.size.h) / 2;
 
-  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_context_set_fill_color(ctx, LF_COLOR_DIAL);
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
   graphics_context_set_antialiased(ctx, true);
 
@@ -173,13 +259,14 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
     prv_draw_numerals(ctx);
   }
 
-  // Placeholder hands until M2.
-  prv_draw_hand(ctx, center, lf_hour_angle(s_now.tm_hour, s_now.tm_min), radius * 50 / 100, 9,
-                GColorBlack);
-  prv_draw_hand(ctx, center, lf_minute_angle(s_now.tm_min, 0), radius * 80 / 100, 7,
-                PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack));
-  graphics_context_set_fill_color(ctx, GColorBlack);
-  graphics_fill_circle(ctx, center, 5);
+  prv_draw_hand(ctx, center, LF_HAND_HOUR, lf_hour_angle(s_now.tm_hour, s_now.tm_min), LF_COLOR_HOUR);
+  prv_draw_hand(ctx, center, LF_HAND_MINUTE, lf_minute_angle(s_now.tm_min, 0), LF_COLOR_MINUTE);
+  prv_draw_pin(ctx, center);
+}
+
+static void prv_connection_handler(bool connected) {
+  s_bt_connected = connected;
+  layer_mark_dirty(s_dial_layer);
 }
 
 static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -220,12 +307,15 @@ static void prv_init(void) {
   });
   window_stack_push(s_window, false);
 
-  // Battery: redraw once per minute only.
+  // Battery: redraw once per minute only, and when the phone connects or disconnects.
   tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
+  s_bt_connected = connection_service_peek_pebble_app_connection();
+  connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = prv_connection_handler});
 }
 
 static void prv_deinit(void) {
   tick_timer_service_unsubscribe();
+  connection_service_unsubscribe();
   window_destroy(s_window);
 }
 

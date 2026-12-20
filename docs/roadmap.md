@@ -6,7 +6,7 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 |---|-----------|--------|-----------|
 | M0 ✅ | Toolchain & CI | `pebble` CLI, SDK install, emulator, GitHub Actions | `.pbw` builds in CI for `emery` + `gabbro`; emulator screenshots attached as artifacts |
 | M1 ✅ | Static dial | Windows, layers, `update_proc`, `GContext` drawing | Markers, minute ticks and numerals render correctly on both shapes |
-| M2 | Moving hands | `TickTimerService`, trig with `sin_lookup`/`cos_lookup`, `GPath` | Hour/minute (+ optional second) hands; redraw once a minute |
+| M2 | Moving hands | `TickTimerService`, trig with `sin_lookup`/`cos_lookup`, `GPath` | Hour/minute (+ optional second) hands; redraw once a minute (hour/minute hands in 7 styles and the Bluetooth center pin done, ADR 0005; second hand to do) |
 | M3 | Fonts | Resources, custom fonts, `pebble analyze-size` | Font set bundled; memory budget documented (font shortlist, weights and Round 2 sizes done during M1; budget still to document) |
 | M4 | BT center dot & vibes | `ConnectionService`, `vibes_enqueue_custom_pattern`, Quiet Time | Filled/hollow cap; optional disconnect buzz; optional hourly vibration |
 | M5 | Settings & themes | AppMessage, persistent storage, custom config page | Light/Dark/Night + per-element overrides persisted on watch |

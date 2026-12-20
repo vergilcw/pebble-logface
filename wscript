@@ -35,6 +35,11 @@ def build(ctx):
         ctx.set_group(ctx.env.PLATFORM_NAME)
         # Development switch for previewing candidate numeral fonts: LF_FONT=<index> pebble build
         ctx.env.append_unique('DEFINES', 'LF_FONT={}'.format(int(os.environ.get('LF_FONT', '0'))))
+        # LF_HANDS=<0..6> pebble build: hand style (LfHandStyle in src/c/core/hands.h).
+        ctx.env.append_unique('DEFINES', 'LF_HANDS={}'.format(int(os.environ.get('LF_HANDS', '0'))))
+        # LF_SHOW_DISCONNECTED=1 pebble build: preview the center pin as if the phone were disconnected.
+        if os.environ.get('LF_SHOW_DISCONNECTED'):
+            ctx.env.append_unique('DEFINES', 'LF_SHOW_DISCONNECTED=1')
         # LF_ROUND_SIZE=<0..2> pebble build: Pebble Round 2 numerals at 21, 24 or 27 px.
         ctx.env.append_unique('DEFINES', 'LF_ROUND_SIZE={}'.format(int(os.environ.get('LF_ROUND_SIZE', '0'))))
         # LF_DEBUG_INK=1 pebble build: frame each numeral's computed ink box in red.
