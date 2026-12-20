@@ -1,29 +1,42 @@
 #pragma once
 // Pure hand geometry: no Pebble UI calls, so it can be unit-tested on the host.
-// A hand is one to three parts, each a polygon in screen pixels that is either filled or stroked
-// along its outline (leaving its inside transparent), in the hand's own color or a lume color.
+// A hand is a shape (its outline), drawn with a fill (solid, hollow or lume) at a width (small,
+// medium or large). It comes out as one to three parts, each a polygon in screen pixels with an
+// optional fill paint and an optional outline stroke. Paints are roles, not colors: the app maps
+// them to the theme's hand, lume and outline colors.
 // Directions are (sin, cos) of the clock angle scaled by LF_TRIG_RATIO, as in dial_layout.h.
 #include <stdbool.h>
 #include <stdint.h>
 #include "dial_layout.h"
 
 typedef enum {
-  LF_HANDS_STANDARD,   // hour and minute the same width, round ends
-  LF_HANDS_OUTLINE,    // stems; hollow (transparent) outlined hour hand, solid minute hand
-  LF_HANDS_SWORD,      // tapered blades with sharp points
-  LF_HANDS_SYRINGE,    // thin shafts with a long pointed barrel and a needle tip
-  LF_HANDS_ARROW,      // thin shafts ending in a broad triangular arrowhead
-  LF_HANDS_BATON,      // square-ended bars with a lume stripe down the middle
-  LF_HANDS_ALPHA,      // leaf-shaped: narrow at the pivot, widest mid-way, pointed tip
-  LF_HANDS_STYLE_COUNT
-} LfHandStyle;
+  LF_SHAPE_STANDARD,   // a bar with round ends; hour and minute hands the same width
+  LF_SHAPE_PADDLE,     // a thin stem, then a long round-ended paddle (in the spirit of Fourier)
+  LF_SHAPE_SWORD,      // a tapered blade widening towards a sharp point
+  LF_SHAPE_BATON,      // a square-ended bar
+  LF_SHAPE_ALPHA,      // leaf-shaped: narrow at the pivot, widest mid-way, pointed tip
+  LF_SHAPE_DAUPHINE,   // widest just past the pivot, tapering straight to a point
+  LF_SHAPE_PENCIL,     // a straight bar ending in a pencil point
+  LF_SHAPE_COUNT
+} LfHandShape;
+
+typedef enum {
+  LF_FILL_SOLID,       // filled with the hand color
+  LF_FILL_HOLLOW,      // outline only; the inside is transparent
+  LF_FILL_LUME,        // filled with the lume color inside the outline
+  LF_FILL_COUNT
+} LfHandFill;
+
+typedef enum { LF_WIDTH_SMALL, LF_WIDTH_MEDIUM, LF_WIDTH_LARGE, LF_WIDTH_COUNT } LfHandWidth;
 
 typedef enum { LF_HAND_HOUR, LF_HAND_MINUTE } LfHandKind;
 
 typedef enum {
-  LF_ROLE_HAND,   // the hand's own color
-  LF_ROLE_LUME,   // a pale lume color
-} LfPartRole;
+  LF_PAINT_NONE,
+  LF_PAINT_HAND,       // the hand's own color
+  LF_PAINT_LUME,       // the lume color
+  LF_PAINT_OUTLINE,    // the outline color (the hand's own color unless set otherwise)
+} LfPaint;
 
 #define LF_HAND_MAX_POINTS 16
 #define LF_HAND_MAX_PARTS 3
@@ -31,8 +44,9 @@ typedef enum {
 typedef struct {
   LfPoint points[LF_HAND_MAX_POINTS];
   uint8_t count;
-  uint8_t stroke;   // 0: filled; otherwise drawn as an outline this many pixels wide
-  uint8_t role;     // LfPartRole
+  uint8_t fill;          // LfPaint for the inside
+  uint8_t stroke;        // outline width in pixels, 0 for none
+  uint8_t stroke_paint;  // LfPaint for the outline
 } LfHandPart;
 
 typedef struct {
@@ -46,11 +60,15 @@ typedef struct {
 
 // Hour hands are this many thousandths of the minute hand's reach in the same direction.
 #define LF_HOUR_REACH_PERMILLE 620
+// Every shape starts this many pixels behind the pivot and ends at exactly its reach.
+#define LF_HAND_TAIL 4
+// On a rectangular display the reach is also capped by an oval this many thousandths the size of
+// the clear rectangle, so hands lengthen only moderately towards the corners.
+#define LF_REACH_OVAL_PERMILLE 1120
 
-// Builds a hand of `style` and `kind` pointing along (sin_v, cos_v) from `pivot`, whose tip is
-// `length` pixels from the pivot.
-void lf_hand_build(LfHandStyle style, LfHandKind kind, LfPoint pivot, int32_t sin_v, int32_t cos_v,
-                   int16_t length, LfHand *out);
+// Builds a hand pointing along (sin_v, cos_v) from `pivot`, its tip `length` pixels away.
+void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
+                   LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length, LfHand *out);
 
 // Round display: the longest minute hand that stays `gap` pixels clear of every box (the
 // numerals), the same in every direction. Without boxes, `radius - gap`.
@@ -62,6 +80,13 @@ int16_t lf_round_hand_reach(LfPoint center, const LfRect *boxes, int count, int1
 void lf_rect_hand_clearance(LfPoint center, const LfRect *boxes, int count, int16_t screen_hw,
                             int16_t screen_hh, int16_t gap, int16_t *out_hw, int16_t *out_hh);
 
-// Distance from the centre to the edge of a centred rectangle along a direction: a hand's
-// reach on a rectangular display, longer towards the corners than towards the sides.
+// Distance from the centre to the edge of a centred rectangle along a direction.
 int16_t lf_ray_rect_length(int16_t half_w, int16_t half_h, int32_t sin_v, int32_t cos_v);
+
+// Distance from the centre to the edge of a centred oval (semi-axes half_w, half_h).
+int16_t lf_ray_oval_length(int16_t half_w, int16_t half_h, int32_t sin_v, int32_t cos_v);
+
+// A hand's reach on a rectangular display: to the clear rectangle's edge, capped by an oval
+// LF_REACH_OVAL_PERMILLE its size, so it is longer towards the corners than towards the sides,
+// but only moderately.
+int16_t lf_rect_hand_reach(int16_t clear_hw, int16_t clear_hh, int32_t sin_v, int32_t cos_v);

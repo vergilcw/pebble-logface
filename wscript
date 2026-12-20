@@ -35,8 +35,11 @@ def build(ctx):
         ctx.set_group(ctx.env.PLATFORM_NAME)
         # Development switch for previewing candidate numeral fonts: LF_FONT=<index> pebble build
         ctx.env.append_unique('DEFINES', 'LF_FONT={}'.format(int(os.environ.get('LF_FONT', '0'))))
-        # LF_HANDS=<0..6> pebble build: hand style (LfHandStyle in src/c/core/hands.h).
-        ctx.env.append_unique('DEFINES', 'LF_HANDS={}'.format(int(os.environ.get('LF_HANDS', '0'))))
+        # Hands until the settings page exists: LF_HANDS (shape), LF_HOUR_FILL, LF_MINUTE_FILL,
+        # LF_HAND_WIDTH, LF_OUTLINE (see src/c/main.c).
+        for key in ('LF_HANDS', 'LF_HOUR_FILL', 'LF_MINUTE_FILL', 'LF_HAND_WIDTH', 'LF_OUTLINE'):
+            if os.environ.get(key):
+                ctx.env.append_unique('DEFINES', '{}={}'.format(key, int(os.environ[key])))
         # LF_SHOW_DISCONNECTED=1 pebble build: preview the center pin as if the phone were disconnected.
         if os.environ.get('LF_SHOW_DISCONNECTED'):
             ctx.env.append_unique('DEFINES', 'LF_SHOW_DISCONNECTED=1')

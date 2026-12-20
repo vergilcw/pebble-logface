@@ -2,7 +2,8 @@
 # Build LogFace and save emulator screenshots of both watches at a fixed time.
 # Usage: scripts/preview.sh [out_dir] [time HH:MM:SS]
 # Env:   LF_FONT=<index> selects a candidate numeral font (order in scripts/numeral_fonts.py).
-#        LF_HANDS=<0..6> selects the hand style (LfHandStyle in src/c/core/hands.h).
+#        LF_HANDS=<0..6> selects the hand shape, LF_HOUR_FILL / LF_MINUTE_FILL=<0..2> solid, hollow
+#        or lume, LF_HAND_WIDTH=<0..2> small to large, LF_OUTLINE=<0..2> outline color (src/c/main.c).
 #        LF_SHOW_DISCONNECTED=1 draws the center pin as if the phone were disconnected (the
 #        emulator's screenshot link keeps it connected).
 #        LF_ROUND_SIZE=<0..2> selects the Pebble Round 2 numeral size (21, 24 or 27 px).

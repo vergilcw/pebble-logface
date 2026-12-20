@@ -2,7 +2,7 @@
 
 // Hands are described along their own axis: u runs from the pivot to the tip and v across it.
 // Positions along the hand are a fraction of its length plus a pixel offset, so one description
-// serves every length; widths are fixed in pixels. Everything is kept in half pixels until the
+// serves every length; widths are in pixels, scaled by the width setting. Everything is kept in half pixels until the
 // final rounding, so odd widths stay centred on the hand's axis.
 
 typedef struct {
@@ -16,10 +16,10 @@ typedef struct {
 } LfProfilePoint;
 
 enum { PART_CAPSULE, PART_PROFILE };
+enum { ROLE_BODY, ROLE_STEM, ROLE_TIP };   // the body takes the fill; stems and tips are solid
 
 typedef struct {
   uint8_t type;       // PART_CAPSULE: a bar with round ends from u0 to u1 (ends included)
-  uint8_t stroke;     // 0: filled
   uint8_t role;
   LfAlong u0, u1;     // capsule extent
   int8_t w2;          // capsule width, in half pixels
@@ -32,53 +32,53 @@ typedef struct {
   LfPartDef parts[LF_HAND_MAX_PARTS];
 } LfHandDef;
 
+#define T (-LF_HAND_TAIL)
 #define AT(pm, px) {(pm), (px)}
-#define CAPSULE(u0, u1, width, stroke, role) {PART_CAPSULE, (stroke), (role), u0, u1, 2 * (width), 0, {{AT(0, 0), 0}}}
-#define PROFILE(role, n, ...) {PART_PROFILE, 0, (role), AT(0, 0), AT(0, 0), 0, (n), {__VA_ARGS__}}
+#define CAPSULE(role, u0, u1, width) {PART_CAPSULE, (role), u0, u1, 2 * (width), 0, {{AT(0, 0), 0}}}
+#define PROFILE(role, n, ...) {PART_PROFILE, (role), AT(0, 0), AT(0, 0), 0, (n), {__VA_ARGS__}}
 #define P(pm, px, width2) {AT(pm, px), (width2)}   // width2: full width in half pixels
 
-// [style][kind]. Widths are full widths in pixels (P: in half pixels, so 9 is 4.5 px).
-static const LfHandDef s_hands[LF_HANDS_STYLE_COUNT][2] = {
-  [LF_HANDS_STANDARD] = {
-    {1, {CAPSULE(AT(0, -3), AT(1000, 0), 7, 0, LF_ROLE_HAND)}},
-    {1, {CAPSULE(AT(0, -3), AT(1000, 0), 7, 0, LF_ROLE_HAND)}},
+// [shape][kind], at medium width. Capsule widths are in pixels; profile widths in half pixels
+// (22 is 11 px). Every body starts LF_HAND_TAIL px behind the pivot and ends at the full reach.
+static const LfHandDef s_hands[LF_SHAPE_COUNT][2] = {
+  [LF_SHAPE_STANDARD] = {
+    {1, {CAPSULE(ROLE_BODY, AT(0, T), AT(1000, 0), 7)}},
+    {1, {CAPSULE(ROLE_BODY, AT(0, T), AT(1000, 0), 7)}},
   },
-  [LF_HANDS_OUTLINE] = {
-    {2, {CAPSULE(AT(0, -2), AT(300, 3), 3, 0, LF_ROLE_HAND),
-         CAPSULE(AT(300, 0), AT(1000, -1), 12, 3, LF_ROLE_HAND)}},
-    {3, {CAPSULE(AT(0, -2), AT(260, 0), 3, 0, LF_ROLE_HAND),
-         PROFILE(LF_ROLE_HAND, 2, P(200, 0, 6), P(340, 0, 18)),
-         CAPSULE(AT(300, 0), AT(1000, 0), 9, 0, LF_ROLE_HAND)}},
+  [LF_SHAPE_PADDLE] = {
+    // A stem, the paddle, and (when hollow or lume) a solid end on the paddle's last fifth.
+    {3, {CAPSULE(ROLE_STEM, AT(0, T), AT(300, 1), 3),
+         CAPSULE(ROLE_BODY, AT(300, 0), AT(1000, 0), 12),
+         CAPSULE(ROLE_TIP, AT(790, 0), AT(1000, 0), 12)}},
+    {3, {CAPSULE(ROLE_STEM, AT(0, T), AT(260, 0), 3),
+         PROFILE(ROLE_STEM, 2, P(200, 0, 6), P(340, 0, 18)),
+         CAPSULE(ROLE_BODY, AT(300, 0), AT(1000, 0), 9)}},
   },
-  [LF_HANDS_SWORD] = {
-    {1, {PROFILE(LF_ROLE_HAND, 3, P(0, -6, 10), P(720, 0, 22), P(1000, 0, 0))}},
-    {1, {PROFILE(LF_ROLE_HAND, 3, P(0, -6, 8), P(800, 0, 16), P(1000, 0, 0))}},
+  [LF_SHAPE_SWORD] = {
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 10), P(720, 0, 22), P(1000, 0, 0))}},
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 8), P(800, 0, 16), P(1000, 0, 0))}},
   },
-  [LF_HANDS_SYRINGE] = {
-    {3, {CAPSULE(AT(0, -2), AT(450, 0), 3, 0, LF_ROLE_HAND),
-         PROFILE(LF_ROLE_HAND, 4, P(400, 0, 0), P(520, 0, 18), P(780, 0, 18), P(860, 0, 0)),
-         CAPSULE(AT(800, 0), AT(1000, 0), 2, 0, LF_ROLE_HAND)}},
-    {3, {CAPSULE(AT(0, -2), AT(560, 0), 3, 0, LF_ROLE_HAND),
-         PROFILE(LF_ROLE_HAND, 4, P(520, 0, 0), P(620, 0, 14), P(840, 0, 14), P(900, 0, 0)),
-         CAPSULE(AT(860, 0), AT(1000, 0), 2, 0, LF_ROLE_HAND)}},
+  [LF_SHAPE_BATON] = {
+    {1, {PROFILE(ROLE_BODY, 2, P(0, T, 20), P(1000, 0, 20))}},
+    {1, {PROFILE(ROLE_BODY, 2, P(0, T, 16), P(1000, 0, 16))}},
   },
-  [LF_HANDS_ARROW] = {
-    {2, {CAPSULE(AT(0, -2), AT(600, 0), 3, 0, LF_ROLE_HAND),
-         PROFILE(LF_ROLE_HAND, 2, P(550, 0, 30), P(1000, 0, 0))}},
-    {2, {CAPSULE(AT(0, -2), AT(780, 0), 3, 0, LF_ROLE_HAND),
-         PROFILE(LF_ROLE_HAND, 2, P(740, 0, 22), P(1000, 0, 0))}},
+  [LF_SHAPE_ALPHA] = {
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 6), P(450, 0, 24), P(1000, 0, 0))}},
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 6), P(500, 0, 18), P(1000, 0, 0))}},
   },
-  [LF_HANDS_BATON] = {
-    {2, {PROFILE(LF_ROLE_HAND, 2, P(0, -4, 22), P(1000, 0, 22)),
-         PROFILE(LF_ROLE_LUME, 2, P(300, 0, 6), P(1000, -4, 6))}},
-    {2, {PROFILE(LF_ROLE_HAND, 2, P(0, -4, 18), P(1000, 0, 18)),
-         PROFILE(LF_ROLE_LUME, 2, P(250, 0, 6), P(1000, -4, 6))}},
+  [LF_SHAPE_DAUPHINE] = {
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 16), P(130, 0, 24), P(1000, 0, 0))}},
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 12), P(130, 0, 18), P(1000, 0, 0))}},
   },
-  [LF_HANDS_ALPHA] = {
-    {1, {PROFILE(LF_ROLE_HAND, 3, P(0, -4, 6), P(450, 0, 24), P(1000, 0, 0))}},
-    {1, {PROFILE(LF_ROLE_HAND, 3, P(0, -4, 6), P(500, 0, 18), P(1000, 0, 0))}},
+  [LF_SHAPE_PENCIL] = {
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 14), P(840, 0, 14), P(1000, 0, 0))}},
+    {1, {PROFILE(ROLE_BODY, 3, P(0, T, 10), P(880, 0, 10), P(1000, 0, 0))}},
   },
 };
+
+// Body and tip widths at each width setting, in thousandths of medium; outline stroke widths.
+static const int16_t s_width_permille[LF_WIDTH_COUNT] = {750, 1000, 1330};
+static const uint8_t s_outline_px[LF_WIDTH_COUNT] = {2, 2, 3};
 
 static int32_t prv_abs(int32_t v) { return v < 0 ? -v : v; }
 
@@ -115,10 +115,10 @@ static void prv_add(LfHandPart *part, LfPoint p) {
 }
 
 // Round ends as half circles of four segments each: cos/sin of 0, 45 and 90 degrees in 1/1000.
-static void prv_capsule(const LfFrame *f, const LfPartDef *d, LfHandPart *out) {
+static void prv_capsule(const LfFrame *f, const LfPartDef *d, int32_t w2, LfHandPart *out) {
   static const int16_t k_cos[5] = {0, 707, 1000, 707, 0};
   static const int16_t k_sin[5] = {-1000, -707, 0, 707, 1000};
-  const int32_t r = d->w2 / 2;                       // radius in half pixels
+  const int32_t r = w2 / 2;                          // radius in half pixels
   int32_t a = prv_u2(f, d->u0) + r, b = prv_u2(f, d->u1) - r;
   if (b < a) {
     b = a;
@@ -131,38 +131,65 @@ static void prv_capsule(const LfFrame *f, const LfPartDef *d, LfHandPart *out) {
   }
 }
 
-static void prv_profile(const LfFrame *f, const LfPartDef *d, LfHandPart *out) {
+static void prv_profile(const LfFrame *f, const LfPartDef *d, int32_t scale, LfHandPart *out) {
   for (int i = 0; i < d->count; i++) {               // left side, tail to tip
     const LfProfilePoint *p = &d->profile[i];
-    prv_add(out, prv_point(f, prv_u2(f, p->u), -p->w2 / 2 - (p->w2 & 1)));
+    const int32_t w2 = prv_div((int64_t)p->w2 * scale, 1000);
+    prv_add(out, prv_point(f, prv_u2(f, p->u), -w2 / 2 - (w2 & 1)));
   }
   for (int i = d->count - 1; i >= 0; i--) {          // right side, tip to tail
     const LfProfilePoint *p = &d->profile[i];
     if (p->w2 == 0) {
       continue;                                       // a point on the axis is shared by both sides
     }
-    prv_add(out, prv_point(f, prv_u2(f, p->u), p->w2 / 2));
+    prv_add(out, prv_point(f, prv_u2(f, p->u), prv_div((int64_t)p->w2 * scale, 1000) / 2));
   }
 }
 
-void lf_hand_build(LfHandStyle style, LfHandKind kind, LfPoint pivot, int32_t sin_v, int32_t cos_v,
-                   int16_t length, LfHand *out) {
-  if ((unsigned)style >= LF_HANDS_STYLE_COUNT) {
-    style = LF_HANDS_STANDARD;
+void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
+                   LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length, LfHand *out) {
+  if ((unsigned)shape >= LF_SHAPE_COUNT) {
+    shape = LF_SHAPE_STANDARD;
   }
-  const LfHandDef *def = &s_hands[style][kind == LF_HAND_HOUR ? 0 : 1];
+  if ((unsigned)fill >= LF_FILL_COUNT) {
+    fill = LF_FILL_SOLID;
+  }
+  if ((unsigned)width >= LF_WIDTH_COUNT) {
+    width = LF_WIDTH_MEDIUM;
+  }
+  const LfHandDef *def = &s_hands[shape][kind == LF_HAND_HOUR ? 0 : 1];
   const LfFrame f = {pivot, sin_v, cos_v, length};
   out->count = 0;
   for (int i = 0; i < def->count && i < LF_HAND_MAX_PARTS; i++) {
     const LfPartDef *d = &def->parts[i];
+    if (d->role == ROLE_TIP && fill == LF_FILL_SOLID) {
+      continue;                      // a solid body already has a solid end
+    }
     LfHandPart *part = &out->parts[out->count++];
     part->count = 0;
-    part->stroke = d->stroke;
-    part->role = d->role;
+    // Stems keep their width; bodies and tips follow the width setting.
+    const int32_t scale = d->role == ROLE_STEM ? 1000 : s_width_permille[width];
     if (d->type == PART_CAPSULE) {
-      prv_capsule(&f, d, part);
+      prv_capsule(&f, d, prv_div((int64_t)d->w2 * scale, 1000), part);
     } else {
-      prv_profile(&f, d, part);
+      prv_profile(&f, d, scale, part);
+    }
+    switch (d->role) {
+      case ROLE_STEM:
+        part->fill = LF_PAINT_HAND;
+        part->stroke = 1;
+        part->stroke_paint = LF_PAINT_HAND;
+        break;
+      case ROLE_TIP:                  // the solid end of a hollow or lume hand: outline color
+        part->fill = LF_PAINT_OUTLINE;
+        part->stroke = 1;
+        part->stroke_paint = LF_PAINT_OUTLINE;
+        break;
+      default:
+        part->fill = fill == LF_FILL_SOLID ? LF_PAINT_HAND : fill == LF_FILL_LUME ? LF_PAINT_LUME : LF_PAINT_NONE;
+        part->stroke = s_outline_px[width];
+        part->stroke_paint = LF_PAINT_OUTLINE;
+        break;
     }
   }
 }
@@ -218,4 +245,33 @@ int16_t lf_ray_rect_length(int16_t half_w, int16_t half_h, int32_t sin_v, int32_
     return (int16_t)(half_w * (int64_t)LF_TRIG_RATIO / ax);
   }
   return (int16_t)(ay == 0 ? half_w : half_h * (int64_t)LF_TRIG_RATIO / ay);
+}
+
+int16_t lf_ray_oval_length(int16_t half_w, int16_t half_h, int32_t sin_v, int32_t cos_v) {
+  // r = 1 / sqrt((sin / a)^2 + (cos / b)^2), with sin and cos scaled by LF_TRIG_RATIO.
+  const int64_t a = half_w, b = half_h;
+  const int64_t num = (int64_t)a * b * LF_TRIG_RATIO;
+  const int64_t q = (b * sin_v) * (b * sin_v) + (a * cos_v) * (a * cos_v);
+  int64_t root = 0, bit = (int64_t)1 << 62;
+  while (bit > q) {
+    bit >>= 2;
+  }
+  int64_t rem = q;
+  while (bit != 0) {                 // integer square root
+    if (rem >= root + bit) {
+      rem -= root + bit;
+      root = (root >> 1) + bit;
+    } else {
+      root >>= 1;
+    }
+    bit >>= 2;
+  }
+  return root == 0 ? (int16_t)(half_w < half_h ? half_w : half_h) : (int16_t)(num / root);
+}
+
+int16_t lf_rect_hand_reach(int16_t clear_hw, int16_t clear_hh, int32_t sin_v, int32_t cos_v) {
+  const int16_t rect = lf_ray_rect_length(clear_hw, clear_hh, sin_v, cos_v);
+  const int16_t oval = lf_ray_oval_length((int16_t)(clear_hw * LF_REACH_OVAL_PERMILLE / 1000),
+                                          (int16_t)(clear_hh * LF_REACH_OVAL_PERMILLE / 1000), sin_v, cos_v);
+  return rect < oval ? rect : oval;
 }

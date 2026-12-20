@@ -17,54 +17,80 @@ static void bounds_of(const LfHandPart *p, int *x0, int *y0, int *x1, int *y1) {
 
 static void test_standard_hand_points_up(void) {
   LfHand h;
-  lf_hand_build(LF_HANDS_STANDARD, LF_HAND_MINUTE, (LfPoint){100, 100}, 0, R, 80, &h);
+  lf_hand_build(LF_SHAPE_STANDARD, LF_HAND_MINUTE, LF_FILL_SOLID, LF_WIDTH_MEDIUM, (LfPoint){100, 100}, 0, R, 80, &h);
   EXPECT_EQ(h.count, 1);
-  EXPECT_EQ(h.parts[0].stroke, 0);
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);
+  EXPECT_EQ(h.parts[0].stroke_paint, LF_PAINT_OUTLINE);
   int x0, y0, x1, y1;
   bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
-  EXPECT_EQ(y0, 100 - 80);          // the tip is `length` above the pivot
-  EXPECT_NEAR(y1, 100 + 3, 1);      // the round end sits over the pivot
-  EXPECT_NEAR(x1 - x0, 7, 1);       // 7 px wide
+  EXPECT_EQ(y0, 100 - 80);                  // the tip is `length` above the pivot
+  EXPECT_NEAR(y1, 100 + LF_HAND_TAIL, 1);   // the standard tail behind the pivot
+  EXPECT_NEAR(x1 - x0, 7, 1);               // 7 px wide at medium width
   EXPECT_NEAR((x0 + x1) / 2, 100, 1);
 }
 
 static void test_hand_rotates(void) {
   LfHand h;
   // 3 o'clock: sin = 1, cos = 0; the hand points right.
-  lf_hand_build(LF_HANDS_SWORD, LF_HAND_HOUR, (LfPoint){50, 60}, R, 0, 40, &h);
+  lf_hand_build(LF_SHAPE_SWORD, LF_HAND_HOUR, LF_FILL_SOLID, LF_WIDTH_MEDIUM, (LfPoint){50, 60}, R, 0, 40, &h);
   int x0, y0, x1, y1;
   bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
   EXPECT_EQ(x1, 90);
-  EXPECT_NEAR(x0, 50 - 6, 1);       // a short tail behind the pivot
-  EXPECT_NEAR(y1 - y0, 11, 1);      // widest part of the blade
+  EXPECT_NEAR(x0, 50 - LF_HAND_TAIL, 1);
+  EXPECT_NEAR(y1 - y0, 11, 1);              // widest part of the blade
 }
 
-static void test_outline_hour_is_hollow(void) {
+static void test_fills(void) {
   LfHand h;
-  lf_hand_build(LF_HANDS_OUTLINE, LF_HAND_HOUR, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.count, 2);
-  EXPECT_EQ(h.parts[0].stroke, 0);   // stem: filled
-  EXPECT_EQ(h.parts[1].stroke, 3);   // body: outline only, transparent inside
+  lf_hand_build(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_NONE);       // transparent inside
+  EXPECT_EQ(h.parts[0].stroke > 0, 1);
+  lf_hand_build(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_LUME, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_LUME);
+  EXPECT_EQ(h.parts[0].stroke_paint, LF_PAINT_OUTLINE);
 }
 
-static void test_baton_has_lume(void) {
+static void test_paddle_has_solid_end_when_hollow(void) {
   LfHand h;
-  lf_hand_build(LF_HANDS_BATON, LF_HAND_MINUTE, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.count, 2);
-  EXPECT_EQ(h.parts[1].role, LF_ROLE_LUME);
+  lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
+  EXPECT_EQ(h.count, 3);
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);       // stem
+  EXPECT_EQ(h.parts[1].fill, LF_PAINT_NONE);       // hollow paddle
+  EXPECT_EQ(h.parts[2].fill, LF_PAINT_OUTLINE);    // solid end
+  lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_HOUR, LF_FILL_SOLID, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
+  EXPECT_EQ(h.count, 2);                           // a solid paddle needs no separate end
 }
 
-static void test_every_style_builds(void) {
-  for (int s = 0; s < LF_HANDS_STYLE_COUNT; s++) {
+static void test_widths(void) {
+  int w[LF_WIDTH_COUNT];
+  for (int i = 0; i < LF_WIDTH_COUNT; i++) {
+    LfHand h;
+    lf_hand_build(LF_SHAPE_BATON, LF_HAND_MINUTE, LF_FILL_SOLID, (LfHandWidth)i, (LfPoint){100, 100}, 0, R, 60, &h);
+    int x0, y0, x1, y1;
+    bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
+    w[i] = x1 - x0;
+  }
+  EXPECT_EQ(w[LF_WIDTH_SMALL] < w[LF_WIDTH_MEDIUM], 1);
+  EXPECT_EQ(w[LF_WIDTH_MEDIUM] < w[LF_WIDTH_LARGE], 1);
+}
+
+static void test_every_shape_has_the_same_reach(void) {
+  for (int s = 0; s < LF_SHAPE_COUNT; s++) {
     for (int k = 0; k < 2; k++) {
-      LfHand h;
-      lf_hand_build((LfHandStyle)s, (LfHandKind)k, (LfPoint){100, 100}, 0, R, 60, &h);
-      EXPECT_EQ(h.count > 0, 1);
-      for (int i = 0; i < h.count; i++) {
-        EXPECT_EQ(h.parts[i].count >= 3, 1);
-        int x0, y0, x1, y1;
-        bounds_of(&h.parts[i], &x0, &y0, &x1, &y1);
-        EXPECT_EQ(y0 >= 100 - 60, 1);   // nothing reaches past the tip
+      for (int fill = 0; fill < LF_FILL_COUNT; fill++) {
+        LfHand h;
+        lf_hand_build((LfHandShape)s, (LfHandKind)k, (LfHandFill)fill, LF_WIDTH_MEDIUM, (LfPoint){100, 100}, 0, R, 60, &h);
+        EXPECT_EQ(h.count > 0, 1);
+        int top = 10000, bottom = -10000;
+        for (int i = 0; i < h.count; i++) {
+          EXPECT_EQ(h.parts[i].count >= 3, 1);
+          int x0, y0, x1, y1;
+          bounds_of(&h.parts[i], &x0, &y0, &x1, &y1);
+          if (y0 < top) top = y0;
+          if (y1 > bottom) bottom = y1;
+        }
+        EXPECT_EQ(top, 100 - 60);                     // every tip at the full reach
+        EXPECT_NEAR(bottom, 100 + LF_HAND_TAIL, 1);   // every tail the same
       }
     }
   }
@@ -86,6 +112,19 @@ static void test_rect_clearance(void) {
   EXPECT_EQ(hw, 100 - 20 - 3);
 }
 
+static void test_oval_caps_corners(void) {
+  EXPECT_EQ(lf_ray_oval_length(60, 80, 0, R), 80);
+  EXPECT_EQ(lf_ray_oval_length(60, 80, R, 0), 60);
+  // 45 degrees: 60 * 80 / sqrt(60^2 + 80^2) / sin(45) ... r = 1 / sqrt((s/60)^2 + (c/80)^2) = 67.9.
+  EXPECT_NEAR(lf_ray_oval_length(60, 80, 46341, 46341), 67, 1);
+  // The hand reach: the rectangle along the axes, the larger oval towards the corners.
+  EXPECT_EQ(lf_rect_hand_reach(60, 80, 0, R), 80);
+  EXPECT_EQ(lf_rect_hand_reach(60, 80, R, 0), 60);
+  const int16_t corner = lf_rect_hand_reach(60, 80, 46341, 46341);
+  EXPECT_EQ(corner < lf_ray_rect_length(60, 80, 46341, 46341), 1);
+  EXPECT_EQ(corner > 67, 1);
+}
+
 static void test_ray_rect_length(void) {
   EXPECT_EQ(lf_ray_rect_length(60, 80, 0, R), 80);       // 12 o'clock
   EXPECT_EQ(lf_ray_rect_length(60, 80, R, 0), 60);       // 3 o'clock
@@ -96,9 +135,11 @@ static void test_ray_rect_length(void) {
 int main(void) {
   test_standard_hand_points_up();
   test_hand_rotates();
-  test_outline_hour_is_hollow();
-  test_baton_has_lume();
-  test_every_style_builds();
+  test_fills();
+  test_paddle_has_solid_end_when_hollow();
+  test_widths();
+  test_every_shape_has_the_same_reach();
+  test_oval_caps_corners();
   test_round_reach();
   test_rect_clearance();
   test_ray_rect_length();

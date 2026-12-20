@@ -20,9 +20,23 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #define LF_ROUND_SIZE 0
 #endif
 
-// Hand style, selected at build time with LF_HANDS=<0..6> (see LfHandStyle in core/hands.h).
+// Hands, selected at build time until the settings page exists (M5): LF_HANDS=<shape 0..6>
+// (LfHandShape in core/hands.h), LF_HOUR_FILL and LF_MINUTE_FILL=<0 solid, 1 hollow, 2 lume>,
+// LF_HAND_WIDTH=<0 small, 1 medium, 2 large>, LF_OUTLINE=<0 the hand's own color, 1 black, 2 red>.
 #ifndef LF_HANDS
-#define LF_HANDS LF_HANDS_STANDARD
+#define LF_HANDS LF_SHAPE_STANDARD
+#endif
+#ifndef LF_HOUR_FILL
+#define LF_HOUR_FILL LF_FILL_SOLID
+#endif
+#ifndef LF_MINUTE_FILL
+#define LF_MINUTE_FILL LF_FILL_SOLID
+#endif
+#ifndef LF_HAND_WIDTH
+#define LF_HAND_WIDTH LF_WIDTH_MEDIUM
+#endif
+#ifndef LF_OUTLINE
+#define LF_OUTLINE 0
 #endif
 
 // Colors (requirements §5 defaults); become theme settings in M5. Black-and-white fallbacks.
@@ -192,8 +206,24 @@ static int16_t prv_reach(int32_t s, int32_t c) {
   (void)c;
   return s_round_reach;
 #else
-  return lf_ray_rect_length(s_clear_hw, s_clear_hh, s, c);
+  return lf_rect_hand_reach(s_clear_hw, s_clear_hh, s, c);
 #endif
+}
+
+static GColor prv_outline_color(GColor hand) {
+  switch (LF_OUTLINE) {
+    case 1: return GColorBlack;
+    case 2: return PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack);
+    default: return hand;
+  }
+}
+
+static GColor prv_paint(uint8_t paint, GColor hand) {
+  switch (paint) {
+    case LF_PAINT_LUME: return LF_COLOR_LUME;
+    case LF_PAINT_OUTLINE: return prv_outline_color(hand);
+    default: return hand;
+  }
 }
 
 static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t angle, GColor color) {
@@ -202,25 +232,24 @@ static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t
   if (kind == LF_HAND_HOUR) {
     length = (int16_t)(length * LF_HOUR_REACH_PERMILLE / 1000);
   }
-  lf_hand_build((LfHandStyle)LF_HANDS, kind, prv_lf(center), s, c, length, &s_hand);
+  const LfHandFill fill = kind == LF_HAND_HOUR ? LF_HOUR_FILL : LF_MINUTE_FILL;
+  lf_hand_build((LfHandShape)LF_HANDS, kind, fill, (LfHandWidth)LF_HAND_WIDTH, prv_lf(center), s, c,
+                length, &s_hand);
   for (int i = 0; i < s_hand.count; i++) {
     const LfHandPart *part = &s_hand.parts[i];
-    const GColor part_color = part->role == LF_ROLE_LUME ? LF_COLOR_LUME : color;
     GPoint points[LF_HAND_MAX_POINTS];
     for (int j = 0; j < part->count; j++) {
       points[j] = prv_gp(part->points[j]);
     }
-    if (part->stroke == 0) {
+    if (part->fill != LF_PAINT_NONE) {
       GPath path = {.num_points = part->count, .points = points};
-      graphics_context_set_fill_color(ctx, part_color);
+      graphics_context_set_fill_color(ctx, prv_paint(part->fill, color));
       gpath_draw_filled(ctx, &path);
-      graphics_context_set_stroke_color(ctx, part_color);
-      graphics_context_set_stroke_width(ctx, 1);
-      gpath_draw_outline(ctx, &path);   // a crisp edge around the fill
-    } else {
-      // An outline only: the inside stays transparent, so whatever is behind shows through.
-      // Round-capped strokes from point to point make smooth joins.
-      graphics_context_set_stroke_color(ctx, part_color);
+    }
+    if (part->stroke) {
+      // Round-capped strokes from point to point make smooth joins. An unfilled part keeps a
+      // transparent inside, so whatever is behind it shows through.
+      graphics_context_set_stroke_color(ctx, prv_paint(part->stroke_paint, color));
       graphics_context_set_stroke_width(ctx, part->stroke);
       for (int j = 0; j < part->count; j++) {
         graphics_draw_line(ctx, points[j], points[(j + 1) % part->count]);

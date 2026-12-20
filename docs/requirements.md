@@ -35,7 +35,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D8 | Respects the unobstructed area (Timeline Quick View) | Should |
 | D9 | Separate colors for all hour markers and for the cardinal markers (12/3/6/9) | Must |
 | D10 | Marker line weight: thin · thick | Must |
-| D12 | Hand styles: solid · outlined (hollow center); optional thin stem between the pivot and the hand body; per-hand choice | Should |
+| D12 | Hand shapes (Standard · Paddle · Sword · Baton · Alpha · Dauphine · Pencil), each with a fill (solid · hollow with a transparent center · lume), a width (small · medium · large) and an outline color; optional thin stem between the pivot and the hand body; fill chosen per hand | Should |
 | D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
 
 ### 3.2 Center & status
