@@ -30,7 +30,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D3 | Hour markers: none · lines · dots · **triangles** · numerals | Must |
 | D4 | Numerals: all 12 · cardinal (12/3/6/9) · none | Must |
 | D5 | **Minute ticks** mode: off · all · **current 5-minute segment only** · all, with the current 5-minute segment emphasized; independent color | Must |
-| D6 | Font choice for numerals from a set of legible, openly licensed fonts | Must |
+| D6 | Font choice for numerals from a set of legible, openly licensed fonts (or Pebble system fonts). Chosen in settings with three menus: **font**, **weight** (standard · bold, where the font has a designed bold) and **size** (Round 2: 21 · 24 · 27 px digits) | Must |
 | D7 | Round layout follows the bezel; rect layout uses the full rectangle (numerals hug the edges) | Must |
 | D8 | Respects the unobstructed area (Timeline Quick View) | Should |
 | D9 | Separate colors for all hour markers and for the cardinal markers (12/3/6/9) | Must |
