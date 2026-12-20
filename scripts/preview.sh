@@ -2,6 +2,7 @@
 # Build LogFace and save emulator screenshots of both watches at a fixed time.
 # Usage: scripts/preview.sh [out_dir] [time HH:MM:SS]
 # Env:   LF_FONT=<index> selects a candidate numeral font (order in scripts/numeral_fonts.py).
+#        LF_ROUND_SIZE=<0..2> selects the Pebble Round 2 numeral size (21, 24 or 27 px).
 #        PLATFORMS="emery gabbro" (default) limits the screenshots to some watches.
 #        PEBBLE_VNC=--vnc (default) for headless machines; set PEBBLE_VNC= on a desktop.
 set -euo pipefail

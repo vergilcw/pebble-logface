@@ -14,6 +14,10 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #define LF_FONT 0
 #endif
 #define LF_FONT_COUNT ((int)ARRAY_LENGTH(s_numeral_fonts))
+// Pebble Round 2 numeral size, selected at build time with LF_ROUND_SIZE=<0..2> (21, 24 or 27 px).
+#ifndef LF_ROUND_SIZE
+#define LF_ROUND_SIZE 0
+#endif
 
 // Dial style. Defaults per shape (requirements §5); becomes user settings in M5.
 typedef struct {
@@ -187,7 +191,8 @@ static void prv_window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   const GRect bounds = layer_get_bounds(root);
   const int font_index = (LF_FONT >= 0 && LF_FONT < LF_FONT_COUNT) ? LF_FONT : 0;
-  s_font = PBL_IF_ROUND_ELSE(&s_numeral_fonts[font_index].round, &s_numeral_fonts[font_index].rect);
+  const int size = PBL_IF_ROUND_ELSE(LF_ROUND_SIZE, 0);
+  s_font = &s_numeral_fonts[font_index].size[(size >= 0 && size < LF_NUMERAL_SIZES) ? size : 0];
   s_numeral_font = s_font->system_key ? fonts_get_system_font(s_font->system_key)
                                       : fonts_load_custom_font(resource_get_handle(s_font->resource));
   prv_layout_numerals(bounds);

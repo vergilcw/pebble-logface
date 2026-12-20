@@ -26,9 +26,13 @@ typedef struct {
   int16_t pen_x[LF_NUMERAL_MAX_DIGITS];  // pen position of each digit, from the ink box's left edge
 } LfNumeralInk;
 
-// Horizontal ink gap in pixels between two adjacent digits of a numeral, for a font whose "0" is
-// `digit_width` px wide. The "1" hugs the digit after it, while two 1s keep a wider gap.
+// Horizontal ink gap in pixels between two adjacent digits of a numeral, for a font whose typical
+// digit is `digit_width` px wide. The "1" hugs the digit after it, while two 1s keep a wider gap.
 int16_t lf_digit_gap(char prev, char next, int16_t digit_width);
+
+// A font's typical digit width: the median ink width of 2-9 (unlike the 0 or the 1, these are
+// never specially narrowed or widened).
+int16_t lf_typical_digit_width(const LfGlyphInk digits[10]);
 
 // Lays out `text` (one or two digits). Returns false for any other text.
 bool lf_numeral_ink(const char *text, const LfGlyphInk digits[10], LfNumeralInk *out);

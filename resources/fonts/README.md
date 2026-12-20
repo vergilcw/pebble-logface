@@ -7,7 +7,7 @@ has no bold weight, in its standard weight only):
 
 - `LFNumeralsA-Regular.ttf` and `LFNumerals{J,K,P,Q}-{Regular,Bold}.ttf`: derivatives of fonts under the SIL Open Font License
   1.1; each family's license file (`LFNumerals{A,J,K,P,Q}-OFL.txt`) sits next to its fonts.
-- `LFNumerals{G3,G4,X5,X7,X9,L1,L2,L3}{,B}-{Rect,Round}.ttf`: LogFace's own pixel numerals (the `B`
+- `LFNumerals{G3,G4,X5,X7,X9,L1,L2,L3}{,B}-{Rect,Round,Large}.ttf`: LogFace's own pixel numerals (the `B`
   keys are the bold renditions), generated from `scripts/pixel_numerals.py` (see below). They
   contain no outlines from any other font.
 
@@ -21,7 +21,11 @@ Every derived candidate is a LogFace derivative of an OFL font, made with
 - a narrower "1", so that 10, 11 and 12 are only slightly wider than a single digit: either a
   plain vertical stroke at the font's own stroke width and height (`--one=stem`, fonts A and Q), or
   the font's own 1 with any foot folded into the stroke and its flag kept in its own shape but
-  shortened to about half a stroke width (`--one=trim`, fonts J, K and P).
+  shortened to about half a stroke width (`--one=trim`, fonts J, K and P),
+- a plain zero no wider than the typical digit or 0.8 of its height: Orbitron's slashed counter is
+  filled back in, and over-wide zeros (Aldrich, Chakra Petch, Jost, IBM Plex Sans Condensed,
+  Orbitron) lose a vertical slice from their middle (`scripts/numeral_fonts.py zero FONT...`
+  applies this to fonts derived before the rule).
 
 Because they are modified, they carry new family names, as the OFL requires (Aldrich and Orbitron are
 Reserved Font Names, and Plex is reserved by IBM).
@@ -40,8 +44,9 @@ Reserved Font Names, and Plex is reserved by IBM).
 
 ## LogFace pixel numerals
 
-Drawn on the watch's pixel grid by `scripts/pixel_numerals.py`, one design per display height (24 px
-for Pebble Time 2 in the `-Rect` file, 21 px for Pebble Round 2 in the `-Round` file). Each pixel
+Drawn on the watch's pixel grid by `scripts/pixel_numerals.py`, one design per digit height: 24 px
+in the `-Rect` file (Pebble Time 2, and Pebble Round 2's middle size), 21 px in the `-Round` file
+(Pebble Round 2's standard size) and 27 px in the `-Large` file (its largest size). Each pixel
 becomes a 64-unit square at 32 px per em; the font compiler renders them at 32 px, which reproduces
 the design exactly (`pixel_numerals.py build` checks every digit with FreeType). The grid designs
 keep to the Pebble Iconography Style Guide's permitted angles (see ADR 0004); the line designs are
@@ -53,7 +58,7 @@ drawn from straight strokes with round ends.
 | G4, G4B | LF Numerals Grid Square (Bold) | Bai Jamjuree spirit: wide squared forms, small cuts, square counters, open 4 |
 | X5, X5B | LF Numerals Contrast (Bold) | 5-px verticals, 3-px horizontals, square corners (bold: 6 px and 4 px) |
 | X7, X7B | LF Numerals Segment (Bold) | seven pointed segments, after the first digital watches |
-| X9, X9B | LF Numerals Stencil (Bold) | square forms, each bowl bridged by 1-px stencil breaks |
+| X9, X9B | LF Numerals Block (Bold) | square-cornered block forms, open 4 (formerly Stencil, without its breaks) |
 | L1, L1B | LF Numerals Line (Bold) | drawn from straight lines with round ends; square corners, wide (19 px / 17 px) |
 | L2, L2B | LF Numerals Line Narrow (Bold) | Line at two-thirds width (16 px / 14 px) |
 | L3, L3B | LF Numerals Line Soft (Bold) | Line with outer corners cut at 45° |

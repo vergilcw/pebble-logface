@@ -28,301 +28,701 @@
           "type": "font",
           "name": "LF_LFNUM_A_34",
           "file": "fonts/LFNumeralsA-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_A_30",
           "file": "fonts/LFNumeralsA-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_A_38",
+          "file": "fonts/LFNumeralsA-Regular.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_P_34",
           "file": "fonts/LFNumeralsP-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_P_30",
           "file": "fonts/LFNumeralsP-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_P_38",
+          "file": "fonts/LFNumeralsP-Regular.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_P_BOLD_34",
           "file": "fonts/LFNumeralsP-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_P_BOLD_30",
           "file": "fonts/LFNumeralsP-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_P_BOLD_38",
+          "file": "fonts/LFNumeralsP-Bold.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_Q_33",
           "file": "fonts/LFNumeralsQ-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_Q_29",
           "file": "fonts/LFNumeralsQ-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_Q_37",
+          "file": "fonts/LFNumeralsQ-Regular.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_Q_BOLD_33",
           "file": "fonts/LFNumeralsQ-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_Q_BOLD_29",
           "file": "fonts/LFNumeralsQ-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_Q_BOLD_37",
+          "file": "fonts/LFNumeralsQ-Bold.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_J_34",
           "file": "fonts/LFNumeralsJ-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_J_29",
           "file": "fonts/LFNumeralsJ-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_J_38",
+          "file": "fonts/LFNumeralsJ-Regular.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_J_BOLD_33",
           "file": "fonts/LFNumeralsJ-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_J_BOLD_29",
           "file": "fonts/LFNumeralsJ-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_J_BOLD_38",
+          "file": "fonts/LFNumeralsJ-Bold.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_K_34",
           "file": "fonts/LFNumeralsK-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_K_30",
+          "name": "LF_LFNUM_K_29",
           "file": "fonts/LFNumeralsK-Regular.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_38",
+          "file": "fonts/LFNumeralsK-Regular.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_K_BOLD_34",
           "file": "fonts/LFNumeralsK-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_K_BOLD_30",
+          "name": "LF_LFNUM_K_BOLD_29",
           "file": "fonts/LFNumeralsK-Bold.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_K_BOLD_38",
+          "file": "fonts/LFNumeralsK-Bold.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G3_RECT_32",
           "file": "fonts/LFNumeralsG3-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G3_ROUND_32",
           "file": "fonts/LFNumeralsG3-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G3_LARGE_32",
+          "file": "fonts/LFNumeralsG3-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G3B_RECT_32",
           "file": "fonts/LFNumeralsG3B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G3B_ROUND_32",
           "file": "fonts/LFNumeralsG3B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G3B_LARGE_32",
+          "file": "fonts/LFNumeralsG3B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G4_RECT_32",
           "file": "fonts/LFNumeralsG4-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G4_ROUND_32",
           "file": "fonts/LFNumeralsG4-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G4_LARGE_32",
+          "file": "fonts/LFNumeralsG4-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G4B_RECT_32",
           "file": "fonts/LFNumeralsG4B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_G4B_ROUND_32",
           "file": "fonts/LFNumeralsG4B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_G4B_LARGE_32",
+          "file": "fonts/LFNumeralsG4B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X5_RECT_32",
           "file": "fonts/LFNumeralsX5-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X5_ROUND_32",
           "file": "fonts/LFNumeralsX5-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X5_LARGE_32",
+          "file": "fonts/LFNumeralsX5-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X5B_RECT_32",
           "file": "fonts/LFNumeralsX5B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X5B_ROUND_32",
           "file": "fonts/LFNumeralsX5B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X5B_LARGE_32",
+          "file": "fonts/LFNumeralsX5B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X9_RECT_32",
           "file": "fonts/LFNumeralsX9-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X9_ROUND_32",
           "file": "fonts/LFNumeralsX9-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X9_LARGE_32",
+          "file": "fonts/LFNumeralsX9-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X9B_RECT_32",
           "file": "fonts/LFNumeralsX9B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X9B_ROUND_32",
           "file": "fonts/LFNumeralsX9B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X9B_LARGE_32",
+          "file": "fonts/LFNumeralsX9B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X7_RECT_32",
           "file": "fonts/LFNumeralsX7-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X7_ROUND_32",
           "file": "fonts/LFNumeralsX7-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7_LARGE_32",
+          "file": "fonts/LFNumeralsX7-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X7B_RECT_32",
           "file": "fonts/LFNumeralsX7B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_X7B_ROUND_32",
           "file": "fonts/LFNumeralsX7B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_X7B_LARGE_32",
+          "file": "fonts/LFNumeralsX7B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L1_RECT_32",
           "file": "fonts/LFNumeralsL1-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L1_ROUND_32",
           "file": "fonts/LFNumeralsL1-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1_LARGE_32",
+          "file": "fonts/LFNumeralsL1-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L1B_RECT_32",
           "file": "fonts/LFNumeralsL1B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L1B_ROUND_32",
           "file": "fonts/LFNumeralsL1B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L1B_LARGE_32",
+          "file": "fonts/LFNumeralsL1B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L2_RECT_32",
           "file": "fonts/LFNumeralsL2-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L2_ROUND_32",
           "file": "fonts/LFNumeralsL2-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L2_LARGE_32",
+          "file": "fonts/LFNumeralsL2-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L2B_RECT_32",
           "file": "fonts/LFNumeralsL2B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L2B_ROUND_32",
           "file": "fonts/LFNumeralsL2B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L2B_LARGE_32",
+          "file": "fonts/LFNumeralsL2B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L3_RECT_32",
           "file": "fonts/LFNumeralsL3-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L3_ROUND_32",
           "file": "fonts/LFNumeralsL3-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3_LARGE_32",
+          "file": "fonts/LFNumeralsL3-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L3B_RECT_32",
           "file": "fonts/LFNumeralsL3B-Rect.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "emery",
+            "gabbro"
+          ]
         },
         {
           "type": "font",
           "name": "LF_LFNUM_L3B_ROUND_32",
           "file": "fonts/LFNumeralsL3B-Round.ttf",
-          "characterRegex": "[0-9]"
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
+        },
+        {
+          "type": "font",
+          "name": "LF_LFNUM_L3B_LARGE_32",
+          "file": "fonts/LFNumeralsL3B-Large.ttf",
+          "characterRegex": "[0-9]",
+          "targetPlatforms": [
+            "gabbro"
+          ]
         }
       ]
     }

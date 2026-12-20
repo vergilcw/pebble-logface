@@ -2,24 +2,25 @@
 """LogFace's own pixel numerals: digits drawn on the watch's pixel grid, built into TrueType fonts.
 
 Each design is a small program that places strokes on the pixel grid for a given digit height (24 px
-for Pebble Time 2, 21 px for Pebble Round 2), so every pixel is chosen rather than left to a
+for Pebble Time 2; 21 px and 27 px for Pebble Round 2, which also uses the 24 px design), so every pixel is chosen rather than left to a
 rasterizer. The "grid" designs keep to the drawing rules in docs/decisions/0004, taken from the
 Pebble Iconography Style Guide (github.com/pebble-dev/iconography, STYLE-GUIDE.md):
   - every edge uses a permitted angle: horizontal, vertical, 1:1 (45 degrees), 2:1, 3:1, 1:2 or
     1:3, so each edge steps evenly across the pixel grid;
-  - strokes are whole pixels, 3 px (the guide's solid-outline weight for 50 px icons);
+  - strokes are whole pixels, 3 px (the guide's solid-outline weight for 50 px icons), 4 px in
+    the bold versions;
   - curves are built from short edges at those angles, never anti-aliased.
 The "experimental" designs bend these rules on purpose. The "line" designs are drawn from straight
-3-px strokes with round ends, as a watch face draws lines, instead of from filled shapes.
+strokes with round ends, as a watch face draws lines, instead of from filled shapes.
 
-Each design becomes two TrueType files, one per display shape, whose outlines are the design's
+Each design becomes three TrueType files, one per digit height, whose outlines are the design's
 pixels as squares of 64 font units at 32 px per em. The Pebble font compiler renders them at 32 px,
 which reproduces the design pixel for pixel; `build` checks this with FreeType.
 
 Usage:
-  scripts/pixel_numerals.py build            # write resources/fonts/LFNumerals<KEY>-{Rect,Round}.ttf
+  scripts/pixel_numerals.py build            # write resources/fonts/LFNumerals<KEY>-{Rect,Round,Large}.ttf
   scripts/pixel_numerals.py sheet OUT.png    # contact sheet of every design (needs Pillow)
-  scripts/pixel_numerals.py show KEY [rect|round]   # print a design as text
+  scripts/pixel_numerals.py show KEY [rect|round|large]   # print a design as text
 
 Requires fontTools (and freetype-py to check the build).
 """
@@ -32,7 +33,10 @@ FONT_DIR = os.path.join(ROOT, "resources", "fonts")
 
 EM_PX = 32          # pixel size the fonts are designed for (resource names end in _32)
 UNIT = 64           # font units per pixel
-HEIGHT = {"rect": 24, "round": 21}
+# Digit heights: Pebble Time 2 (rect), and Pebble Round 2 at its standard size (round) and its large
+# size (large). Round 2's middle size, 24 px, uses the rect design.
+HEIGHT = {"rect": 24, "round": 21, "large": 27}
+ZERO_ASPECT = 0.8   # a zero is at most this times its height wide, so it never reads as square or round
 
 # Corner kinds: (sx, sy) points out of the shape, from the corner pixel.
 KINDS = {"tl": (-1, -1), "tr": (1, -1), "bl": (-1, 1), "br": (1, 1)}
@@ -269,6 +273,14 @@ class Digits:
         elif kind == "straight":   # one 1:2 stroke from the top bar's end to the baseline
             run = self.get("seven_run", td - 1)
             px |= band(range(0, h), slope(w - run, 0, 2), run)
+        elif kind == "square":   # straight down the right side, like a seven-segment 7
+            px |= box(w - sv, 0, w, h)
+        elif kind == "knee":     # down the right side to the waist, 45 degrees in, then straight down
+            x7 = self.get("seven_foot", (w - sv) // 2)
+            yk = self.get("seven_knee", self.ym - (w - td - x7))
+            px |= box(w - sv, 0, w, yk + 1)
+            px |= band(range(yk, yk + (w - td - x7) + 1), lambda y: w - td - (y - yk), td)
+            px |= box(x7, yk + (w - td - x7), x7 + sv, h)
         else:                  # straight down the right side, then 45 degrees to the baseline
             yv = max(sh, h - 1 - (w - td) + self.get("seven_end", 0))
             px |= box(w - sv, 0, w, yv + 1)
@@ -309,12 +321,13 @@ def styled(params, cut=None, fill=None, terminal=None, post=None, overrides=None
         h = HEIGHT[shape]
         p = dict(params[shape]) if shape in params else dict(params)
         dg = Digits(h, **p)
+        zero = Digits(h, **dict(p, w=min(p["w"], int(ZERO_ASPECT * h))))
         out = []
         for d in range(10):
             if overrides and d in overrides:
                 px, w = overrides[d](dg)
             else:
-                px, w = dg.glyph(d)
+                px, w = (zero if d == 0 else dg).glyph(d)
             c = dict(cut(dg) if callable(cut) else (cut or {}))
             for k in (nocut or {}).get(d, ()):
                 c.pop(k, None)
@@ -346,51 +359,6 @@ def grid(params, c, f=None, nocut=None, **kw):
     cutf = lambda dg: every(pick(c, dg))
     fillf = (lambda dg: every(pick(f, dg))) if f is not None else (lambda dg: inner(dg, cutf(dg)))
     return styled(params, cut=cutf, fill=fillf, nocut={4: ("bl", "tl", "tr")} if nocut is None else nocut, **kw)
-
-
-# -- experimental post-processes -----------------------------------------------------------------
-
-def counters(px, w, h):
-    """Enclosed counters: groups of empty pixels inside the glyph box not reachable from outside."""
-    seen, out = set(), []
-    outside = set()
-    stack = [(x, y) for x in range(-1, w + 1) for y in (-1, h)] + \
-            [(x, y) for y in range(-1, h + 1) for x in (-1, w)]
-    while stack:
-        p = stack.pop()
-        if p in outside or p in px or not (-1 <= p[0] <= w and -1 <= p[1] <= h):
-            continue
-        outside.add(p)
-        x, y = p
-        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    for x in range(w):
-        for y in range(h):
-            if (x, y) in px or (x, y) in outside or (x, y) in seen:
-                continue
-            comp, stack = set(), [(x, y)]
-            while stack:
-                q = stack.pop()
-                if q in comp or q in px or q in outside or not (0 <= q[0] < w and 0 <= q[1] < h):
-                    continue
-                comp.add(q)
-                stack += [(q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)]
-            seen |= comp
-            out.append(comp)
-    return out
-
-
-def stencil(px, w, h, dg, d):
-    """Stencil bridges: each enclosed counter's top and bottom strokes broken by a 1-px gap."""
-    out = set(px)
-    for comp in counters(px, w, h):
-        x0, y0, x1, y1 = bounds(comp)
-        cx = (x0 + x1) // 2
-        for start, step in ((y0 - 1, -1), (y1, 1)):
-            y = start
-            while (cx, y) in px:
-                out.discard((cx, y))
-                y += step
-    return out
 
 
 # -- seven segments --------------------------------------------------------------------------------
@@ -503,13 +471,26 @@ def line_build(widths, c, t=3):
     """A builder for a line-drawn design: cell width per display shape, corner cut c, stroke t."""
     def build(shape):
         w, h = widths[shape], HEIGHT[shape]
-        return [stroke(paths, w, h, t) for paths in line_paths(w, h, c, t)]
+        w0 = min(w, int(ZERO_ASPECT * h))
+        return [stroke(line_paths(w0, h, c, t)[0], w0, h, t)] + \
+               [stroke(paths, w, h, t) for paths in line_paths(w, h, c, t)[1:]]
     return build
 
 
 def rule_params(rect, rnd):
-    return {"rect": rect, "round": rnd}
+    """Digits params per shape; the large Round 2 size is the rect design widened in proportion."""
+    large = dict(rect, w=round(rect["w"] * HEIGHT["large"] / HEIGHT["rect"]))
+    if rect.get("six_top") == rect["w"]:
+        large["six_top"] = large["w"]
+    for key in ("three_mid", "seven_foot"):
+        if isinstance(rect.get(key), int):
+            large[key] = rect[key] + 1
+    return {"rect": rect, "round": rnd, "large": large}
 
+
+# Block's 7: the stem slid right, hanging from the bar's right end by a short 45-degree step
+# (option 1 of five; the others are "drop", "straight", "square" and "knee" at the waist).
+BLOCK_SEVEN = dict(seven="knee", seven_foot=lambda dg: round(dg.w * 0.25) + 3, seven_knee=lambda dg: dg.sh - 1)
 
 # Bold versions keep each design's shapes with 4-px strokes (5 to 6 px for Contrast's heavy
 # verticals) and cells widened to keep the counters open.
@@ -562,41 +543,41 @@ DESIGNS = [
             cut=every(1))),
     ("X7", "LF Numerals Segment",
      "Seven separate segments with pointed ends, after the first digital watches.",
-     segment_build({"rect": 15, "round": 13}, t=3)),
+     segment_build({"rect": 15, "round": 13, "large": 17}, t=3)),
     ("X7B", "LF Numerals Segment Bold",
      "Segment with 4-px segments.",
-     segment_build({"rect": 17, "round": 15}, t=4)),
-    ("X9", "LF Numerals Stencil",
-     "Square stencil forms: each enclosed bowl bridged by 1-px breaks.",
-     styled(rule_params(dict(w=15, two="square", four="open", six="square", seven="bent"),
-                        dict(w=13, two="square", four="open", six="square", seven="bent")),
-            cut=every(0), post=stencil)),
-    ("X9B", "LF Numerals Stencil Bold",
-     "Stencil with 4-px strokes.",
-     styled(rule_params(dict(w=16, sv=4, sh=4, td=5, two="square", four="open", six="square", seven="bent"),
-                        dict(w=14, sv=4, sh=4, td=5, two="square", four="open", six="square", seven="bent")),
-            cut=every(0), post=stencil)),
+     segment_build({"rect": 17, "round": 15, "large": 19}, t=4)),
+    ("X9", "LF Numerals Block",
+     "Square-cornered block forms with an open 4; formerly Stencil, without its stencil breaks.",
+     styled(rule_params(dict(w=15, two="square", four="open", six="square", **BLOCK_SEVEN),
+                        dict(w=13, two="square", four="open", six="square", **BLOCK_SEVEN)),
+            cut=every(0))),
+    ("X9B", "LF Numerals Block Bold",
+     "Block with 4-px strokes.",
+     styled(rule_params(dict(w=16, sv=4, sh=4, td=5, two="square", four="open", six="square", **BLOCK_SEVEN),
+                        dict(w=14, sv=4, sh=4, td=5, two="square", four="open", six="square", **BLOCK_SEVEN)),
+            cut=every(0))),
 
     # --- Line-drawn designs: straight strokes with round ends ---
     ("L1", "LF Numerals Line",
      "Drawn with straight 3-px lines and round ends: square corners, a diagonal 2 and 4, a "
      "flat-topped 3. Wide, about four-fifths as wide as tall.",
-     line_build({"rect": 19, "round": 17}, c=0)),
+     line_build({"rect": 19, "round": 17, "large": 21}, c=0)),
     ("L1B", "LF Numerals Line Bold",
      "Line with 4-px strokes.",
-     line_build({"rect": 20, "round": 18}, c=0, t=4)),
+     line_build({"rect": 20, "round": 18, "large": 22}, c=0, t=4)),
     ("L2", "LF Numerals Line Narrow",
      "Line at two-thirds width, closer to the other candidates' proportions.",
-     line_build({"rect": 16, "round": 14}, c=0)),
+     line_build({"rect": 16, "round": 14, "large": 18}, c=0)),
     ("L2B", "LF Numerals Line Narrow Bold",
      "Line Narrow with 4-px strokes.",
-     line_build({"rect": 17, "round": 15}, c=0, t=4)),
+     line_build({"rect": 17, "round": 15, "large": 19}, c=0, t=4)),
     ("L3", "LF Numerals Line Soft",
      "Line with every outer corner cut at 45 degrees, for softer bowls.",
-     line_build({"rect": 19, "round": 17}, c=2)),
+     line_build({"rect": 19, "round": 17, "large": 21}, c=2)),
     ("L3B", "LF Numerals Line Soft Bold",
      "Line Soft with 4-px strokes.",
-     line_build({"rect": 20, "round": 18}, c=2, t=4)),
+     line_build({"rect": 20, "round": 18, "large": 22}, c=2, t=4)),
 ]
 
 
@@ -725,9 +706,10 @@ def sheet(out):
     rows = []
     for key, name, desc, build in DESIGNS:
         lines = []
-        for shape in ("rect", "round"):
+        for shape in HEIGHT:
             g = build(shape)
-            w0 = bounds(g[0])[2]
+            ws = sorted(bounds(g[d])[2] for d in range(2, 10))
+            w0 = (ws[3] + ws[4] + 1) // 2        # typical digit width, as numeral_layout.c
 
             def numeral(s):
                 px, x = set(), 0
@@ -737,7 +719,7 @@ def sheet(out):
                         prev = s[i - 1]
                         per = 105
                         if prev == "1":
-                            per = {"1": 526, "2": 53, "0": 105}.get(ch, 105)
+                            per = {"1": 350, "2": 53, "0": 105}.get(ch, 105)
                         x += max(1, (per * w0 + 500) // 1000)
                     px |= {(x + a, b) for a, b in g[d]}
                     x += bounds(g[d])[2]
@@ -747,7 +729,7 @@ def sheet(out):
         rows.append((key, name, lines))
     width = max(sum(w for _, w in items) + 10 * (len(items) - 1) for _, _, lines in rows for items, _ in lines)
     W = (width + 2 * PAD + 70) * S
-    H = sum((24 + 21 + 3 * PAD) * S for _ in rows) + PAD * S
+    H = sum((sum(HEIGHT.values()) + (len(HEIGHT) + 1) * PAD) * S for _ in rows) + PAD * S
     img = Image.new("RGB", (W, H), (28, 30, 34))
     d = ImageDraw.Draw(img)
     y = PAD * S

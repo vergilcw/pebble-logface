@@ -1,12 +1,13 @@
 #include "numeral_layout.h"
 
-// Kerning pairs, in thousandths of the "0" ink width, so that 10 and 12 are only slightly wider
-// than a single digit (about 1.2x) and 11 is a little narrower than one. Two-digit numerals on the
-// dial are 10, 11 and 12, so only pairs that start with "1" matter: the 1 hugs the digit after it,
-// and two 1s sit about half a digit apart so that 11 never reads as a single bar.
+// Kerning pairs, in thousandths of the font's typical digit width (the median ink width of 2-9),
+// so that 10 and 12 are only slightly wider than a single digit (about 1.2x) and 11 is narrower
+// than one. Two-digit numerals on the dial are 10, 11 and 12, so only pairs that start with "1"
+// matter: the 1 hugs the digit after it, and two 1s sit about a third of a digit apart, enough
+// that 11 never reads as a single bar.
 #define LF_GAP_ONE_ZERO 105
 #define LF_GAP_ONE_TWO 53
-#define LF_GAP_ONE_ONE 526
+#define LF_GAP_ONE_ONE 350
 #define LF_GAP_DEFAULT 105
 
 int16_t lf_digit_gap(char prev, char next, int16_t digit_width) {
@@ -17,6 +18,21 @@ int16_t lf_digit_gap(char prev, char next, int16_t digit_width) {
   }
   const int16_t gap = (int16_t)((permille * digit_width + 500) / 1000);
   return gap < 1 ? 1 : gap;
+}
+
+int16_t lf_typical_digit_width(const LfGlyphInk digits[10]) {
+  // Median of the eight widths of 2-9 (the mean of the middle two), by insertion sort.
+  int16_t w[8];
+  for (int i = 0; i < 8; i++) {
+    int16_t v = digits[i + 2].width;
+    int j = i;
+    while (j > 0 && w[j - 1] > v) {
+      w[j] = w[j - 1];
+      j--;
+    }
+    w[j] = v;
+  }
+  return (int16_t)((w[3] + w[4] + 1) / 2);
 }
 
 bool lf_numeral_ink(const char *text, const LfGlyphInk digits[10], LfNumeralInk *out) {
@@ -34,7 +50,7 @@ bool lf_numeral_ink(const char *text, const LfGlyphInk digits[10], LfNumeralInk 
     return false;
   }
 
-  const int16_t digit_width = digits[0].width;
+  const int16_t digit_width = lf_typical_digit_width(digits);
   int16_t ink_x = 0;   // left edge of the current digit's ink, from the numeral's ink left
   int16_t top = INT16_MAX, bottom = INT16_MIN;
   for (int i = 0; i < count; i++) {

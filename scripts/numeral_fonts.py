@@ -11,6 +11,7 @@ place numerals by their visible ink and to space the digits of 10, 11 and 12 its
 Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
   scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]
+  scripts/numeral_fonts.py zero FONT...  # apply the zero rules below to derived fonts in place
 
 `derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
 fonts), the digits only, and a narrower "1", so that 10, 11 and 12 come out only slightly wider
@@ -18,6 +19,9 @@ than a single digit:
   --one=stem  a plain vertical stroke at the font's own stroke width and height;
   --one=trim  (default) the font's own 1, with any foot removed and its flag kept in its own
               shape but shortened to about half a stroke width.
+It also makes the zero plain and not too wide (fix_zero): a slashed zero's counter is filled
+back in, and a zero wider than the typical digit, or wider than 0.8 of its height, is narrowed
+by removing a slice from its middle.
 Modified fonts get a new family name, as the OFL requires.
 
 Requires freetype-py (installed with pebble-tool) and, for `derive`, fontTools.
@@ -30,8 +34,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "resources", "fonts")
 
 # Digit ink height in pixels for the "0" glyph. Pebble Time 2 (rect) has room for taller numerals
-# along its long sides; Pebble Round 2 numerals sit inside the hour markers.
-TARGET_HEIGHT = {"rect": 24, "round": 21}
+# along its long sides; Pebble Round 2 numerals sit inside the hour markers, at one of three sizes
+# chosen at build time (LF_ROUND_SIZE=0, 1 or 2): standard, and two larger ones for legibility.
+TARGET_HEIGHT = {"rect": 24}
+ROUND_HEIGHTS = [21, 24, 27]
+# Pixel numerals are drawn per height; the file shape that holds each height.
+PIXEL_SHAPE = {24: "rect", 21: "round", 27: "large"}
 
 # key, display name, file in resources/fonts. Order = LF_FONT index.
 FONTS = [
@@ -51,7 +59,7 @@ FONTS = [
 PIXEL_EM = 32
 PIXEL_FONTS = [
     ("G3", "Grid Tech"), ("G3B", "Grid Tech Bold"), ("G4", "Grid Square"), ("G4B", "Grid Square Bold"),
-    ("X5", "Contrast"), ("X5B", "Contrast Bold"), ("X9", "Stencil"), ("X9B", "Stencil Bold"),
+    ("X5", "Contrast"), ("X5B", "Contrast Bold"), ("X9", "Block"), ("X9B", "Block Bold"),
     ("X7", "Segment"), ("X7B", "Segment Bold"),
     ("L1", "Line"), ("L1B", "Line Bold"), ("L2", "Line Narrow"), ("L2B", "Line Narrow Bold"),
     ("L3", "Line Soft"), ("L3B", "Line Soft Bold"),
@@ -77,7 +85,7 @@ SYSTEM_FONTS = [
 ]
 
 FONTS += [("LFNUM_" + k, f"LF Numerals {n}",
-           {"rect": f"LFNumerals{k}-Rect.ttf", "round": f"LFNumerals{k}-Round.ttf"})
+           {sh: f"LFNumerals{k}-{sh.capitalize()}.ttf" for sh in ("rect", "round", "large")})
           for k, n in PIXEL_FONTS]
 
 
@@ -111,31 +119,36 @@ def size_for(path, target):
 
 
 def generate():
-    rows, media = [], []
+    rows, platforms, media = [], {}, {}
+    sizes = [("rect", TARGET_HEIGHT["rect"])] + [("round", h) for h in ROUND_HEIGHTS]
     for key, name, fn in FONTS:
-        entry = {"key": key, "name": name}
-        for shape in ("rect", "round"):
-            if isinstance(fn, dict):      # a pixel font: its own file per shape, at its design size
-                path = os.path.join(FONT_DIR, fn[shape])
-                size, res = PIXEL_EM, f"LF_{key}_{shape.upper()}_{PIXEL_EM}"
-                file = fn[shape]
+        entry = {"key": key, "name": name, "rect": None, "round": []}
+        for shape, height in sizes:
+            if isinstance(fn, dict):      # a pixel font: its own file per height, at its design size
+                file = fn[PIXEL_SHAPE[height]]
+                path = os.path.join(FONT_DIR, file)
+                size, res = PIXEL_EM, f"LF_{key}_{PIXEL_SHAPE[height].upper()}_{PIXEL_EM}"
             else:
+                file = fn
                 path = os.path.join(FONT_DIR, fn)
-                size = size_for(path, TARGET_HEIGHT[shape])
-                res, file = f"LF_{key}_{size}", fn
-            entry[shape] = (res, digit_metrics(path, size))
-            media.append({"type": "font", "name": res, "file": f"fonts/{file}", "characterRegex": "[0-9]"})
+                size = size_for(path, height)
+                res = f"LF_{key}_{size}"
+            got = (res, digit_metrics(path, size))
+            if shape == "rect":
+                entry["rect"] = got
+            else:
+                entry["round"].append(got)
+            media[res] = {"type": "font", "name": res, "file": f"fonts/{file}", "characterRegex": "[0-9]"}
+            platforms.setdefault(res, set()).add("emery" if shape == "rect" else "gabbro")
         rows.append(entry)
-    for key, name, sys_key, ink in SYSTEM_FONTS:
+    for key, name, sys_key, ink in SYSTEM_FONTS:   # one size: the same on every display and setting
         metrics = [{"left": l, "width": w, "advance": l + w + 2, "top": t, "height": h} for l, w, t, h in ink]
-        rows.append({"key": key, "name": name, "system": sys_key, "rect": (None, metrics), "round": (None, metrics)})
+        rows.append({"key": key, "name": name, "system": sys_key, "rect": (None, metrics),
+                     "round": [(None, metrics)] * len(ROUND_HEIGHTS)})
 
-    # De-duplicate resources (two shapes can share a size).
-    seen, unique = set(), []
-    for m in media:
-        if m["name"] not in seen:
-            seen.add(m["name"])
-            unique.append(m)
+    # Each resource goes only to the watches that use it.
+    unique = [dict(m, targetPlatforms=sorted(platforms[res])) for res, m in media.items()]
+
 
     def glyphs(metrics):
         return ", ".join("{%d, %d, %d, %d, %d}" % (m["left"], m["width"], m["advance"], m["top"], m["height"])
@@ -154,28 +167,31 @@ def generate():
         "  LfGlyphInk digits[10];",
         "} NumeralFontSize;",
         "",
+        "// Each display's sizes; a resource exists only on the display that uses it. Pebble Time 2 has",
+        f"// one size ({TARGET_HEIGHT['rect']} px); Pebble Round 2 has " + ", ".join(f"{h}" for h in ROUND_HEIGHTS)
+        + " px, chosen with LF_ROUND_SIZE.",
+        "#if defined(PBL_ROUND)",
+        f"#define LF_NUMERAL_SIZES {len(ROUND_HEIGHTS)}",
+        "#else",
+        "#define LF_NUMERAL_SIZES 1",
+        "#endif",
+        "",
         "typedef struct {",
         "  const char *name;",
-        "  NumeralFontSize rect;",
-        "  NumeralFontSize round;",
+        "  NumeralFontSize size[LF_NUMERAL_SIZES];",
         "} NumeralFont;",
         "",
         "static const NumeralFont s_numeral_fonts[] = {",
     ]
     for e in rows:
-        rs, rm = e["rect"]
-        os_, om = e["round"]
         if e.get("system"):
             ref = lambda res: f'0, {e["system"]}'
         else:
             ref = lambda res: f"RESOURCE_ID_{res}, NULL"
-        lines += [
-            "  {",
-            f'    "{e["name"]}",',
-            f'    {{{ref(rs)}, {{{glyphs(rm)}}}}},',
-            f'    {{{ref(os_)}, {{{glyphs(om)}}}}},',
-            "  },",
-        ]
+        rs, rm = e["rect"]
+        lines += ["  {", f'    "{e["name"]}",', "    {", "#if defined(PBL_ROUND)"]
+        lines += [f'      {{{ref(res)}, {{{glyphs(m)}}}}},' for res, m in e["round"]]
+        lines += ["#else", f'      {{{ref(rs)}, {{{glyphs(rm)}}}}},', "#endif", "    },", "  },"]
     lines += ["};", ""]
     with open(os.path.join(ROOT, "src", "c", "numeral_fonts_gen.h"), "w") as f:
         f.write("\n".join(lines))
@@ -190,7 +206,7 @@ def generate():
         f.write("\n")
 
     for i, e in enumerate(rows):
-        print(f'{i:2d} {e["name"]}: {e.get("system") or (e["rect"][0] + ", " + e["round"][0])}')
+        print(f'{i:2d} {e["name"]}: {e.get("system") or ", ".join([e["rect"][0]] + [r for r, _ in e["round"]])}')
 
 
 def one_stem(path):
@@ -274,6 +290,92 @@ def trim_one(font, glyph_name, x0, stem, foot_top, keep_ratio=0.55):
     return flag_len, scale
 
 
+# A zero is at most as wide as the typical digit (median ink width of 2-9) and at most ZERO_ASPECT
+# times its own height, so it never reads as a square or a circle and 10 stays compact.
+ZERO_ASPECT = 0.8
+
+
+def fix_zero(font):
+    """Plain, not too wide zero: fills in a slashed zero's counter (a rectangle spanning its pieces, as in squared fonts)
+    and narrows an over-wide zero by cutting a vertical slice out of its middle, where its top and
+    bottom strokes run flat, so stroke weights and corners are kept. Curves are flattened into
+    short lines, which render identically at watch sizes. Returns a description of the change."""
+    from fontTools.pens.basePen import BasePen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from shapely.affinity import translate
+    from shapely.geometry import MultiPolygon, Polygon, box
+    from shapely.geometry.polygon import orient
+    from shapely.ops import unary_union
+
+    class Rings(BasePen):
+        def __init__(self, gs):
+            super().__init__(gs)
+            self.rings, self.cur = [], []
+
+        def _moveTo(self, p):
+            self.cur = [p]
+
+        def _lineTo(self, p):
+            self.cur.append(p)
+
+        def _qCurveToOne(self, p1, p2):
+            p0 = self.cur[-1]
+            for i in range(1, 9):
+                t = i / 8
+                self.cur.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                                 (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
+
+        def _closePath(self):
+            if len(self.cur) > 2:
+                self.rings.append(Polygon(self.cur).buffer(0))
+            self.cur = []
+
+    cmap, glyf, hmtx, gs = font.getBestCmap(), font["glyf"], font["hmtx"], font.getGlyphSet()
+    widths = []
+    for ch in "23456789":
+        g = glyf[cmap[ord(ch)]]
+        g.recalcBounds(glyf)
+        widths.append(g.xMax - g.xMin)
+    widths.sort()
+    median = (widths[3] + widths[4]) / 2
+    name = cmap[ord("0")]
+    pen = Rings(gs)
+    gs[name].draw(pen)
+    rings = sorted(pen.rings, key=lambda r: -r.area)
+    outer, holes = rings[0], rings[1:]
+    changes = []
+    if len(holes) > 1:      # a slashed zero: one counter, spanning the pieces the slash cut apart
+        holes = [box(*unary_union(holes).bounds)]
+        changes.append("slash removed")
+    shape = outer.difference(unary_union(holes)) if holes else outer
+    x0, y0, x1, y1 = shape.bounds
+    target = min(x1 - x0, median, ZERO_ASPECT * (y1 - y0))
+    cut = (x1 - x0) - target
+    if cut > 0.01 * (x1 - x0):
+        cx = (x0 + x1) / 2
+        left = shape.intersection(box(x0 - 1, y0 - 1, cx - cut / 2, y1 + 1))
+        right = translate(shape.intersection(box(cx + cut / 2, y0 - 1, x1 + 1, y1 + 1)), -cut, 0)
+        shape = unary_union([left, right]).buffer(0)
+        changes.append(f"narrowed {round(x1 - x0)} -> {round(target)} units")
+    if not changes:
+        return "zero unchanged"
+    polys = list(shape.geoms) if isinstance(shape, MultiPolygon) else [shape]
+    tt = TTGlyphPen(None)
+    for poly in polys:
+        poly = orient(poly, sign=-1.0)     # TrueType: outer contours clockwise
+        for ring in [poly.exterior] + list(poly.interiors):
+            pts = [(round(x), round(y)) for x, y in ring.coords[:-1]]
+            tt.moveTo(pts[0])
+            for q in pts[1:]:
+                tt.lineTo(q)
+            tt.closePath()
+    glyf[name] = tt.glyph()
+    glyf[name].recalcBounds(glyf)
+    adv, _ = hmtx[name]
+    hmtx[name] = (round(adv - max(cut, 0)), glyf[name].xMin)
+    return "zero " + ", ".join(changes)
+
+
 def derive(src, dst, family, axes, one="trim"):
     from fontTools.ttLib import TTFont
     from fontTools.varLib import instancer
@@ -323,6 +425,7 @@ def derive(src, dst, family, axes, one="trim"):
         adv, _ = font["hmtx"][name]
         font["hmtx"][name] = (adv, x0)
         desc = f"bare 1 stem {stem} units at x={x0}"
+    desc += "; " + fix_zero(font)
     for tag in ("hdmx", "LTSH", "VDMX"):
         if tag in font:
             del font[tag]
@@ -343,5 +446,11 @@ if __name__ == "__main__":
         rest = sys.argv[5:]
         mode = next((a.split("=", 1)[1] for a in rest if a.startswith("--one=")), "trim")
         derive(sys.argv[2], sys.argv[3], sys.argv[4], [a for a in rest if not a.startswith("--")], mode)
+    elif len(sys.argv) > 1 and sys.argv[1] == "zero":     # apply fix_zero to derived fonts in place
+        from fontTools.ttLib import TTFont
+        for path in sys.argv[2:]:
+            font = TTFont(path)
+            print(path, fix_zero(font))
+            font.save(path)
     else:
         generate()
