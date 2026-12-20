@@ -488,9 +488,9 @@ def rule_params(rect, rnd):
     return {"rect": rect, "round": rnd, "large": large}
 
 
-# Block's 7: the stem slid right, hanging from the bar's right end by a short 45-degree step
-# (option 1 of five; the others are "drop", "straight", "square" and "knee" at the waist).
-BLOCK_SEVEN = dict(seven="knee", seven_foot=lambda dg: round(dg.w * 0.25) + 3, seven_knee=lambda dg: dg.sh - 1)
+# Block's 7: one straight 1:2 stroke from the bar's right end to the baseline (chosen after review
+# over a T-like bent 7, a stem slid right, a drop, a square and a knee).
+BLOCK_SEVEN = dict(seven="straight")
 
 # Bold versions keep each design's shapes with 4-px strokes (5 to 6 px for Contrast's heavy
 # verticals) and cells widened to keep the counters open.
