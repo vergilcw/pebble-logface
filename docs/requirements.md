@@ -65,12 +65,12 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.4 Themes
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| T1 | Built-in themes: **Light**, **Dark**, **Night** (high-contrast, no color: pure black on white, readable through a red night filter on a reflective display) | Must |
+| T1 | Built-in themes: **Light** (white dial, color accents; the daytime default), **Dark** (black dial; easiest to read in full sun) and **Night** (high-contrast, no color: pure black on a white dial, which reads best in low light and through the phone's red night filter) | Must |
 | T2 | Every element's color is overridable on top of a theme | Must |
 | T3 | **Save the current look as a named custom theme**; load/rename/delete custom themes | Must |
 | T4 | "Reset to defaults" restores the shipped default look | Must |
 | T5 | Export/import a theme as a short text code (shareable) | Could |
-| T6 | Auto-switch to a chosen theme on a schedule or at sunset/sunrise | Could |
+| T6 | **Automatic theme** (the default): Light by day; Dark only after the watch has sensed full sun (the ambient light sensor's brightest level) for several minutes, back to Light once it hasn't for as long; Night from sunset to sunrise, to coincide with the phone's switch to red light. Sunset and sunrise come from the phone's location, with set hours as a fallback. A single fixed theme can be chosen instead | Should |
 
 ### 3.5 Settings
 | ID | Requirement | Priority |
