@@ -4,6 +4,7 @@
 #include "core/dial_layout.h"
 #include "core/hands.h"
 #include "core/numeral_layout.h"
+#include "core/signals.h"
 
 _Static_assert(LF_ANGLE_MAX == TRIG_MAX_ANGLE, "clock_math angle unit must match the SDK");
 _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must match the SDK");
@@ -54,12 +55,36 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #define LF_WINDOW_TO LF_WINDOW_END
 #endif
 
+// Signals (requirements S2, S4, S6), off by default except the Quiet Time icon:
+// LF_VIBE_DISCONNECT=1 buzzes when the phone disconnects; LF_VIBE_HOURLY=1 buzzes the hour from
+// LF_VIBE_FROM to LF_VIBE_TO (hours 0-23); neither buzzes during Quiet Time. LF_QUIET_ICON=0 hides
+// the Quiet Time icon; LF_SHOW_QUIET=1 shows it in previews (the emulator has no Quiet Time).
+#ifndef LF_VIBE_DISCONNECT
+#define LF_VIBE_DISCONNECT 0
+#endif
+#ifndef LF_VIBE_HOURLY
+#define LF_VIBE_HOURLY 0
+#endif
+#ifndef LF_VIBE_FROM
+#define LF_VIBE_FROM 8
+#endif
+#ifndef LF_VIBE_TO
+#define LF_VIBE_TO 22
+#endif
+#ifndef LF_QUIET_ICON
+#define LF_QUIET_ICON 1
+#endif
+#ifndef LF_SHOW_QUIET
+#define LF_SHOW_QUIET 0
+#endif
+
 // Colors (requirements §5 defaults); become theme settings in M5. Black-and-white fallbacks.
 #define LF_COLOR_HOUR GColorBlack
 #define LF_COLOR_MINUTE PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack)
 #define LF_COLOR_LUME PBL_IF_COLOR_ELSE(GColorPastelYellow, GColorWhite)
 #define LF_COLOR_SECOND PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack)
 #define LF_COLOR_PIN GColorBlack
+#define LF_COLOR_QUIET PBL_IF_COLOR_ELSE(GColorDarkGray, GColorBlack)
 #define LF_COLOR_DIAL GColorWhite
 // The contrast color: the halo around hands (when on) and the ring around the pin.
 #define LF_COLOR_CONTRAST (LF_HALO == 1 ? GColorBlack : GColorWhite)
@@ -321,6 +346,20 @@ static void prv_draw_pin(GContext *ctx, GPoint center) {
   }
 }
 
+// Quiet Time icon: a small crescent moon between the center and 9, under the hands.
+static void prv_draw_quiet_icon(GContext *ctx, GPoint center) {
+#if defined(PBL_ROUND)
+  const int16_t room = s_round_reach;
+#else
+  const int16_t room = s_clear_hw;
+#endif
+  const GPoint p = GPoint(center.x - room / 2, center.y);
+  graphics_context_set_fill_color(ctx, LF_COLOR_QUIET);
+  graphics_fill_circle(ctx, p, 7);
+  graphics_context_set_fill_color(ctx, LF_COLOR_DIAL);
+  graphics_fill_circle(ctx, GPoint(p.x + 4, p.y - 3), 6);
+}
+
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   const GRect bounds = layer_get_bounds(layer);
   const GPoint center = grect_center_point(&bounds);
@@ -333,6 +372,9 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   if (s_style.numerals) {
     prv_draw_numerals(ctx);
   }
+  if (LF_QUIET_ICON && (LF_SHOW_QUIET || quiet_time_is_active())) {
+    prv_draw_quiet_icon(ctx, center);
+  }
 
   prv_draw_hand(ctx, center, LF_HAND_HOUR, lf_hour_angle(s_now.tm_hour, s_now.tm_min), LF_COLOR_HOUR);
   prv_draw_hand(ctx, center, LF_HAND_MINUTE, lf_minute_angle(s_now.tm_min, 0), LF_COLOR_MINUTE);
@@ -342,14 +384,29 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   prv_draw_pin(ctx, center);
 }
 
+static void prv_vibe(const uint32_t *segments, int count) {
+  if (count > 0 && !quiet_time_is_active()) {
+    vibes_enqueue_custom_pattern((VibePattern){.durations = segments, .num_segments = count});
+  }
+}
+
 static void prv_connection_handler(bool connected) {
   s_bt_connected = connected;
   layer_mark_dirty(s_dial_layer);
+  if (!connected && LF_VIBE_DISCONNECT) {
+    static uint32_t segments[LF_VIBE_MAX_SEGMENTS];
+    prv_vibe(segments, lf_disconnect_vibe_pattern(segments));
+  }
 }
 
 static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   s_now = *tick_time;
   layer_mark_dirty(s_dial_layer);
+  if (LF_VIBE_HOURLY && (units_changed & HOUR_UNIT) &&
+      lf_hour_in_window(tick_time->tm_hour, LF_VIBE_FROM, LF_VIBE_TO)) {
+    static uint32_t segments[LF_VIBE_MAX_SEGMENTS];
+    prv_vibe(segments, lf_hour_vibe_pattern(tick_time->tm_hour, segments));
+  }
 }
 
 static void prv_window_load(Window *window) {
