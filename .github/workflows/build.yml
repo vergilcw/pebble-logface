@@ -38,6 +38,9 @@ jobs:
             pebble sdk install latest
           fi
           pebble --version | tee /dev/stderr | grep -q "active SDK: v"
+          # pebble-tool creates this folder from two threads at once on its first command and
+          # can crash on the race ("File exists"); make it beforehand.
+          mkdir -p ~/.local/share/pebble-sdk/oauth_firebase
 
       - name: Unit tests (host)
         run: make test
