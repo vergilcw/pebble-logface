@@ -77,8 +77,8 @@ static const LfHandDef s_hands[LF_SHAPE_COUNT][2] = {
     {NO_STEMS, PROFILE(3, P(0, T, 12), P(130, 0, 18), P(1000, 0, 0)), 300},
   },
   [LF_SHAPE_PENCIL] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 14), P(840, 0, 14), P(1000, 0, 0)), 280},
-    {NO_STEMS, PROFILE(3, P(0, T, 10), P(880, 0, 10), P(1000, 0, 0)), 280},
+    {NO_STEMS, PROFILE(3, P(0, T, 18), P(840, 0, 18), P(1000, 0, 0)), 280},
+    {NO_STEMS, PROFILE(3, P(0, T, 14), P(880, 0, 14), P(1000, 0, 0)), 280},
   },
 };
 
@@ -242,7 +242,9 @@ static void prv_full(const LfFrame *f, const LfSide *s, LfHandPart *out) {
 }
 
 // One half of a frame (sign -1: left of the axis, +1: right): out along the outer edge, back
-// along the window's edge. Points on the axis lean a pixel into the other half to overlap it.
+// along the window's edge. The outer edge's points on the axis lean a pixel into the other half,
+// so the halves overlap where the frame is solid; the window's stay on the axis, so its edges
+// never cross over.
 static void prv_half_frame(const LfFrame *f, const LfSide *outer, const LfSide *window, int sign,
                            LfHandPart *out) {
   out->count = 0;
@@ -250,7 +252,7 @@ static void prv_half_frame(const LfFrame *f, const LfSide *outer, const LfSide *
     prv_add(out, prv_point(f, outer->u[i], outer->v[i] ? sign * outer->v[i] : -sign * 2));
   }
   for (int i = window->n - 1; i >= 0; i--) {
-    prv_add(out, prv_point(f, window->u[i], window->v[i] ? sign * window->v[i] : -sign * 2));
+    prv_add(out, prv_point(f, window->u[i], sign * window->v[i]));
   }
 }
 
