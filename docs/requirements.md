@@ -37,6 +37,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D10 | Marker line weight: thin · thick | Must |
 | D12 | Hand shapes (Standard · Paddle · Sword · Baton · Alpha · Dauphine · Pencil), each with a fill (solid · hollow with a transparent window · lume), a window span in percent of the hand's length from the pivot (default 10–75 %, the outer end solid; pill-shaped on round-tipped hands, straight-ended on the others), a width (small · medium · large) and an outline color; an optional narrow contrast halo (black · white) around the hands and the center pin; optional thin stem between the pivot and the hand body; fill chosen per hand | Should |
 | D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
+| D13 | Pebble Time 2: optional single-minute ticks between the numerals (no 5-minute markers) to read the minute where hands point into the corners; a tick that would collide with a numeral is left out, so about 4 ticks show in each corner gap and about 3 along the left and right edges | Should |
 
 ### 3.2 Center & status
 | ID | Requirement | Priority |

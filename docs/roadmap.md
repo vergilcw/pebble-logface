@@ -15,3 +15,6 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 | M7 | Weather | PebbleKit JS, geolocation, `fetch`, permissions, caching | Temp + icon, units, stale marking, offline behavior |
 | M8 | Polish & store | Unobstructed area, sunlight colors, store assets | Store listing, screenshots, changelog, v1.0.0 tag |
 | M9 | Plugins | Pebble plugin API (when out of preview) | Weather from the Pebble Weather plugin, Open-Meteo fallback |
+
+## To do (not yet in a milestone)
+- **D13, Pebble Time 2 minute ticks:** an option for single-minute ticks between the numerals, without 5-minute markers, dropping any tick that would collide with a numeral (about 4 per corner gap, about 3 along the left and right edges). Natural home: M5 dial settings or M8 polish.
