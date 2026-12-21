@@ -36,7 +36,7 @@ typedef struct {
   uint8_t stem_count;               // thin stems: always solid in the hand color, fixed width
   LfOutlineDef stems[2];
   LfOutlineDef body;                // takes the fill and the width setting
-  int16_t heavy_permille;           // hollow and lume: the solid outer end, of the body's length
+  bool round_window;                // a pill-shaped window (round-tipped hands); else straight ends
 } LfHandDef;
 
 #define T (-LF_HAND_TAIL)
@@ -51,34 +51,34 @@ typedef struct {
 // the full reach.
 static const LfHandDef s_hands[LF_SHAPE_COUNT][2] = {
   [LF_SHAPE_STANDARD] = {
-    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), 250},
-    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), 250},
+    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), true},
+    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), true},
   },
   [LF_SHAPE_PADDLE] = {
     {1, {CAPSULE(AT(0, T), AT(300, 1), 3), CAPSULE(AT(0, 0), AT(0, 0), 0)},
-     CAPSULE(AT(300, 0), AT(1000, 0), 12), 280},
+     CAPSULE(AT(300, 0), AT(1000, 0), 12), true},
     {2, {CAPSULE(AT(0, T), AT(200, 0), 3), PROFILE(2, P(180, 0, 6), P(300, 1, 18))},
-     CAPSULE(AT(300, 0), AT(1000, 0), 9), 280},
+     CAPSULE(AT(300, 0), AT(1000, 0), 9), true},
   },
   [LF_SHAPE_SWORD] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 10), P(720, 0, 22), P(1000, 0, 0)), 300},
-    {NO_STEMS, PROFILE(3, P(0, T, 8), P(800, 0, 16), P(1000, 0, 0)), 300},
+    {NO_STEMS, PROFILE(3, P(0, T, 10), P(720, 0, 22), P(1000, 0, 0)), false},
+    {NO_STEMS, PROFILE(3, P(0, T, 8), P(800, 0, 16), P(1000, 0, 0)), false},
   },
   [LF_SHAPE_BATON] = {
-    {NO_STEMS, PROFILE(2, P(0, T, 20), P(1000, 0, 20)), 220},
-    {NO_STEMS, PROFILE(2, P(0, T, 16), P(1000, 0, 16)), 220},
+    {NO_STEMS, PROFILE(2, P(0, T, 20), P(1000, 0, 20)), false},
+    {NO_STEMS, PROFILE(2, P(0, T, 16), P(1000, 0, 16)), false},
   },
   [LF_SHAPE_ALPHA] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 6), P(450, 0, 24), P(1000, 0, 0)), 300},
-    {NO_STEMS, PROFILE(3, P(0, T, 6), P(500, 0, 18), P(1000, 0, 0)), 300},
+    {NO_STEMS, PROFILE(3, P(0, T, 6), P(450, 0, 24), P(1000, 0, 0)), false},
+    {NO_STEMS, PROFILE(3, P(0, T, 6), P(500, 0, 18), P(1000, 0, 0)), false},
   },
   [LF_SHAPE_DAUPHINE] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 16), P(130, 0, 24), P(1000, 0, 0)), 300},
-    {NO_STEMS, PROFILE(3, P(0, T, 12), P(130, 0, 18), P(1000, 0, 0)), 300},
+    {NO_STEMS, PROFILE(3, P(0, T, 16), P(130, 0, 24), P(1000, 0, 0)), false},
+    {NO_STEMS, PROFILE(3, P(0, T, 12), P(130, 0, 18), P(1000, 0, 0)), false},
   },
   [LF_SHAPE_PENCIL] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 18), P(840, 0, 18), P(1000, 0, 0)), 280},
-    {NO_STEMS, PROFILE(3, P(0, T, 14), P(880, 0, 14), P(1000, 0, 0)), 280},
+    {NO_STEMS, PROFILE(3, P(0, T, 18), P(840, 0, 18), P(1000, 0, 0)), false},
+    {NO_STEMS, PROFILE(3, P(0, T, 14), P(880, 0, 14), P(1000, 0, 0)), false},
   },
 };
 
@@ -177,48 +177,93 @@ static void prv_outer_side(const LfFrame *f, const LfOutlineDef *d, int32_t scal
   }
 }
 
-// The window inside an outline: `t` (half pixels) in from the edges and the tail, and from the
-// tip either `t` or, for a heavy end, `heavy`. Pointed tips move back further, so the frame
-// keeps its thickness along the slanted edges. Returns false if no window fits.
-static bool prv_window_side(const LfFrame *f, const LfOutlineDef *d, int32_t scale, int32_t t,
-                            int32_t heavy, LfSide *s) {
+// The window inside an outline, between u_lo and u_hi along the hand (half pixels). Its sides
+// follow the outline's edges, inset by `t` measured square to each edge; at u_lo and u_hi it
+// ends straight across, or (round windows) in half circles inside that range. A window that
+// reaches a pointed tip ends in its own point. Returns false if no window fits.
+static bool prv_window_side(const LfFrame *f, const LfOutlineDef *d, bool round, int32_t scale, int32_t t,
+                            int32_t u_lo, int32_t u_hi, LfSide *s) {
+  LfSide outer;
+  prv_outer_side(f, d, scale, &outer);
   if (d->type == PART_CAPSULE) {
-    const int32_t a = prv_u2(f, d->u0), b = prv_u2(f, d->u1);
     const int32_t r = prv_div((int64_t)d->w2 * scale, 2000) - t;
-    const int32_t end = b - (heavy > t ? heavy : t);
-    if (r < 1 || end - (a + t) < 2 * r) {
+    const int32_t a = u_lo > outer.u[0] + t ? u_lo : outer.u[0] + t;
+    const int32_t b = u_hi < outer.u[outer.n - 1] - t ? u_hi : outer.u[outer.n - 1] - t;
+    if (r < 2 || b - a < 2 * r) {
       return false;
     }
-    prv_capsule_side(a + t, end, r, s);
+    if (round) {
+      prv_capsule_side(a, b, r, s);
+    } else {
+      s->n = 0;
+      prv_side_add(s, a, 0);
+      prv_side_add(s, a, r);
+      prv_side_add(s, b, r);
+      prv_side_add(s, b, 0);
+    }
     return true;
   }
-  // A profile's window is the profile drawn smaller: in by `t` from each edge and squeezed
-  // lengthwise between the tail and the window's end, so on pointed hands it sits back from
-  // the point, as the lume on a pilot's-watch hand does.
-  const int last = d->count - 1;
-  const int32_t tail_u = prv_u2(f, d->profile[0].u), tip_u = prv_u2(f, d->profile[last].u);
-  const bool pointed = d->profile[last].w2 == 0;
-  const int32_t back = heavy > 0 ? heavy : (pointed ? 3 * t : t);
-  const int32_t tail_in = tail_u + t, tip_in = tip_u - (back > t ? back : t);
-  if (tip_in - tail_in < 4 || tip_u <= tail_u) {
+  // The profile's edges, as lines v = v0 + (v1 - v0) (u - u0) / (u1 - u0), each moved in by t
+  // square to itself: by t * length / (u1 - u0) across. Vertical edges bound u instead.
+  int32_t lo = outer.u[0] + t, hi = outer.u[outer.n - 1];
+  const bool pointed = outer.v[outer.n - 2] == 0 || outer.u[outer.n - 2] != hi;
+  if (!pointed) {
+    hi -= t;                          // a square tip
+  }
+  if (u_lo > lo) {
+    lo = u_lo;
+  }
+  if (u_hi < hi) {
+    hi = u_hi;
+  }
+  if (hi - lo < 4) {
     return false;
   }
+  // Half-width of the window at u: the least of the inset edge lines there.
+  #define LF_INSET_AT(u_, out_)                                                                    \
+    do {                                                                                           \
+      int64_t best_ = INT32_MAX;                                                                   \
+      for (int e_ = 0; e_ + 1 < outer.n; e_++) {                                                   \
+        const int64_t du_ = outer.u[e_ + 1] - outer.u[e_], dv_ = outer.v[e_ + 1] - outer.v[e_];    \
+        if (du_ <= 0) continue;                                                                    \
+        int64_t len_ = 0;                                                                          \
+        while ((len_ + 1) * (len_ + 1) <= du_ * du_ + dv_ * dv_) len_++;                           \
+        const int64_t v_ = outer.v[e_] + prv_div(dv_ * ((u_) - outer.u[e_]) - (int64_t)t * len_, du_); \
+        if (v_ < best_) best_ = v_;                                                                \
+      }                                                                                            \
+      (out_) = (int32_t)best_;                                                                     \
+    } while (0)
+  int32_t samples[LF_SIDE_MAX], count = 0;
+  samples[count++] = lo;
+  for (int i = 1; i + 1 < outer.n && count < LF_SIDE_MAX - 2; i++) {
+    if (outer.u[i] > lo && outer.u[i] < hi) {
+      samples[count++] = outer.u[i];
+    }
+  }
+  samples[count++] = hi;
   s->n = 0;
-  prv_side_add(s, tail_in, 0);
-  int32_t widest = 0;
-  for (int i = 0; i < d->count; i++) {
-    const int32_t u = tail_in + prv_div((int64_t)(prv_u2(f, d->profile[i].u) - tail_u) * (tip_in - tail_in),
-                                        tip_u - tail_u);
-    int32_t v = prv_div((int64_t)d->profile[i].w2 * scale, 2000) - t;
-    if (v < 0 || (i == last && pointed)) {
+  prv_side_add(s, lo, 0);
+  int32_t widest = 0, prev_u = lo, prev_v = 0;
+  for (int i = 0; i < count; i++) {
+    int32_t v;
+    LF_INSET_AT(samples[i], v);
+    if (v <= 0) {
+      if (i > 0 && prev_v > 0) {      // the window closes to a point between samples
+        const int32_t u0 = prev_u + prv_div((int64_t)(samples[i] - prev_u) * prev_v, prev_v - v);
+        prv_side_add(s, u0, 0);
+        return widest >= 2;
+      }
       v = 0;
     }
     if (v > widest) {
       widest = v;
     }
-    prv_side_add(s, u, v);
+    prv_side_add(s, samples[i], v);
+    prev_u = samples[i];
+    prev_v = v;
   }
-  prv_side_add(s, tip_in, 0);
+  #undef LF_INSET_AT
+  prv_side_add(s, hi, 0);
   return widest >= 2;
 }
 
@@ -275,6 +320,13 @@ static void prv_halo(LfHand *h, const LfFrame *f, const LfSide *s) {
 
 void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
                    LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length, LfHand *out) {
+  lf_hand_build_window(shape, kind, fill, width, LF_WINDOW_START, LF_WINDOW_END, pivot, sin_v, cos_v,
+                       length, out);
+}
+
+void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
+                          uint8_t window_start, uint8_t window_end, LfPoint pivot, int32_t sin_v,
+                          int32_t cos_v, int16_t length, LfHand *out) {
   if ((unsigned)shape >= LF_SHAPE_COUNT) {
     shape = LF_SHAPE_STANDARD;
   }
@@ -301,12 +353,20 @@ void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWi
   prv_outer_side(&f, &def->body, scale, &outer);
   prv_halo(out, &f, &outer);
   const int32_t t = 2 * s_frame_px[width];
-  int32_t heavy = 0;
+  // A solid hand's "window" is all of it, inside the frame; hollow and lume windows span the
+  // range set in percent of the hand's length, from the pivot out.
+  int32_t u_lo = -2 * (int32_t)length, u_hi = 4 * (int32_t)length;
   if (fill != LF_FILL_SOLID) {
-    const int32_t body_len = outer.u[outer.n - 1] - outer.u[0];
-    heavy = prv_div((int64_t)body_len * def->heavy_permille, 1000);
+    if (window_end > 100) {
+      window_end = 100;
+    }
+    if (window_start >= window_end) {
+      window_start = window_end > 5 ? window_end - 5 : 0;
+    }
+    u_lo = prv_div(2 * (int64_t)length * window_start, 100);
+    u_hi = prv_div(2 * (int64_t)length * window_end, 100);
   }
-  const bool has_window = prv_window_side(&f, &def->body, scale, t, heavy, &window);
+  const bool has_window = prv_window_side(&f, &def->body, def->round_window, scale, t, u_lo, u_hi, &window);
   if (fill == LF_FILL_HOLLOW && has_window) {
     prv_half_frame(&f, &outer, &window, -1, prv_part(out, LF_PAINT_OUTLINE));
     prv_half_frame(&f, &outer, &window, 1, prv_part(out, LF_PAINT_OUTLINE));

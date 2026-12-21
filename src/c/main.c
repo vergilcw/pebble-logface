@@ -24,7 +24,8 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // (LfHandShape in core/hands.h), LF_HOUR_FILL and LF_MINUTE_FILL=<0 solid, 1 hollow, 2 lume>,
 // LF_HAND_WIDTH=<0 small, 1 medium, 2 large>, LF_OUTLINE=<0 the hand's own color, 1 black, 2 red>,
 // LF_HALO=<0 none, 1 black, 2 white> (a narrow contrast line around every hand and the pin),
-// LF_SECONDS=<0 off, 1 plain, 2 arrowhead> (LfSecondStyle).
+// LF_SECONDS=<0 off, 1 plain, 2 arrowhead> (LfSecondStyle), LF_WINDOW_FROM / LF_WINDOW_TO=<percent>
+// (the hollow or lume window's span along the hand, from the pivot out).
 #ifndef LF_HANDS
 #define LF_HANDS LF_SHAPE_STANDARD
 #endif
@@ -45,6 +46,12 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #endif
 #ifndef LF_SECONDS
 #define LF_SECONDS LF_SECOND_OFF
+#endif
+#ifndef LF_WINDOW_FROM
+#define LF_WINDOW_FROM LF_WINDOW_START
+#endif
+#ifndef LF_WINDOW_TO
+#define LF_WINDOW_TO LF_WINDOW_END
 #endif
 
 // Colors (requirements §5 defaults); become theme settings in M5. Black-and-white fallbacks.
@@ -282,8 +289,8 @@ static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t
     length = (int16_t)(length * LF_HOUR_REACH_PERMILLE / 1000);
   }
   const LfHandFill fill = kind == LF_HAND_HOUR ? LF_HOUR_FILL : LF_MINUTE_FILL;
-  lf_hand_build((LfHandShape)LF_HANDS, kind, fill, (LfHandWidth)LF_HAND_WIDTH, prv_lf(center), s, c,
-                length, &s_hand);
+  lf_hand_build_window((LfHandShape)LF_HANDS, kind, fill, (LfHandWidth)LF_HAND_WIDTH, LF_WINDOW_FROM,
+                       LF_WINDOW_TO, prv_lf(center), s, c, length, &s_hand);
   prv_draw_parts(ctx, &s_hand, color);
 }
 

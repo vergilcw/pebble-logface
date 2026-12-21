@@ -22,7 +22,7 @@ typedef enum {
 
 typedef enum {
   LF_FILL_SOLID,       // filled with the hand color, inside its outline
-  LF_FILL_HOLLOW,      // a frame with a transparent window, heavier at the outer end
+  LF_FILL_HOLLOW,      // a frame with a transparent window (see LF_WINDOW_START/END)
   LF_FILL_LUME,        // the window filled with the lume color
   LF_FILL_COUNT
 } LfHandFill;
@@ -77,8 +77,20 @@ typedef struct {
 // the clear rectangle, so hands lengthen only moderately towards the corners.
 #define LF_REACH_OVAL_PERMILLE 1120
 
+// Hollow and lume hands' window: from this percent of the hand's length (from the pivot) to this
+// percent. Its sides follow the hand's edges, inset by the frame thickness; round-tipped hands
+// (Standard, Paddle) get a pill-shaped window, the others straight ends. The default leaves the
+// outer quarter of the hand solid.
+#define LF_WINDOW_START 10
+#define LF_WINDOW_END 75
+
 // Builds an hour or minute hand pointing along (sin_v, cos_v) from `pivot`, its tip `length`
-// pixels away.
+// pixels away, with the window spanning window_start..window_end percent of its length.
+void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
+                          uint8_t window_start, uint8_t window_end, LfPoint pivot, int32_t sin_v,
+                          int32_t cos_v, int16_t length, LfHand *out);
+
+// The same with the default window (LF_WINDOW_START to LF_WINDOW_END).
 void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
                    LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length, LfHand *out);
 

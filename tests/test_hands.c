@@ -77,6 +77,58 @@ static void test_hollow_has_heavy_end(void) {
   }
 }
 
+// The window part of a hollow hand's right half: the points after the outer edge's tip.
+static void window_extent(const LfHand *h, int tip_y, int *top, int *bottom, int *flat_top) {
+  const LfHandPart *half = &h->parts[h->count - 1];
+  int start = 0;
+  for (int i = 0; i < half->count; i++) {
+    if (half->points[i].y == tip_y) start = i + 1;
+  }
+  *top = 10000; *bottom = -10000; *flat_top = 0;
+  for (int i = start; i < half->count; i++) {
+    if (half->points[i].y < *top) { *top = half->points[i].y; *flat_top = 1; }
+    else if (half->points[i].y == *top) (*flat_top)++;
+    if (half->points[i].y > *bottom) *bottom = half->points[i].y;
+  }
+}
+
+static void test_window_range(void) {
+  LfHand h;
+  int top, bottom, flat;
+  // Baton, 100 px, window 10-75 %: from 10 px to 75 px out from the pivot, straight ends.
+  lf_hand_build_window(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, 10, 75,
+                       (LfPoint){100, 200}, 0, R, 100, &h);
+  window_extent(&h, 100, &top, &bottom, &flat);
+  EXPECT_EQ(top, 200 - 75);
+  EXPECT_EQ(bottom, 200 - 10);
+  EXPECT_EQ(flat >= 2, 1);                          // a straight end: two points level at the top
+  // 30-90 %: a longer solid root, a shorter solid end.
+  lf_hand_build_window(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, 30, 90,
+                       (LfPoint){100, 200}, 0, R, 100, &h);
+  window_extent(&h, 100, &top, &bottom, &flat);
+  EXPECT_EQ(top, 200 - 90);
+  EXPECT_EQ(bottom, 200 - 30);
+  // Standard: a pill-shaped window within the range, its rounded end narrower than its body.
+  lf_hand_build_window(LF_SHAPE_STANDARD, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_LARGE, 10, 75,
+                       (LfPoint){100, 200}, 0, R, 100, &h);
+  window_extent(&h, 100, &top, &bottom, &flat);
+  EXPECT_NEAR(top, 200 - 75, 1);
+  EXPECT_NEAR(bottom, 200 - 10, 1);
+  EXPECT_EQ(flat <= 2, 1);
+  // Sword: straight-ended window; its sides stay inside the blade.
+  lf_hand_build_window(LF_SHAPE_SWORD, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, 10, 75,
+                       (LfPoint){100, 200}, 0, R, 100, &h);
+  window_extent(&h, 100, &top, &bottom, &flat);
+  EXPECT_EQ(top, 200 - 75);
+  EXPECT_EQ(flat >= 2, 1);
+  // Solid hands ignore the range.
+  lf_hand_build_window(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_SOLID, LF_WIDTH_MEDIUM, 10, 75,
+                       (LfPoint){100, 200}, 0, R, 100, &h);
+  int x0, y0, x1, y1;
+  bounds_of(&h.parts[1], &x0, &y0, &x1, &y1);
+  EXPECT_NEAR(y0, 200 - 100 + 2, 1);               // the solid inside runs to the frame at the tip
+}
+
 static void test_paddle_parts(void) {
   LfHand h;
   lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
@@ -181,6 +233,7 @@ int main(void) {
   test_hand_rotates();
   test_fills();
   test_hollow_has_heavy_end();
+  test_window_range();
   test_paddle_parts();
   test_second_hand();
   test_widths();
