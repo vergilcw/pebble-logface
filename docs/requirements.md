@@ -75,7 +75,7 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.5 Settings
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| G1 | Phone configuration page grouped as: Theme · Dial · Hands · Complications · Advanced | Must |
+| G1 | Phone configuration page grouped as: Theme · Numerals · Hands · Signals · Colors (Complications join in M6b) | Must |
 | G2 | Color pickers limited to the 64-color Pebble palette, with a sunlight-corrected preview where possible | Should |
 | G3 | Settings persist on the watch; the face works fully without the phone | Must |
 | G4 | **Live preview** in the settings page: a drawing of the face (round or rect, matching the connected watch) that updates as settings change, before saving | Should |
@@ -92,7 +92,7 @@ does not copy any other watch face's code, artwork, name or font files.
   Battery impact of each option is noted in the settings page where it matters.
 - **Memory:** fit comfortably within `emery`/`gabbro` app heap; fonts loaded once.
 - **Accessibility:** default stroke widths and numeral sizes chosen for low-vision readability; Night theme meets maximum contrast.
-- **Privacy:** location used only to fetch weather; no analytics; no data leaves the phone except the weather request.
+- **Privacy:** location used only to work out sunrise and sunset on the phone (kept there, to about 10 km) and to fetch weather; no analytics; no data leaves the phone except the weather request.
 - **Store-ready:** screenshots for both platforms, description, changelog, open-source license.
 
 ## 5. Defaults

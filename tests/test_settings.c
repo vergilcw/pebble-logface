@@ -5,7 +5,9 @@
 
 // The bytes of tests/fixtures/settings_v1.json.
 static const uint8_t k_fixture[] = {76, 1, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
-                                    0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192};
+                                    0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192,       // Light
+                                    198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Dark
+                                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};              // Night
 
 static void test_fixture_decodes(void) {
   EXPECT_EQ(sizeof(k_fixture), LF_SETTINGS_SIZE);
@@ -28,11 +30,15 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.hourly_from, 9);
   EXPECT_EQ(s.hourly_to, 21);
   EXPECT_EQ(s.quiet_icon, 0);
-  EXPECT_EQ(s.colors[LF_EL_HOUR], 240);
-  EXPECT_EQ(s.colors[LF_EL_DIAL], 0);
-  // Overrides win; unset elements keep the theme's color.
+  EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_HOUR], 240);
+  EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_DIAL], 0);
+  EXPECT_EQ(s.colors[LF_THEME_DARK][LF_EL_DIAL], 198);
+  // Overrides win in their own theme only; unset elements keep the theme's color.
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_MINUTE), 219);
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_DIAL), LF_ARGB_WHITE);
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_DARK, LF_EL_DIAL), LF_ARGB_COBALT_BLUE);
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_DARK, LF_EL_MINUTE), LF_ARGB_PICTON_BLUE);
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_NIGHT, LF_EL_HOUR), LF_ARGB_BLACK);
   uint8_t out[LF_SETTINGS_SIZE];
   EXPECT_EQ(lf_settings_encode(&s, out), LF_SETTINGS_SIZE);
   for (int i = 0; i < LF_SETTINGS_SIZE; i++) {
@@ -69,7 +75,7 @@ static void test_rejects_and_repairs(void) {
   EXPECT_EQ(s.font, 0);
   EXPECT_EQ(s.hand_shape, LF_SHAPE_PADDLE);
   EXPECT_EQ(s.window_from, LF_WINDOW_START);
-  EXPECT_EQ(s.colors[0], 0);
+  EXPECT_EQ(s.colors[0][0], 0);
 }
 
 int main(void) {

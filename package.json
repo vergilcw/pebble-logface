@@ -26,6 +26,10 @@
       "SUNRISE",
       "SUNSET"
     ],
+    "configPage": "src/config/index.html",
+    "usesPermissions": [
+      "Location"
+    ],
     "resources": {
       "media": [
         {

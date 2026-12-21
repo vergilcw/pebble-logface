@@ -27,7 +27,9 @@
 //   19 hourly from         hour 0-23
 //   20 hourly to           hour 0-23
 //   21 Quiet Time icon     0/1
-//   22..33 colors          one per LfElement: 0 = the theme's color, else a palette value (argb)
+//   22..57 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
+//                         color, else a palette value (argb). Overrides are per theme, so a change
+//                         to the Light look leaves the Dark and Night looks as they are.
 #include <stdbool.h>
 #include <stdint.h>
 #include "theme.h"
@@ -35,7 +37,7 @@
 #define LF_SETTINGS_MAGIC 'L'
 #define LF_SETTINGS_VERSION 1
 #define LF_SETTINGS_FIELDS 20
-#define LF_SETTINGS_SIZE (2 + LF_SETTINGS_FIELDS + LF_EL_COUNT)
+#define LF_SETTINGS_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
 
 typedef struct {
   uint8_t theme_mode;
@@ -58,7 +60,7 @@ typedef struct {
   uint8_t hourly_from;
   uint8_t hourly_to;
   uint8_t quiet_icon;
-  uint8_t colors[LF_EL_COUNT];   // 0: the active theme's color
+  uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color
 } LfSettings;
 
 // The shipped defaults (requirements §5).
@@ -71,5 +73,5 @@ bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSett
 // Writes settings as bytes; returns the length (LF_SETTINGS_SIZE).
 int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]);
 
-// The color to draw an element with: the override if set, else the theme's.
+// The color to draw an element with in a theme: its override if set, else the theme's color.
 uint8_t lf_settings_color(const LfSettings *s, LfThemeId theme, LfElement element);

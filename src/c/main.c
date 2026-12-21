@@ -440,7 +440,9 @@ static void prv_apply_preview_switches(LfSettings *s) {
 #ifdef LF_HALO
   s->halo = LF_HALO ? 1 : 0;
   if (LF_HALO) {
-    s->colors[LF_EL_CONTRAST] = LF_HALO == 1 ? LF_ARGB_BLACK : LF_ARGB_WHITE;
+    for (int t = 0; t < LF_THEME_COUNT; t++) {
+      s->colors[t][LF_EL_CONTRAST] = LF_HALO == 1 ? LF_ARGB_BLACK : LF_ARGB_WHITE;
+    }
   }
 #endif
 #ifdef LF_SECONDS

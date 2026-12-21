@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogFace settings</title>
+<!--
+  LogFace's settings page, bundled in the app (package.json "configPage") and opened by the Pebble
+  app. It talks only to the face's phone-side script (src/pkjs/index.js) through
+  Pebble.sendMessage('pkjs', ...): {type: 'get'} returns the saved settings, the built-in theme
+  colors, the defaults and the watch platform; {type: 'save', settings} stores them and sends them
+  to the watch. Settings use the names in src/pkjs/settings.js. Compact by design (ADR 0003).
+-->
+<style>
+  :root {
+    --bg: #f2f2f4; --card: #fff; --ink: #16161a; --muted: #6a6a73; --line: #e2e2e7;
+    --accent: #0a55c2; --accent-ink: #fff; --warn: #a33a00;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e10; --card: #1b1b1f; --ink: #f1f1f4; --muted: #9a9aa4; --line: #2c2c33;
+            --accent: #5b9bff; --accent-ink: #08101f; --warn: #ff9a5c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         padding: 12px 12px 96px; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 4px 4px 12px; }
+  section { background: var(--card); border-radius: 14px; margin: 0 0 14px; overflow: hidden; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+       color: var(--muted); margin: 0; padding: 12px 14px 4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+         padding: 9px 14px; min-height: 46px; border-top: 1px solid var(--line); }
+  h2 + .row { border-top: 0; }
+  .row > label:first-child, .row > span:first-child { flex: 1 1 auto; }
+  .hint { font-size: 13px; color: var(--muted); padding: 0 14px 10px; margin: -2px 0 0; }
+  .row .hint { padding: 0; margin: 2px 0 0; display: block; }
+  select, input[type=time] {
+    font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px; max-width: 60%;
+  }
+  .pair { display: flex; align-items: center; gap: 6px; }
+  .pair select, .pair input { max-width: none; }
+  .row.stack { flex-wrap: wrap; }
+  .row.stack > .pair { margin-left: auto; }
+  /* Switches */
+  .switch { position: relative; width: 50px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; z-index: 1; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 15px; transition: .15s; }
+  .switch span::after { content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px;
+                        background: #fff; border-radius: 50%; box-shadow: 0 1px 2px #0004; transition: .15s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { left: 22px; }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Color rows */
+  .tabs { display: flex; gap: 6px; padding: 6px 14px 10px; }
+  .tabs button { flex: 1; font: inherit; font-size: 14px; padding: 7px 0; border-radius: 8px;
+                 border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .tabs button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .swatch { width: 44px; height: 30px; border-radius: 8px; border: 1px solid var(--line); flex: none;
+            cursor: pointer; position: relative; }
+  .swatch.set::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px;
+                       border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+  .palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 4px 14px 12px; }
+  .palette button { aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; padding: 0; }
+  .palette button[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .palette-actions { display: flex; justify-content: space-between; padding: 0 14px 12px; }
+  .link { font: inherit; font-size: 14px; background: none; border: 0; color: var(--accent); padding: 6px 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  /* Save bar */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+         background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
+         border-top: 1px solid var(--line); }
+  .bar div { max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .bar output { flex: 1; font-size: 14px; color: var(--muted); }
+  .bar output.warn { color: var(--warn); }
+  #save { font: inherit; font-weight: 600; padding: 11px 26px; border-radius: 10px; border: 0;
+          background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  #save:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LogFace</h1>
+  <form id="form" autocomplete="off" onsubmit="return false">
+
+    <section>
+      <h2>Theme</h2>
+      <div class="row"><label for="themeMode">Look</label>
+        <select id="themeMode">
+          <option value="auto">Automatic</option><option value="light">Light</option>
+          <option value="dark">Dark</option><option value="night">Night</option>
+        </select></div>
+      <p class="hint" id="themeHint"></p>
+      <div class="row" data-auto><label for="sunMinutes">Dark after full sun for</label>
+        <select id="sunMinutes"></select></div>
+      <div class="row stack" data-auto><span>Night without location<span class="hint">Used until the phone knows sunset and sunrise.</span></span>
+        <span class="pair"><input type="time" id="nightFrom" step="900" aria-label="Night from">
+          <span>–</span><input type="time" id="nightTo" step="900" aria-label="Night until"></span></div>
+    </section>
+
+    <section>
+      <h2>Numerals</h2>
+      <div class="row"><label for="numerals">Show numerals</label>
+        <span class="switch"><input type="checkbox" id="numerals"><span></span></span></div>
+      <div class="row" data-numerals><label for="family">Font</label><select id="family"></select></div>
+      <div class="row" data-numerals><label for="weight">Weight</label><select id="weight"></select></div>
+      <div class="row" data-numerals data-round><label for="size">Size<span class="hint">Pebble Round 2</span></label>
+        <select id="size"><option value="0">Small</option><option value="1">Medium</option><option value="2">Large</option></select></div>
+    </section>
+
+    <section>
+      <h2>Hands</h2>
+      <div class="row"><label for="handShape">Shape</label>
+        <select id="handShape">
+          <option value="standard">Standard</option><option value="paddle">Paddle</option>
+          <option value="sword">Sword</option><option value="baton">Baton</option>
+          <option value="alpha">Alpha</option><option value="dauphine">Dauphine</option>
+          <option value="pencil">Pencil</option>
+        </select></div>
+      <div class="row"><label for="handWidth">Width</label>
+        <select id="handWidth"><option value="small">Narrow</option><option value="medium">Medium</option><option value="large">Wide</option></select></div>
+      <div class="row"><label for="hourFill">Hour hand inside</label>
+        <select id="hourFill" class="fill"></select></div>
+      <div class="row"><label for="minuteFill">Minute hand inside</label>
+        <select id="minuteFill" class="fill"></select></div>
+      <div class="row" id="windowRow"><span>Window<span class="hint">Part of the hand's length, from the center</span></span>
+        <span class="pair"><select id="windowFrom" aria-label="Window starts at"></select><span>–</span>
+          <select id="windowTo" aria-label="Window ends at"></select></span></div>
+      <div class="row"><label for="halo">Contrast outline</label>
+        <span class="switch"><input type="checkbox" id="halo"><span></span></span></div>
+      <div class="row"><label for="seconds">Second hand</label>
+        <select id="seconds"><option value="off">Off</option><option value="plain">Plain</option><option value="arrow">Arrow tip</option></select></div>
+      <p class="hint">A second hand uses more battery.</p>
+    </section>
+
+    <section>
+      <h2>Signals</h2>
+      <div class="row"><label for="vibeDisconnect">Vibrate on disconnect</label>
+        <span class="switch"><input type="checkbox" id="vibeDisconnect"><span></span></span></div>
+      <div class="row"><label for="vibeHourly">Vibrate every hour</label>
+        <span class="switch"><input type="checkbox" id="vibeHourly"><span></span></span></div>
+      <div class="row" data-hourly><span>Between</span>
+        <span class="pair"><select id="hourlyFrom" aria-label="Hourly from"></select><span>–</span>
+          <select id="hourlyTo" aria-label="Hourly until"></select></span></div>
+      <div class="row"><label for="quietIcon">Quiet Time icon</label>
+        <span class="switch"><input type="checkbox" id="quietIcon"><span></span></span></div>
+      <p class="hint">No vibration while Quiet Time is on.</p>
+    </section>
+
+    <section>
+      <h2>Colors</h2>
+      <p class="hint">Each look has its own colors. A dot marks a color you changed.</p>
+      <div class="tabs" role="group" aria-label="Look">
+        <button type="button" data-theme="light">Light</button>
+        <button type="button" data-theme="dark">Dark</button>
+        <button type="button" data-theme="night">Night</button>
+      </div>
+      <div id="colors"></div>
+      <div class="palette-actions"><button type="button" class="link" id="resetLook">Reset this look's colors</button></div>
+    </section>
+
+    <section>
+      <div class="row"><span>Start over</span><button type="button" class="link" id="resetAll">Reset all settings</button></div>
+    </section>
+  </form>
+</main>
+<div class="bar"><div><output id="status" aria-live="polite"></output><button type="button" id="save" disabled>Save</button></div></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Fonts as three menus (font, weight, size); indices are the watch's font order
+  // (scripts/numeral_fonts.py). Bitham, Pebble's built-in font, comes in fixed sizes.
+  var FAMILIES = [
+    {name: 'Aldrich', std: 0, bold: null}, {name: 'Orbitron', std: 1, bold: 2}, {name: 'Jost', std: 3, bold: 4},
+    {name: 'IBM Plex Sans Condensed', std: 5, bold: 6}, {name: 'Grid Tech', std: 7, bold: 8},
+    {name: 'Grid Square', std: 9, bold: 10}, {name: 'Contrast', std: 11, bold: 12}, {name: 'Block', std: 13, bold: 14},
+    {name: 'Segment', std: 15, bold: 16}, {name: 'Line', std: 17, bold: 18}, {name: 'Bitham', bitham: true}
+  ];
+  function fontIndex(family, bold, size) {
+    var f = FAMILIES[family];
+    if (f.bitham) return size === 2 ? (bold ? 20 : 19) : (bold ? 22 : 21);
+    return bold && f.bold !== null ? f.bold : f.std;
+  }
+  function familyOf(index) {
+    for (var i = 0; i < FAMILIES.length; i++) {
+      var f = FAMILIES[i];
+      if (f.bitham ? index >= 19 : (f.std === index || f.bold === index)) return i;
+    }
+    return 0;
+  }
+  function isBold(index) {
+    var f = FAMILIES[familyOf(index)];
+    return f.bitham ? (index === 20 || index === 22) : f.bold === index;
+  }
+
+  var ELEMENTS = [
+    ['dial', 'Dial'], ['numerals', 'Numerals'], ['markers', 'Hour markers'], ['ticks', 'Minute ticks'],
+    ['hour', 'Hour hand'], ['hourInterior', 'Hour hand lume'], ['minute', 'Minute hand'],
+    ['minuteInterior', 'Minute hand lume'], ['second', 'Second hand'], ['pin', 'Center pin'],
+    ['quiet', 'Quiet Time icon'], ['contrast', 'Contrast outline']
+  ];
+  var THEME_HINTS = {
+    auto: 'Light by day, Dark after a few minutes in full sun, Night from sunset to sunrise.',
+    light: 'Always Light.', dark: 'Always Dark: easiest to read in bright sun.',
+    night: 'Always Night: black on white, no color.'
+  };
+
+  var state = {settings: null, themes: null, defaults: null, look: 'light', open: null, dirty: false};
+
+  function hex(argb) {
+    var level = ['00', '55', 'AA', 'FF'];
+    return '#' + level[(argb >> 4) & 3] + level[(argb >> 2) & 3] + level[argb & 3];
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function options(select, values, label) {
+    select.innerHTML = values.map(function (v) {
+      return '<option value="' + v + '">' + (label ? label(v) : v) + '</option>';
+    }).join('');
+  }
+
+  // Static menus.
+  options($('sunMinutes'), [1, 2, 3, 5, 10, 15, 20, 30], function (m) { return m + ' min'; });
+  options($('windowFrom'), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50], function (p) { return p + '%'; });
+  options($('windowTo'), [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], function (p) { return p + '%'; });
+  var hours = []; for (var h = 0; h < 24; h++) hours.push(h);
+  options($('hourlyFrom'), hours, function (h) { return pad(h) + ':00'; });
+  options($('hourlyTo'), hours, function (h) { return pad(h) + ':00'; });
+  options($('family'), FAMILIES.map(function (f, i) { return i; }), function (i) { return FAMILIES[i].name; });
+  Array.prototype.forEach.call(document.querySelectorAll('select.fill'), function (s) {
+    s.innerHTML = '<option value="solid">Same as hand</option><option value="lume">Lume color</option>' +
+                  '<option value="hollow">See-through</option>';
+  });
+
+  // Settings -> form.
+  function render() {
+    var s = state.settings;
+    ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds'].forEach(function (k) { $(k).value = s[k]; });
+    ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
+    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'quietIcon'].forEach(function (k) { $(k).checked = !!s[k]; });
+    $('nightFrom').value = s.nightFrom;
+    $('nightTo').value = s.nightTo;
+    $('family').value = String(familyOf(s.font));
+    $('size').value = String(s.roundSize);
+    renderWeight();
+    renderVisibility();
+    renderColors();
+  }
+
+  function renderWeight() {
+    var f = FAMILIES[+$('family').value];
+    var bold = isBold(state.settings.font);
+    $('weight').innerHTML = '<option value="0">Regular</option>' +
+      (f.bitham ? '<option value="1">Bold</option>' : f.bold !== null ? '<option value="1">Bold</option>' : '');
+    $('weight').value = bold && $('weight').options.length > 1 ? '1' : '0';
+    $('weight').disabled = $('weight').options.length < 2;
+  }
+
+  function renderVisibility() {
+    var s = state.settings;
+    $('themeHint').textContent = THEME_HINTS[s.themeMode];
+    toggle('[data-auto]', s.themeMode === 'auto');
+    toggle('[data-numerals]', s.numerals);
+    toggle('[data-hourly]', s.vibeHourly);
+    $('windowRow').hidden = s.hourFill === 'solid' && s.minuteFill === 'solid';
+    var round = state.platform === 'gabbro' || state.platform === 'unknown' || !state.platform;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-round]'), function (el) {
+      if (!round) el.hidden = true;
+    });
+  }
+  function toggle(selector, show) {
+    Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) { el.hidden = !show; });
+  }
+
+  function renderColors() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.theme === state.look));
+    });
+    var overrides = state.settings.colors[state.look];
+    var base = state.themes[state.look];
+    $('colors').innerHTML = ELEMENTS.map(function (e) {
+      var key = e[0], color = overrides[key] || base[key];
+      var row = '<div class="row"><span>' + e[1] + '</span><button type="button" class="swatch' +
+        (overrides[key] ? ' set' : '') + '" data-el="' + key + '" style="background:' + hex(color) +
+        '" aria-label="' + e[1] + ' color, ' + hex(color) + (overrides[key] ? ', changed' : '') +
+        '" aria-expanded="' + (state.open === key) + '"></button></div>';
+      if (state.open === key) row += palette(key, color, !!overrides[key]);
+      return row;
+    }).join('');
+  }
+
+  // The watch's 64 colors, as a grid.
+  function palette(key, current, changed) {
+    var cells = '';
+    for (var i = 0; i < 64; i++) {
+      var argb = 0xC0 | i;
+      cells += '<button type="button" data-pick="' + argb + '" style="background:' + hex(argb) + '" aria-label="' +
+        hex(argb) + '" aria-pressed="' + (argb === current) + '"></button>';
+    }
+    return '<div class="palette" data-for="' + key + '">' + cells + '</div>' +
+      '<div class="palette-actions"><button type="button" class="link" data-unset="' + key + '"' +
+      (changed ? '' : ' disabled') + '>Use the look\'s color</button>' +
+      '<button type="button" class="link" data-close>Done</button></div>';
+  }
+
+  // Form -> settings.
+  function changed() {
+    state.dirty = true;
+    $('save').disabled = false;
+    status('');
+  }
+  function read(e) {
+    var s = state.settings, id = e.target.id;
+    if (!id) return;
+    if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'quietIcon'].indexOf(id) >= 0) s[id] = e.target.checked;
+    else if (['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
+    else if (id === 'family' || id === 'weight' || id === 'size') {
+      s.roundSize = +$('size').value;
+      if (id === 'family') renderWeight();
+      s.font = fontIndex(+$('family').value, $('weight').value === '1', s.roundSize);
+      if (id === 'family') renderWeight();
+    } else if (id === 'nightFrom' || id === 'nightTo') { if (e.target.value) s[id] = e.target.value; }
+    else if (id in s) s[id] = e.target.value;
+    if (id === 'windowFrom' && s.windowFrom >= s.windowTo) { s.windowTo = Math.min(100, s.windowFrom + 50); $('windowTo').value = String(s.windowTo); }
+    if (id === 'windowTo' && s.windowTo <= s.windowFrom) { s.windowFrom = Math.max(0, s.windowTo - 50); $('windowFrom').value = String(s.windowFrom); }
+    renderVisibility();
+    changed();
+  }
+  $('form').addEventListener('change', read);
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-theme]');
+    if (!b) return;
+    state.look = b.dataset.theme;
+    state.open = null;
+    renderColors();
+  });
+  $('colors').addEventListener('click', function (e) {
+    var t = e.target, overrides = state.settings.colors[state.look];
+    if (t.dataset.el) {
+      state.open = state.open === t.dataset.el ? null : t.dataset.el;
+    } else if (t.dataset.pick) {
+      var key = t.closest('.palette').dataset.for, argb = +t.dataset.pick;
+      if (argb === state.themes[state.look][key]) delete overrides[key]; else overrides[key] = argb;
+      changed();
+    } else if (t.dataset.unset) {
+      delete overrides[t.dataset.unset];
+      changed();
+    } else if ('close' in t.dataset) {
+      state.open = null;
+    } else {
+      return;
+    }
+    renderColors();
+  });
+  $('resetLook').addEventListener('click', function () {
+    state.settings.colors[state.look] = {};
+    state.open = null;
+    renderColors();
+    changed();
+  });
+  $('resetAll').addEventListener('click', function () {
+    if (!window.confirm('Reset every setting, colors included, to LogFace\'s defaults?')) return;
+    state.settings = JSON.parse(JSON.stringify(state.defaults));
+    state.open = null;
+    render();
+    changed();
+  });
+
+  function status(text, warn) {
+    $('status').textContent = text;
+    $('status').className = warn ? 'warn' : '';
+  }
+
+  // The bridge to the phone-side script.
+  var bridge = window.Pebble && typeof window.Pebble.sendMessage === 'function';
+  function ask(message) {
+    return window.Pebble.sendMessage('pkjs', message).then(function (reply) {
+      if (!reply || reply.error) throw new Error((reply && reply.error) || 'no answer');
+      return reply;
+    });
+  }
+
+  $('save').addEventListener('click', function () {
+    $('save').disabled = true;
+    status('Saving…');
+    ask({type: 'save', settings: state.settings}).then(function (reply) {
+      state.dirty = false;
+      if (reply.ok) status('Saved on the watch.');
+      else status('Saved. The watch will update next time the face is open and connected.', true);
+    }, function (err) {
+      $('save').disabled = false;
+      status('Could not save: ' + err.message, true);
+    });
+  });
+
+  var loaded = false;
+  function load() {
+    if (loaded) return;
+    loaded = true;
+    status('Loading…');
+    ask({type: 'get'}).then(function (reply) {
+      state.settings = reply.settings;
+      state.themes = reply.themes;
+      state.defaults = reply.defaults;
+      state.platform = reply.platform;
+      render();
+      status('');
+    }, function (err) {
+      loaded = false;
+      status('Could not load the settings: ' + err.message, true);
+    });
+  }
+
+  if (!bridge) {
+    status('Open this page from the Pebble app.', true);
+    $('form').hidden = true;
+    return;
+  }
+  // The phone-side script reports ready once it runs; ask anyway after a moment in case the
+  // event came before this listener.
+  window.Pebble.addEventListener('ready', function (e) { if (!e || e.target === 'pkjs') load(); });
+  setTimeout(load, 1500);
+})();
+</script>
+</body>
+</html>

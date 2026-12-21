@@ -65,9 +65,11 @@ bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSett
     out.window_from = d.window_from;
     out.window_to = d.window_to;
   }
-  for (int i = 0; i < LF_EL_COUNT; i++) {
-    const uint8_t c = f[LF_SETTINGS_FIELDS + i];
-    out.colors[i] = c >= 0xC0 ? c : 0;     // palette values are opaque (top bits 11)
+  for (int t = 0; t < LF_THEME_COUNT; t++) {
+    for (int i = 0; i < LF_EL_COUNT; i++) {
+      const uint8_t c = f[LF_SETTINGS_FIELDS + t * LF_EL_COUNT + i];
+      out.colors[t][i] = c >= 0xC0 ? c : 0;     // palette values are opaque (top bits 11)
+    }
   }
   *s = out;
   return true;
@@ -85,15 +87,18 @@ int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]) {
   for (int i = 0; i < LF_SETTINGS_FIELDS; i++) {
     bytes[2 + i] = fields[i];
   }
-  for (int i = 0; i < LF_EL_COUNT; i++) {
-    bytes[2 + LF_SETTINGS_FIELDS + i] = s->colors[i];
+  for (int t = 0; t < LF_THEME_COUNT; t++) {
+    for (int i = 0; i < LF_EL_COUNT; i++) {
+      bytes[2 + LF_SETTINGS_FIELDS + t * LF_EL_COUNT + i] = s->colors[t][i];
+    }
   }
   return LF_SETTINGS_SIZE;
 }
 
 uint8_t lf_settings_color(const LfSettings *s, LfThemeId theme, LfElement element) {
-  if ((unsigned)element < LF_EL_COUNT && s->colors[element]) {
-    return s->colors[element];
+  if ((unsigned)theme < LF_THEME_COUNT && (unsigned)element < LF_EL_COUNT &&
+      s->colors[theme][element]) {
+    return s->colors[theme][element];
   }
   return lf_theme_color(theme, element);
 }

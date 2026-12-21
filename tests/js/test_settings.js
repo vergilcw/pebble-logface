@@ -16,14 +16,33 @@ var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 
 expectEqual(settings.encode(fixture.settings), fixture.bytes, 'fixture bytes');
 
 var d = settings.encode(settings.defaults());
-expectEqual(d.length, 34, 'length');
+expectEqual(d.length, 58, 'length');
 expectEqual(d.slice(0, 4), [76, 1, 0, 5], 'header and theme');
 expectEqual(d[9], 1, 'default shape: paddle');
 // Missing and unknown values fall back to defaults; colors must be opaque palette values.
-var odd = settings.encode({handShape: 'trident', colors: {dial: 12, pin: 0xC3}});
+var odd = settings.encode({handShape: 'trident', colors: {night: {dial: 12, pin: 0xC3}}});
+var night = 22 + 2 * settings.ELEMENTS.length;
 expectEqual(odd[9], 1, 'unknown shape');
-expectEqual(odd[22], 0, 'non-palette color dropped');
-expectEqual(odd[22 + settings.ELEMENTS.indexOf('pin')], 0xC3, 'palette color kept');
+expectEqual(odd[night], 0, 'non-palette color dropped');
+expectEqual(odd[night + settings.ELEMENTS.indexOf('pin')], 0xC3, 'palette color kept');
+
+// The page's copy of the built-in themes matches the watch's (src/c/core/theme.c).
+var root = path.join(__dirname, '..', '..', 'src', 'c', 'core');
+var argb = {};
+fs.readFileSync(path.join(root, 'theme.h'), 'utf8').replace(/#define (LF_ARGB_\w+) (0x[0-9A-F]+)/g,
+  function (m, name, value) { argb[name] = parseInt(value, 16); });
+var themeC = fs.readFileSync(path.join(root, 'theme.c'), 'utf8');
+var elementNames = fs.readFileSync(path.join(root, 'theme.h'), 'utf8').match(/LF_EL_[A-Z_]+(?=,)/g)
+  .filter(function (name) { return name !== 'LF_EL_COUNT'; });
+expectEqual(elementNames.length, settings.ELEMENTS.length, 'element count');
+settings.THEMES.forEach(function (theme) {
+  var block = themeC.split('[LF_THEME_' + theme.toUpperCase() + '] = {')[1].split('}')[0];
+  elementNames.forEach(function (el, i) {
+    var match = block.match(new RegExp('\\[' + el + '\\] = (LF_ARGB_\\w+)'));
+    expectEqual(settings.THEME_COLORS[theme][settings.ELEMENTS[i]], match && argb[match[1]],
+                theme + ' ' + settings.ELEMENTS[i]);
+  });
+});
 
 if (failures) {
   console.log('settings.js: ' + failures + ' failure(s)');
