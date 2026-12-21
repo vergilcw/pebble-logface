@@ -26,7 +26,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | ID | Requirement | Priority |
 |----|-------------|----------|
 | D1 | Hour and minute hands, each with independent color and width/style | Must |
-| D2 | Optional second hand (off by default) | Must |
+| D2 | Optional second hand (off by default): a narrow needle, plain or with an arrowhead | Must |
 | D3 | Hour markers: none · lines · dots · **triangles** · numerals | Must |
 | D4 | Numerals: all 12 · cardinal (12/3/6/9) · none | Must |
 | D5 | **Minute ticks** mode: off · all · **current 5-minute segment only** · all, with the current 5-minute segment emphasized; independent color | Must |
@@ -35,7 +35,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D8 | Respects the unobstructed area (Timeline Quick View) | Should |
 | D9 | Separate colors for all hour markers and for the cardinal markers (12/3/6/9) | Must |
 | D10 | Marker line weight: thin · thick | Must |
-| D12 | Hand shapes (Standard · Paddle · Sword · Baton · Alpha · Dauphine · Pencil), each with a fill (solid · hollow with a transparent center · lume), a width (small · medium · large) and an outline color; optional thin stem between the pivot and the hand body; fill chosen per hand | Should |
+| D12 | Hand shapes (Standard · Paddle · Sword · Baton · Alpha · Dauphine · Pencil), each with a fill (solid · hollow with a transparent center · lume; hollow and lume with a heavy outer end), a width (small · medium · large) and an outline color; an optional narrow contrast halo (black · white) around the hands and the center pin; optional thin stem between the pivot and the hand body; fill chosen per hand | Should |
 | D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
 
 ### 3.2 Center & status

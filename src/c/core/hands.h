@@ -1,9 +1,9 @@
 #pragma once
 // Pure hand geometry: no Pebble UI calls, so it can be unit-tested on the host.
 // A hand is a shape (its outline), drawn with a fill (solid, hollow or lume) at a width (small,
-// medium or large). It comes out as one to three parts, each a polygon in screen pixels with an
-// optional fill paint and an optional outline stroke. Paints are roles, not colors: the app maps
-// them to the theme's hand, lume and outline colors.
+// medium or large). It comes out as polygons in screen pixels, each with a fill paint and an
+// optional edge stroke, plus the hand's outer outlines for an optional contrast halo. Paints are
+// roles, not colors: the app maps them to the theme's hand, lume and outline colors.
 // Directions are (sin, cos) of the clock angle scaled by LF_TRIG_RATIO, as in dial_layout.h.
 #include <stdbool.h>
 #include <stdint.h>
@@ -21,15 +21,22 @@ typedef enum {
 } LfHandShape;
 
 typedef enum {
-  LF_FILL_SOLID,       // filled with the hand color
-  LF_FILL_HOLLOW,      // outline only; the inside is transparent
-  LF_FILL_LUME,        // filled with the lume color inside the outline
+  LF_FILL_SOLID,       // filled with the hand color, inside its outline
+  LF_FILL_HOLLOW,      // a frame with a transparent window, heavier at the outer end
+  LF_FILL_LUME,        // the window filled with the lume color
   LF_FILL_COUNT
 } LfHandFill;
 
 typedef enum { LF_WIDTH_SMALL, LF_WIDTH_MEDIUM, LF_WIDTH_LARGE, LF_WIDTH_COUNT } LfHandWidth;
 
 typedef enum { LF_HAND_HOUR, LF_HAND_MINUTE } LfHandKind;
+
+typedef enum {
+  LF_SECOND_OFF,       // no second hand (the default: redraws once a minute)
+  LF_SECOND_PLAIN,     // a narrow needle with a short counterweight
+  LF_SECOND_ARROW,     // the needle ending in an arrowhead
+  LF_SECOND_COUNT
+} LfSecondStyle;
 
 typedef enum {
   LF_PAINT_NONE,
@@ -39,19 +46,21 @@ typedef enum {
 } LfPaint;
 
 #define LF_HAND_MAX_POINTS 16
-#define LF_HAND_MAX_PARTS 3
+#define LF_HAND_MAX_PARTS 6
+#define LF_HAND_MAX_HALOS 3
 
 typedef struct {
   LfPoint points[LF_HAND_MAX_POINTS];
   uint8_t count;
   uint8_t fill;          // LfPaint for the inside
-  uint8_t stroke;        // outline width in pixels, 0 for none
-  uint8_t stroke_paint;  // LfPaint for the outline
+  uint8_t stroke;        // edge stroke width in pixels (same paint), 0 for none
 } LfHandPart;
 
 typedef struct {
-  LfHandPart parts[LF_HAND_MAX_PARTS];
+  LfHandPart parts[LF_HAND_MAX_PARTS];   // drawn in order
   uint8_t count;
+  LfHandPart halos[LF_HAND_MAX_HALOS];   // outer outlines, for a contrast halo drawn first
+  uint8_t halo_count;
 } LfHand;
 
 typedef struct {
@@ -60,15 +69,22 @@ typedef struct {
 
 // Hour hands are this many thousandths of the minute hand's reach in the same direction.
 #define LF_HOUR_REACH_PERMILLE 620
-// Every shape starts this many pixels behind the pivot and ends at exactly its reach.
+// Every hour and minute hand starts this many pixels behind the pivot and ends at its reach.
 #define LF_HAND_TAIL 4
+// The second hand's counterweight behind the pivot, in pixels.
+#define LF_SECOND_TAIL 14
 // On a rectangular display the reach is also capped by an oval this many thousandths the size of
 // the clear rectangle, so hands lengthen only moderately towards the corners.
 #define LF_REACH_OVAL_PERMILLE 1120
 
-// Builds a hand pointing along (sin_v, cos_v) from `pivot`, its tip `length` pixels away.
+// Builds an hour or minute hand pointing along (sin_v, cos_v) from `pivot`, its tip `length`
+// pixels away.
 void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
                    LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length, LfHand *out);
+
+// Builds the second hand (no parts for LF_SECOND_OFF), painted LF_PAINT_HAND.
+void lf_second_build(LfSecondStyle style, LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length,
+                     LfHand *out);
 
 // Round display: the longest minute hand that stays `gap` pixels clear of every box (the
 // numerals), the same in every direction. Without boxes, `radius - gap`.

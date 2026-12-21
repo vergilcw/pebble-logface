@@ -18,9 +18,10 @@ static void bounds_of(const LfHandPart *p, int *x0, int *y0, int *x1, int *y1) {
 static void test_standard_hand_points_up(void) {
   LfHand h;
   lf_hand_build(LF_SHAPE_STANDARD, LF_HAND_MINUTE, LF_FILL_SOLID, LF_WIDTH_MEDIUM, (LfPoint){100, 100}, 0, R, 80, &h);
-  EXPECT_EQ(h.count, 1);
-  EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);
-  EXPECT_EQ(h.parts[0].stroke_paint, LF_PAINT_OUTLINE);
+  EXPECT_EQ(h.count, 2);                             // the outline, then the solid inside over it
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_OUTLINE);
+  EXPECT_EQ(h.parts[1].fill, LF_PAINT_HAND);
+  EXPECT_EQ(h.halo_count, 1);
   int x0, y0, x1, y1;
   bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
   EXPECT_EQ(y0, 100 - 80);                  // the tip is `length` above the pivot
@@ -43,22 +44,65 @@ static void test_hand_rotates(void) {
 static void test_fills(void) {
   LfHand h;
   lf_hand_build(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.parts[0].fill, LF_PAINT_NONE);       // transparent inside
-  EXPECT_EQ(h.parts[0].stroke > 0, 1);
+  EXPECT_EQ(h.count, 2);                            // two halves of a frame; no fill inside
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_OUTLINE);
+  EXPECT_EQ(h.parts[1].fill, LF_PAINT_OUTLINE);
   lf_hand_build(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_LUME, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.parts[0].fill, LF_PAINT_LUME);
-  EXPECT_EQ(h.parts[0].stroke_paint, LF_PAINT_OUTLINE);
+  EXPECT_EQ(h.count, 2);
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_OUTLINE);
+  EXPECT_EQ(h.parts[1].fill, LF_PAINT_LUME);
 }
 
-static void test_paddle_has_solid_end_when_hollow(void) {
+static void test_hollow_has_heavy_end(void) {
+  for (int k = 0; k < 2; k++) {
+    for (int shape = 0; shape < LF_SHAPE_COUNT; shape++) {
+      LfHand h;
+      lf_hand_build((LfHandShape)shape, (LfHandKind)k, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){100, 100},
+                    0, R, 70, &h);
+      // The last two parts are the frame's halves; the window's end is where the second half
+      // turns back from the outer edge, at least a few pixels short of the tip.
+      const LfHandPart *half = &h.parts[h.count - 1];
+      int window_top = 10000;
+      int outer_points = 0;
+      for (int i = 0; i < half->count; i++) {
+        if (half->points[i].y == 100 - 70) {
+          outer_points = i + 1;        // past the tip of the outer edge
+        }
+      }
+      for (int i = outer_points; i < half->count; i++) {
+        if (half->points[i].y < window_top) window_top = half->points[i].y;
+      }
+      EXPECT_EQ(window_top - (100 - 70) >= 6, 1);  // a solid outer end
+    }
+  }
+}
+
+static void test_paddle_parts(void) {
   LfHand h;
   lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.count, 3);
-  EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);       // stem
-  EXPECT_EQ(h.parts[1].fill, LF_PAINT_NONE);       // hollow paddle
-  EXPECT_EQ(h.parts[2].fill, LF_PAINT_OUTLINE);    // solid end
-  lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_HOUR, LF_FILL_SOLID, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.count, 2);                           // a solid paddle needs no separate end
+  EXPECT_EQ(h.count, 3);                           // stem, two halves of the frame
+  EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);
+  lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_MINUTE, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
+  EXPECT_EQ(h.count, 4);                           // stem, taper, two halves
+  EXPECT_EQ(h.halo_count, 3);
+}
+
+static void test_second_hand(void) {
+  LfHand h;
+  lf_second_build(LF_SECOND_OFF, (LfPoint){100, 100}, 0, R, 70, &h);
+  EXPECT_EQ(h.count, 0);
+  lf_second_build(LF_SECOND_PLAIN, (LfPoint){100, 100}, 0, R, 70, &h);
+  EXPECT_EQ(h.count, 1);
+  int x0, y0, x1, y1;
+  bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
+  EXPECT_EQ(y0, 30);
+  EXPECT_NEAR(y1, 100 + LF_SECOND_TAIL, 1);       // counterweight
+  EXPECT_NEAR(x1 - x0, 2, 1);                      // narrow
+  lf_second_build(LF_SECOND_ARROW, (LfPoint){100, 100}, 0, R, 70, &h);
+  EXPECT_EQ(h.count, 2);
+  bounds_of(&h.parts[1], &x0, &y0, &x1, &y1);
+  EXPECT_EQ(y0, 30);
+  EXPECT_NEAR(x1 - x0, 7, 1);                      // the arrowhead
 }
 
 static void test_widths(void) {
@@ -136,7 +180,9 @@ int main(void) {
   test_standard_hand_points_up();
   test_hand_rotates();
   test_fills();
-  test_paddle_has_solid_end_when_hollow();
+  test_hollow_has_heavy_end();
+  test_paddle_parts();
+  test_second_hand();
   test_widths();
   test_every_shape_has_the_same_reach();
   test_oval_caps_corners();

@@ -22,7 +22,9 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 
 // Hands, selected at build time until the settings page exists (M5): LF_HANDS=<shape 0..6>
 // (LfHandShape in core/hands.h), LF_HOUR_FILL and LF_MINUTE_FILL=<0 solid, 1 hollow, 2 lume>,
-// LF_HAND_WIDTH=<0 small, 1 medium, 2 large>, LF_OUTLINE=<0 the hand's own color, 1 black, 2 red>.
+// LF_HAND_WIDTH=<0 small, 1 medium, 2 large>, LF_OUTLINE=<0 the hand's own color, 1 black, 2 red>,
+// LF_HALO=<0 none, 1 black, 2 white> (a narrow contrast line around every hand and the pin),
+// LF_SECONDS=<0 off, 1 plain, 2 arrowhead> (LfSecondStyle).
 #ifndef LF_HANDS
 #define LF_HANDS LF_SHAPE_STANDARD
 #endif
@@ -38,13 +40,23 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #ifndef LF_OUTLINE
 #define LF_OUTLINE 0
 #endif
+#ifndef LF_HALO
+#define LF_HALO 0
+#endif
+#ifndef LF_SECONDS
+#define LF_SECONDS LF_SECOND_OFF
+#endif
 
 // Colors (requirements §5 defaults); become theme settings in M5. Black-and-white fallbacks.
 #define LF_COLOR_HOUR GColorBlack
 #define LF_COLOR_MINUTE PBL_IF_COLOR_ELSE(GColorCobaltBlue, GColorBlack)
 #define LF_COLOR_LUME PBL_IF_COLOR_ELSE(GColorPastelYellow, GColorWhite)
+#define LF_COLOR_SECOND PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack)
 #define LF_COLOR_PIN GColorBlack
 #define LF_COLOR_DIAL GColorWhite
+// The contrast color: the halo around hands (when on) and the ring around the pin.
+#define LF_COLOR_CONTRAST (LF_HALO == 1 ? GColorBlack : GColorWhite)
+#define LF_HALO_WIDTH 3     // centred on the hand's edge: about a pixel shows outside it
 #define LF_HAND_GAP 3       // pixels between the minute hand's tip and the numerals
 #define LF_PIN_RADIUS 6
 
@@ -226,6 +238,43 @@ static GColor prv_paint(uint8_t paint, GColor hand) {
   }
 }
 
+static void prv_polygon(const LfHandPart *part, GPoint *points) {
+  for (int j = 0; j < part->count; j++) {
+    points[j] = prv_gp(part->points[j]);
+  }
+}
+
+// Round-capped strokes from point to point make smooth joins.
+static void prv_stroke(GContext *ctx, const GPoint *points, int count, uint8_t width, GColor color) {
+  graphics_context_set_stroke_color(ctx, color);
+  graphics_context_set_stroke_width(ctx, width);
+  for (int j = 0; j < count; j++) {
+    graphics_draw_line(ctx, points[j], points[(j + 1) % count]);
+  }
+}
+
+static void prv_draw_parts(GContext *ctx, const LfHand *hand, GColor color) {
+  GPoint points[LF_HAND_MAX_POINTS];
+  if (LF_HALO) {
+    // The halo first: the hand covers its inner half, leaving a narrow contrast line outside.
+    for (int i = 0; i < hand->halo_count; i++) {
+      prv_polygon(&hand->halos[i], points);
+      prv_stroke(ctx, points, hand->halos[i].count, LF_HALO_WIDTH, LF_COLOR_CONTRAST);
+    }
+  }
+  for (int i = 0; i < hand->count; i++) {
+    const LfHandPart *part = &hand->parts[i];
+    const GColor paint = prv_paint(part->fill, color);
+    prv_polygon(part, points);
+    GPath path = {.num_points = part->count, .points = points};
+    graphics_context_set_fill_color(ctx, paint);
+    gpath_draw_filled(ctx, &path);
+    if (part->stroke) {
+      prv_stroke(ctx, points, part->count, part->stroke, paint);
+    }
+  }
+}
+
 static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t angle, GColor color) {
   const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
   int16_t length = prv_reach(s, c);
@@ -235,27 +284,14 @@ static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t
   const LfHandFill fill = kind == LF_HAND_HOUR ? LF_HOUR_FILL : LF_MINUTE_FILL;
   lf_hand_build((LfHandShape)LF_HANDS, kind, fill, (LfHandWidth)LF_HAND_WIDTH, prv_lf(center), s, c,
                 length, &s_hand);
-  for (int i = 0; i < s_hand.count; i++) {
-    const LfHandPart *part = &s_hand.parts[i];
-    GPoint points[LF_HAND_MAX_POINTS];
-    for (int j = 0; j < part->count; j++) {
-      points[j] = prv_gp(part->points[j]);
-    }
-    if (part->fill != LF_PAINT_NONE) {
-      GPath path = {.num_points = part->count, .points = points};
-      graphics_context_set_fill_color(ctx, prv_paint(part->fill, color));
-      gpath_draw_filled(ctx, &path);
-    }
-    if (part->stroke) {
-      // Round-capped strokes from point to point make smooth joins. An unfilled part keeps a
-      // transparent inside, so whatever is behind it shows through.
-      graphics_context_set_stroke_color(ctx, prv_paint(part->stroke_paint, color));
-      graphics_context_set_stroke_width(ctx, part->stroke);
-      for (int j = 0; j < part->count; j++) {
-        graphics_draw_line(ctx, points[j], points[(j + 1) % part->count]);
-      }
-    }
-  }
+  prv_draw_parts(ctx, &s_hand, color);
+}
+
+static void prv_draw_second(GContext *ctx, GPoint center) {
+  const int32_t angle = TRIG_MAX_ANGLE * s_now.tm_sec / 60;
+  const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
+  lf_second_build((LfSecondStyle)LF_SECONDS, prv_lf(center), s, c, prv_reach(s, c), &s_hand);
+  prv_draw_parts(ctx, &s_hand, LF_COLOR_SECOND);
 }
 
 // Preview switch: LF_SHOW_DISCONNECTED=1 draws the pin as if the phone were disconnected. The
@@ -264,9 +300,12 @@ static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t
 #define LF_SHOW_DISCONNECTED 0
 #endif
 
-// Center pin: a filled dot while the phone is connected, an open ring when not. The ring's
-// inside is the dial color, so it reads as open even over the hands' roots.
+// Center pin: a fixed disc the hands run into, ringed in the contrast color. It is filled while
+// the phone is connected and an open ring when not; the ring's inside is the dial color, so it
+// reads as open even over the hands' roots.
 static void prv_draw_pin(GContext *ctx, GPoint center) {
+  graphics_context_set_fill_color(ctx, LF_COLOR_CONTRAST);
+  graphics_fill_circle(ctx, center, LF_PIN_RADIUS + 1);
   graphics_context_set_fill_color(ctx, LF_COLOR_PIN);
   graphics_fill_circle(ctx, center, LF_PIN_RADIUS);
   if (!s_bt_connected || LF_SHOW_DISCONNECTED) {
@@ -290,6 +329,9 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
 
   prv_draw_hand(ctx, center, LF_HAND_HOUR, lf_hour_angle(s_now.tm_hour, s_now.tm_min), LF_COLOR_HOUR);
   prv_draw_hand(ctx, center, LF_HAND_MINUTE, lf_minute_angle(s_now.tm_min, 0), LF_COLOR_MINUTE);
+  if (LF_SECONDS) {
+    prv_draw_second(ctx, center);
+  }
   prv_draw_pin(ctx, center);
 }
 
@@ -336,8 +378,9 @@ static void prv_init(void) {
   });
   window_stack_push(s_window, false);
 
-  // Battery: redraw once per minute only, and when the phone connects or disconnects.
-  tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
+  // Battery: redraw once per minute (once a second only with a second hand), and when the phone
+  // connects or disconnects.
+  tick_timer_service_subscribe(LF_SECONDS ? SECOND_UNIT : MINUTE_UNIT, prv_tick_handler);
   s_bt_connected = connection_service_peek_pebble_app_connection();
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = prv_connection_handler});
 }
