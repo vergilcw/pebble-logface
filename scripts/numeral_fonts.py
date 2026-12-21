@@ -81,7 +81,10 @@ SYSTEM_FONTS = [
       (1, 17, 9, 21), (1, 18, 9, 21), (1, 17, 9, 21), (1, 17, 9, 21), (1, 18, 9, 21)]),
 ]
 
-FONTS += [("LFNUM_" + k, f"LF Numerals {n}",
+# Pixel fonts' resource names spell the design's name rather than its key: the SDK reads a font's
+# size from the last number in its resource name, and older SDKs from the first, so a digit in the
+# key (G3, X7) must not appear there.
+FONTS += [("LFNUM_" + n.upper().replace(" ", "_"), f"LF Numerals {n}",
            {sh: f"LFNumerals{k}-{sh.capitalize()}.ttf" for sh in ("rect", "round", "large")})
           for k, n in PIXEL_FONTS]
 

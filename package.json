@@ -222,7 +222,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3_RECT_32",
+          "name": "LF_LFNUM_GRID_TECH_RECT_32",
           "file": "fonts/LFNumeralsG3-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -232,7 +232,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3_ROUND_32",
+          "name": "LF_LFNUM_GRID_TECH_ROUND_32",
           "file": "fonts/LFNumeralsG3-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -241,7 +241,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3_LARGE_32",
+          "name": "LF_LFNUM_GRID_TECH_LARGE_32",
           "file": "fonts/LFNumeralsG3-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -250,7 +250,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3B_RECT_32",
+          "name": "LF_LFNUM_GRID_TECH_BOLD_RECT_32",
           "file": "fonts/LFNumeralsG3B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -260,7 +260,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3B_ROUND_32",
+          "name": "LF_LFNUM_GRID_TECH_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsG3B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -269,7 +269,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G3B_LARGE_32",
+          "name": "LF_LFNUM_GRID_TECH_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsG3B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -278,7 +278,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4_RECT_32",
+          "name": "LF_LFNUM_GRID_SQUARE_RECT_32",
           "file": "fonts/LFNumeralsG4-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -288,7 +288,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4_ROUND_32",
+          "name": "LF_LFNUM_GRID_SQUARE_ROUND_32",
           "file": "fonts/LFNumeralsG4-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -297,7 +297,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4_LARGE_32",
+          "name": "LF_LFNUM_GRID_SQUARE_LARGE_32",
           "file": "fonts/LFNumeralsG4-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -306,7 +306,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4B_RECT_32",
+          "name": "LF_LFNUM_GRID_SQUARE_BOLD_RECT_32",
           "file": "fonts/LFNumeralsG4B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -316,7 +316,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4B_ROUND_32",
+          "name": "LF_LFNUM_GRID_SQUARE_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsG4B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -325,7 +325,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_G4B_LARGE_32",
+          "name": "LF_LFNUM_GRID_SQUARE_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsG4B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -334,7 +334,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5_RECT_32",
+          "name": "LF_LFNUM_CONTRAST_RECT_32",
           "file": "fonts/LFNumeralsX5-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -344,7 +344,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5_ROUND_32",
+          "name": "LF_LFNUM_CONTRAST_ROUND_32",
           "file": "fonts/LFNumeralsX5-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -353,7 +353,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5_LARGE_32",
+          "name": "LF_LFNUM_CONTRAST_LARGE_32",
           "file": "fonts/LFNumeralsX5-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -362,7 +362,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5B_RECT_32",
+          "name": "LF_LFNUM_CONTRAST_BOLD_RECT_32",
           "file": "fonts/LFNumeralsX5B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -372,7 +372,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5B_ROUND_32",
+          "name": "LF_LFNUM_CONTRAST_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsX5B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -381,7 +381,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X5B_LARGE_32",
+          "name": "LF_LFNUM_CONTRAST_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsX5B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -390,7 +390,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9_RECT_32",
+          "name": "LF_LFNUM_BLOCK_RECT_32",
           "file": "fonts/LFNumeralsX9-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -400,7 +400,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9_ROUND_32",
+          "name": "LF_LFNUM_BLOCK_ROUND_32",
           "file": "fonts/LFNumeralsX9-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -409,7 +409,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9_LARGE_32",
+          "name": "LF_LFNUM_BLOCK_LARGE_32",
           "file": "fonts/LFNumeralsX9-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -418,7 +418,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9B_RECT_32",
+          "name": "LF_LFNUM_BLOCK_BOLD_RECT_32",
           "file": "fonts/LFNumeralsX9B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -428,7 +428,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9B_ROUND_32",
+          "name": "LF_LFNUM_BLOCK_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsX9B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -437,7 +437,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X9B_LARGE_32",
+          "name": "LF_LFNUM_BLOCK_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsX9B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -446,7 +446,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7_RECT_32",
+          "name": "LF_LFNUM_SEGMENT_RECT_32",
           "file": "fonts/LFNumeralsX7-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -456,7 +456,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7_ROUND_32",
+          "name": "LF_LFNUM_SEGMENT_ROUND_32",
           "file": "fonts/LFNumeralsX7-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -465,7 +465,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7_LARGE_32",
+          "name": "LF_LFNUM_SEGMENT_LARGE_32",
           "file": "fonts/LFNumeralsX7-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -474,7 +474,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7B_RECT_32",
+          "name": "LF_LFNUM_SEGMENT_BOLD_RECT_32",
           "file": "fonts/LFNumeralsX7B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -484,7 +484,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7B_ROUND_32",
+          "name": "LF_LFNUM_SEGMENT_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsX7B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -493,7 +493,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_X7B_LARGE_32",
+          "name": "LF_LFNUM_SEGMENT_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsX7B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -502,7 +502,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1_RECT_32",
+          "name": "LF_LFNUM_LINE_RECT_32",
           "file": "fonts/LFNumeralsL1-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -512,7 +512,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1_ROUND_32",
+          "name": "LF_LFNUM_LINE_ROUND_32",
           "file": "fonts/LFNumeralsL1-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -521,7 +521,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1_LARGE_32",
+          "name": "LF_LFNUM_LINE_LARGE_32",
           "file": "fonts/LFNumeralsL1-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -530,7 +530,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1B_RECT_32",
+          "name": "LF_LFNUM_LINE_BOLD_RECT_32",
           "file": "fonts/LFNumeralsL1B-Rect.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -540,7 +540,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1B_ROUND_32",
+          "name": "LF_LFNUM_LINE_BOLD_ROUND_32",
           "file": "fonts/LFNumeralsL1B-Round.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
@@ -549,7 +549,7 @@
         },
         {
           "type": "font",
-          "name": "LF_LFNUM_L1B_LARGE_32",
+          "name": "LF_LFNUM_LINE_BOLD_LARGE_32",
           "file": "fonts/LFNumeralsL1B-Large.ttf",
           "characterRegex": "[0-9]",
           "targetPlatforms": [
