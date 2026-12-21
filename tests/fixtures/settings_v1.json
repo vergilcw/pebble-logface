@@ -1,0 +1,28 @@
+{
+  "comment": "One settings object and its version-1 bytes (src/c/core/settings.h). The C decoder (tests/test_settings.c) and the phone-side encoder (tests/js/test_settings.js) must both agree with it.",
+  "settings": {
+    "themeMode": "dark",
+    "sunMinutes": 7,
+    "nightFrom": "21:15",
+    "nightTo": "06:30",
+    "font": 9,
+    "roundSize": 2,
+    "numerals": true,
+    "handShape": "sword",
+    "hourFill": "lume",
+    "minuteFill": "hollow",
+    "handWidth": "large",
+    "windowFrom": 20,
+    "windowTo": 80,
+    "halo": true,
+    "seconds": "arrow",
+    "vibeDisconnect": true,
+    "vibeHourly": true,
+    "hourlyFrom": 9,
+    "hourlyTo": 21,
+    "quietIcon": false,
+    "colors": {"hour": 240, "minute": 219, "minuteInterior": 255, "contrast": 192}
+  },
+  "bytes": [76, 1, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
+            0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192]
+}

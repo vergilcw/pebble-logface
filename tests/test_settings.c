@@ -1,0 +1,80 @@
+// Host-side unit tests for src/c/core/settings. Run with: make test
+#include "../src/c/core/settings.h"
+#include "../src/c/core/hands.h"
+#include "test_util.h"
+
+// The bytes of tests/fixtures/settings_v1.json.
+static const uint8_t k_fixture[] = {76, 1, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
+                                    0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192};
+
+static void test_fixture_decodes(void) {
+  EXPECT_EQ(sizeof(k_fixture), LF_SETTINGS_SIZE);
+  LfSettings s;
+  EXPECT_EQ(lf_settings_decode(k_fixture, sizeof(k_fixture), 23, &s), true);
+  EXPECT_EQ(s.theme_mode, LF_THEME_MODE_DARK);
+  EXPECT_EQ(s.sun_minutes, 7);
+  EXPECT_EQ(s.night_from, 85);              // 21:15
+  EXPECT_EQ(s.night_to, 26);                // 06:30
+  EXPECT_EQ(s.font, 9);
+  EXPECT_EQ(s.round_size, 2);
+  EXPECT_EQ(s.hand_shape, LF_SHAPE_SWORD);
+  EXPECT_EQ(s.hour_fill, LF_FILL_LUME);
+  EXPECT_EQ(s.minute_fill, LF_FILL_HOLLOW);
+  EXPECT_EQ(s.hand_width, LF_WIDTH_LARGE);
+  EXPECT_EQ(s.window_from, 20);
+  EXPECT_EQ(s.window_to, 80);
+  EXPECT_EQ(s.halo, 1);
+  EXPECT_EQ(s.seconds, LF_SECOND_ARROW);
+  EXPECT_EQ(s.hourly_from, 9);
+  EXPECT_EQ(s.hourly_to, 21);
+  EXPECT_EQ(s.quiet_icon, 0);
+  EXPECT_EQ(s.colors[LF_EL_HOUR], 240);
+  EXPECT_EQ(s.colors[LF_EL_DIAL], 0);
+  // Overrides win; unset elements keep the theme's color.
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_MINUTE), 219);
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_DIAL), LF_ARGB_WHITE);
+  uint8_t out[LF_SETTINGS_SIZE];
+  EXPECT_EQ(lf_settings_encode(&s, out), LF_SETTINGS_SIZE);
+  for (int i = 0; i < LF_SETTINGS_SIZE; i++) {
+    EXPECT_EQ(out[i], k_fixture[i]);
+  }
+}
+
+static void test_defaults_round_trip(void) {
+  LfSettings d, back;
+  lf_settings_defaults(&d);
+  EXPECT_EQ(d.theme_mode, LF_THEME_MODE_AUTO);
+  EXPECT_EQ(d.hand_shape, LF_SHAPE_PADDLE);
+  uint8_t bytes[LF_SETTINGS_SIZE];
+  lf_settings_encode(&d, bytes);
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &back), true);
+  EXPECT_EQ(back.hour_fill, LF_FILL_HOLLOW);
+  EXPECT_EQ(back.window_to, LF_WINDOW_END);
+}
+
+static void test_rejects_and_repairs(void) {
+  LfSettings s;
+  lf_settings_defaults(&s);
+  uint8_t bytes[LF_SETTINGS_SIZE];
+  lf_settings_encode(&s, bytes);
+  bytes[1] = 2;                                      // unknown version
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), false);
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE - 1, 23, &s), false);   // too short
+  bytes[1] = 1;
+  bytes[2 + 4] = 99;                                 // no such font
+  bytes[2 + 7] = 42;                                 // no such hand shape
+  bytes[2 + 11] = 90;                                // window from after window to
+  bytes[2 + 20] = 0x3F;                              // not an opaque palette value
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), true);
+  EXPECT_EQ(s.font, 0);
+  EXPECT_EQ(s.hand_shape, LF_SHAPE_PADDLE);
+  EXPECT_EQ(s.window_from, LF_WINDOW_START);
+  EXPECT_EQ(s.colors[0], 0);
+}
+
+int main(void) {
+  test_fixture_decodes();
+  test_defaults_round_trip();
+  test_rejects_and_repairs();
+  return test_report("settings");
+}

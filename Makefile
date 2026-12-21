@@ -9,6 +9,7 @@ TESTS := $(patsubst tests/%.c,tests/bin/%,$(wildcard tests/test_*.c))
 
 test: $(TESTS)
 	@for t in $(TESTS); do $$t || exit 1; done
+	@if command -v node >/dev/null; then for t in tests/js/test_*.js; do node $$t || exit 1; done; fi
 
 tests/bin/%: tests/%.c tests/test_util.h $(CORE_SRC) $(CORE_HDR)
 	@mkdir -p tests/bin
