@@ -32,7 +32,11 @@ jobs:
       - name: Install Pebble tool and SDK
         run: |
           pip install uv pebble-tool
-          pebble sdk install latest
+          # A cache hit restores an installed, active SDK, and installing it again fails
+          # ("already installed"), so install only when no SDK is active.
+          if ! pebble --version | grep -q "active SDK: v"; then
+            pebble sdk install latest
+          fi
           pebble --version | tee /dev/stderr | grep -q "active SDK: v"
 
       - name: Unit tests (host)
