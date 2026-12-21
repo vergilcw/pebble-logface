@@ -21,7 +21,11 @@
     "watchapp": {
       "watchface": true
     },
-    "messageKeys": [],
+    "messageKeys": [
+      "SETTINGS",
+      "SUNRISE",
+      "SUNSET"
+    ],
     "resources": {
       "media": [
         {
@@ -557,6 +561,11 @@
           ]
         }
       ]
-    }
+    },
+    "capabilities": [
+      "configurable",
+      "health",
+      "location"
+    ]
   }
 }
