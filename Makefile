@@ -13,7 +13,7 @@ test: $(TESTS)
 
 tests/bin/%: tests/%.c tests/test_util.h $(CORE_SRC) $(CORE_HDR)
 	@mkdir -p tests/bin
-	$(CC) $(CFLAGS) -o $@ $< $(CORE_SRC)
+	$(CC) $(CFLAGS) -o $@ $< $(CORE_SRC) -lm
 
 build:
 	pebble build

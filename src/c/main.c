@@ -3,6 +3,7 @@
 #include <pebble.h>
 #include "core/clock_math.h"
 #include "core/dial_layout.h"
+#include "core/face.h"
 #include "core/hands.h"
 #include "core/numeral_layout.h"
 #include "core/settings.h"
@@ -39,51 +40,15 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #define LF_ANTIALIAS 1
 #endif
 
-#define LF_HALO_WIDTH 3     // centred on the hand's edge: about a pixel shows outside it
-#define LF_HAND_GAP 3       // pixels between the minute hand's tip and the numerals
-#define LF_PIN_RADIUS 6
-
-// Dial style. Defaults per shape (requirements §5); becomes user settings in M5.
-typedef struct {
-  bool numerals;
-  bool hour_markers;
-  bool minute_ticks;
-  int16_t edge_margin;    // gap between the screen edge and the ticks' outer ends; a negative
-                          // margin runs them off the edge, so the screen clips them flat
-  int16_t tick_length;
-  int16_t marker_length;
-  uint8_t marker_width;
-} DialStyle;
-
-static const DialStyle s_style = {
-#if defined(PBL_ROUND)
-  .numerals = true, .hour_markers = true, .minute_ticks = true,
-  .edge_margin = -3, .tick_length = 8, .marker_length = 12, .marker_width = 5,
-#else
-  .numerals = true, .hour_markers = false, .minute_ticks = false,
-  .edge_margin = 2, .tick_length = 6, .marker_length = 12, .marker_width = 4,
-#endif
-};
+// Dial, numerals, hands and pin come from src/c/core/face.c as a display list; this file runs it
+// with the SDK's drawing calls, and the settings page's preview runs the same list (ADR 0006).
 
 static Window *s_window;
 static Layer *s_dial_layer;
 static GFont s_numeral_font;
 static const NumeralFontSize *s_font;
 static struct tm s_now;
-
-// Numeral ink boxes are computed once per layout change, not per redraw.
-static LfNumeralInk s_numeral_ink[12];
-static GPoint s_numeral_origin[12];   // top-left of each numeral's visible ink
-static char s_numeral_text[12][3];
-// Room for the hands: on round, one reach for every direction; on rect, a clear rectangle whose
-// edge gives each direction's reach, so hands grow towards the corners.
-#if defined(PBL_ROUND)
-static int16_t s_round_reach;
-#else
-static int16_t s_clear_hw, s_clear_hh;
-#endif
 static bool s_bt_connected = true;
-static LfHand s_hand;
 
 static LfSettings s_settings;
 static LfThemeId s_theme = LF_THEME_LIGHT;
@@ -91,248 +56,89 @@ static LfSunState s_sun;
 static int16_t s_sunrise = -1, s_sunset = -1;    // minutes after local midnight; -1 unknown
 static int s_loaded_font = -1, s_loaded_size = -1;
 
-static GColor prv_color(LfElement element) {
-  return (GColor){.argb = lf_settings_color(&s_settings, s_theme, element)};
-}
+static LfScreen s_screen;
+static LfFaceLayout s_layout;        // worked out once per layout change, not per redraw
+static LfDisplayList s_list;
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
-static int32_t prv_clock_angle(int index, int divisions) {
-  return TRIG_MAX_ANGLE * index / divisions;
-}
-
-static LfPoint prv_lf(GPoint p) { return (LfPoint){p.x, p.y}; }
 static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
 
-// Point on the dial's outer edge (circle or rectangle) pulled in by `inset` pixels.
-static GPoint prv_edge_point(GRect bounds, int32_t angle, int16_t inset) {
-  const GPoint center = grect_center_point(&bounds);
-  const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
-#if defined(PBL_ROUND)
-  const int16_t radius = bounds.size.w / 2;
-  return prv_gp(lf_ray_circle_point(prv_lf(center), radius - inset, s, c));
-#else
-  return prv_gp(lf_ray_rect_point(prv_lf(center), bounds.size.w / 2 - inset,
-                                  bounds.size.h / 2 - inset, s, c));
-#endif
-}
-
-static void prv_layout_numerals(GRect bounds) {
-  const GPoint center = grect_center_point(&bounds);
-  // Numerals sit inside the ticks and markers when those are shown.
-  int16_t inset = s_style.edge_margin;
-  if (s_style.hour_markers) {
-    inset += s_style.marker_length + 6;
-  } else if (s_style.minute_ticks) {
-    inset += s_style.tick_length + 3;
-  }
-
-  for (int hour = 1; hour <= 12; hour++) {
-    const int i = hour - 1;
-    snprintf(s_numeral_text[i], sizeof(s_numeral_text[i]), "%d", hour);
-    LfNumeralInk *ink = &s_numeral_ink[i];
-    lf_numeral_ink(s_numeral_text[i], s_font->digits, ink);
-    // Lay out the visible ink, not the text box, so numerals sit evenly against the edges.
-    const int16_t hw = ink->width / 2, hh = ink->height / 2;
-    const int32_t angle = prv_clock_angle(hour, 12);
-    const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
-#if defined(PBL_ROUND)
-    const LfPoint p = lf_round_numeral_center(prv_lf(center), bounds.size.w / 2, inset, hw, hh, s, c);
-#else
-    const LfPoint p = lf_rect_numeral_center(prv_lf(center), bounds.size.w / 2, bounds.size.h / 2,
-                                             inset, hw, hh, s, c);
-#endif
-    s_numeral_origin[i] = GPoint(p.x - hw, p.y - hh);
-  }
-
-  // The hands stay clear of the numerals; without numerals, of the ticks and markers.
-  LfRect boxes[12];
-  const int count = s_settings.numerals ? 12 : 0;
-  for (int i = 0; i < count; i++) {
-    boxes[i] = (LfRect){s_numeral_origin[i].x, s_numeral_origin[i].y, s_numeral_ink[i].width,
-                        s_numeral_ink[i].height};
-  }
-#if defined(PBL_ROUND)
-  s_round_reach = lf_round_hand_reach(prv_lf(center), boxes, count, bounds.size.w / 2 - inset, LF_HAND_GAP);
-#else
-  lf_rect_hand_clearance(prv_lf(center), boxes, count, bounds.size.w / 2 - inset,
-                         bounds.size.h / 2 - inset, LF_HAND_GAP, &s_clear_hw, &s_clear_hh);
-#endif
-}
-
-static void prv_draw_ticks(GContext *ctx, GRect bounds) {
-  graphics_context_set_stroke_color(ctx, prv_color(LF_EL_TICKS));
-  for (int minute = 0; minute < 60; minute++) {
-    const bool on_hour = minute % 5 == 0;
-    if (on_hour && s_style.hour_markers) {
-      continue;  // drawn as a marker
-    }
-    if (!s_style.minute_ticks) {
-      continue;
-    }
-    const int32_t angle = prv_clock_angle(minute, 60);
-    graphics_context_set_stroke_width(ctx, on_hour ? 3 : 1);
-    graphics_draw_line(ctx, prv_edge_point(bounds, angle, s_style.edge_margin),
-                       prv_edge_point(bounds, angle, s_style.edge_margin + s_style.tick_length));
-  }
-  if (s_style.hour_markers) {
-    graphics_context_set_stroke_color(ctx, prv_color(LF_EL_MARKERS));
-    graphics_context_set_stroke_width(ctx, s_style.marker_width);
-    for (int hour = 0; hour < 12; hour++) {
-      const int32_t angle = prv_clock_angle(hour, 12);
-      graphics_draw_line(ctx, prv_edge_point(bounds, angle, s_style.edge_margin),
-                         prv_edge_point(bounds, angle, s_style.edge_margin + s_style.marker_length));
-    }
-  }
-}
-
-// Each digit is drawn on its own so that LogFace, not the font, sets the spacing inside 10, 11, 12.
-static void prv_draw_numerals(GContext *ctx) {
-  graphics_context_set_text_color(ctx, prv_color(LF_EL_NUMERALS));
-  for (int i = 0; i < 12; i++) {
-    const LfNumeralInk *ink = &s_numeral_ink[i];
-    for (int d = 0; d < ink->count; d++) {
-      const int digit = s_numeral_text[i][d] - '0';
-      const LfGlyphInk *g = &s_font->digits[digit];
-      const GRect box = GRect(s_numeral_origin[i].x + ink->pen_x[d], s_numeral_origin[i].y - ink->top,
-                              g->advance + g->width + 4, ink->top + ink->height + 12);
-      graphics_draw_text(ctx, s_digit_text[digit], s_numeral_font, box, GTextOverflowModeFill,
-                         GTextAlignmentLeft, NULL);
-    }
-#ifdef LF_DEBUG_INK
-    graphics_context_set_stroke_color(ctx, GColorRed); graphics_context_set_stroke_width(ctx, 1);
-    graphics_draw_rect(ctx, GRect(s_numeral_origin[i].x - 1, s_numeral_origin[i].y - 1, ink->width + 2, ink->height + 2));
-#endif
-  }
-}
-
-// Minute-hand reach along a direction; hour hands are a fixed fraction of it.
-static int16_t prv_reach(int32_t s, int32_t c) {
-#if defined(PBL_ROUND)
-  (void)s;
-  (void)c;
-  return s_round_reach;
-#else
-  return lf_rect_hand_reach(s_clear_hw, s_clear_hh, s, c);
-#endif
-}
-
-// Paints of a hand's parts: its frame and stems in the hand's color, its inside in the
-// interior color (lume unless set otherwise).
-static GColor prv_paint(uint8_t paint, GColor frame, GColor interior) {
-  return paint == LF_PAINT_LUME ? interior : frame;
-}
-
-static void prv_polygon(const LfHandPart *part, GPoint *points) {
-  for (int j = 0; j < part->count; j++) {
-    points[j] = prv_gp(part->points[j]);
-  }
+static void prv_layout(GRect bounds) {
+  s_screen = (LfScreen){.w = bounds.size.w, .h = bounds.size.h, .round = PBL_IF_ROUND_ELSE(true, false),
+                        .sin_fn = sin_lookup, .cos_fn = cos_lookup};
+  lf_face_layout(&s_screen, &s_settings, s_font->digits, &s_layout);
 }
 
 // Round-capped strokes from point to point make smooth joins.
-static void prv_stroke(GContext *ctx, const GPoint *points, int count, uint8_t width, GColor color) {
-  graphics_context_set_stroke_color(ctx, color);
-  graphics_context_set_stroke_width(ctx, width);
+static void prv_outline(GContext *ctx, const LfPoint *points, int count) {
   for (int j = 0; j < count; j++) {
-    graphics_draw_line(ctx, points[j], points[(j + 1) % count]);
+    graphics_draw_line(ctx, prv_gp(points[j]), prv_gp(points[(j + 1) % count]));
   }
 }
 
-static void prv_draw_parts(GContext *ctx, const LfHand *hand, GColor color, GColor interior) {
-  GPoint points[LF_HAND_MAX_POINTS];
-  if (s_settings.halo) {
-    // The halo first: the hand covers its inner half, leaving a narrow contrast line outside.
-    for (int i = 0; i < hand->halo_count; i++) {
-      prv_polygon(&hand->halos[i], points);
-      prv_stroke(ctx, points, hand->halos[i].count, LF_HALO_WIDTH, prv_color(LF_EL_CONTRAST));
+static void prv_run(GContext *ctx, const LfDisplayList *list) {
+  GPoint path_points[LF_HAND_MAX_POINTS];
+  for (int i = 0; i < list->op_count; i++) {
+    const LfOp *op = &list->ops[i];
+    const LfPoint *p = &list->points[op->first];
+    const GColor color = (GColor){.argb = op->color};
+    switch (op->kind) {
+      case LF_OP_RECT:
+        graphics_context_set_fill_color(ctx, color);
+        graphics_fill_rect(ctx, GRect(p[0].x, p[0].y, p[1].x, p[1].y), 0, GCornerNone);
+        break;
+      case LF_OP_LINE:
+        graphics_context_set_stroke_color(ctx, color);
+        graphics_context_set_stroke_width(ctx, op->width);
+        graphics_draw_line(ctx, prv_gp(p[0]), prv_gp(p[1]));
+        break;
+      case LF_OP_POLYGON: {
+        const int n = op->count < LF_HAND_MAX_POINTS ? op->count : LF_HAND_MAX_POINTS;
+        for (int j = 0; j < n; j++) {
+          path_points[j] = prv_gp(p[j]);
+        }
+        GPath path = {.num_points = n, .points = path_points};
+        graphics_context_set_fill_color(ctx, color);
+        gpath_draw_filled(ctx, &path);
+        break;
+      }
+      case LF_OP_OUTLINE:
+        graphics_context_set_stroke_color(ctx, color);
+        graphics_context_set_stroke_width(ctx, op->width);
+        prv_outline(ctx, p, op->count);
+        break;
+      case LF_OP_CIRCLE:
+        graphics_context_set_fill_color(ctx, color);
+        graphics_fill_circle(ctx, prv_gp(p[0]), op->value);
+        break;
+      case LF_OP_DIGIT:
+        graphics_context_set_text_color(ctx, color);
+        graphics_draw_text(ctx, s_digit_text[op->value], s_numeral_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
+                           GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+        break;
     }
   }
-  for (int i = 0; i < hand->count; i++) {
-    const LfHandPart *part = &hand->parts[i];
-    const GColor paint = prv_paint(part->fill, color, interior);
-    prv_polygon(part, points);
-    GPath path = {.num_points = part->count, .points = points};
-    graphics_context_set_fill_color(ctx, paint);
-    gpath_draw_filled(ctx, &path);
-    // With anti-aliasing a 1 px stroke softens the fill's stepped edge; without it, the stroke
-    // would only leave stray pixels along the edge, so crisp hands are fills alone.
-    if (part->stroke && LF_ANTIALIAS) {
-      prv_stroke(ctx, points, part->count, part->stroke, paint);
-    }
-  }
-}
-
-static void prv_draw_hand(GContext *ctx, GPoint center, LfHandKind kind, int32_t angle) {
-  const bool hour = kind == LF_HAND_HOUR;
-  const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
-  int16_t length = prv_reach(s, c);
-  if (kind == LF_HAND_HOUR) {
-    length = (int16_t)(length * LF_HOUR_REACH_PERMILLE / 1000);
-  }
-  const LfHandFill fill = (LfHandFill)(hour ? s_settings.hour_fill : s_settings.minute_fill);
-  lf_hand_build_window((LfHandShape)s_settings.hand_shape, kind, fill, (LfHandWidth)s_settings.hand_width,
-                       s_settings.window_from, s_settings.window_to, prv_lf(center), s, c, length, &s_hand);
-  prv_draw_parts(ctx, &s_hand, prv_color(hour ? LF_EL_HOUR : LF_EL_MINUTE),
-                 prv_color(hour ? LF_EL_HOUR_INTERIOR : LF_EL_MINUTE_INTERIOR));
-}
-
-static void prv_draw_second(GContext *ctx, GPoint center) {
-  const int32_t angle = TRIG_MAX_ANGLE * s_now.tm_sec / 60;
-  const int32_t s = sin_lookup(angle), c = cos_lookup(angle);
-  lf_second_build((LfSecondStyle)s_settings.seconds, prv_lf(center), s, c, prv_reach(s, c), &s_hand);
-  prv_draw_parts(ctx, &s_hand, prv_color(LF_EL_SECOND), prv_color(LF_EL_SECOND));
-}
-
-// Center pin: a fixed disc the hands run into, ringed in the contrast color. It is filled while
-// the phone is connected and an open ring when not; the ring's inside is the dial color, so it
-// reads as open even over the hands' roots. With a second hand it takes the second hand's color,
-// as the hub the second hand turns on.
-static void prv_draw_pin(GContext *ctx, GPoint center) {
-  graphics_context_set_fill_color(ctx, prv_color(LF_EL_CONTRAST));
-  graphics_fill_circle(ctx, center, LF_PIN_RADIUS + 1);
-  graphics_context_set_fill_color(ctx, prv_color(s_settings.seconds ? LF_EL_SECOND : LF_EL_PIN));
-  graphics_fill_circle(ctx, center, LF_PIN_RADIUS);
-  if (!s_bt_connected || LF_SHOW_DISCONNECTED) {
-    graphics_context_set_fill_color(ctx, prv_color(LF_EL_DIAL));
-    graphics_fill_circle(ctx, center, LF_PIN_RADIUS - 2);
-  }
-}
-
-// Quiet Time icon: a small crescent moon between the center and 9, under the hands.
-static void prv_draw_quiet_icon(GContext *ctx, GPoint center) {
-#if defined(PBL_ROUND)
-  const int16_t room = s_round_reach;
-#else
-  const int16_t room = s_clear_hw;
-#endif
-  const GPoint p = GPoint(center.x - room / 2, center.y);
-  graphics_context_set_fill_color(ctx, prv_color(LF_EL_QUIET));
-  graphics_fill_circle(ctx, p, 7);
-  graphics_context_set_fill_color(ctx, prv_color(LF_EL_DIAL));
-  graphics_fill_circle(ctx, GPoint(p.x + 4, p.y - 3), 6);
 }
 
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
-  const GRect bounds = layer_get_bounds(layer);
-  const GPoint center = grect_center_point(&bounds);
-
-  graphics_context_set_fill_color(ctx, prv_color(LF_EL_DIAL));
-  graphics_fill_rect(ctx, bounds, 0, GCornerNone);
+  (void)layer;
   graphics_context_set_antialiased(ctx, LF_ANTIALIAS);
-
-  prv_draw_ticks(ctx, bounds);
-  if (s_settings.numerals) {
-    prv_draw_numerals(ctx);
+  const LfFaceState state = {
+    .hour = s_now.tm_hour, .minute = s_now.tm_min, .second = s_now.tm_sec,
+    .connected = s_bt_connected && !LF_SHOW_DISCONNECTED,
+    .quiet = LF_SHOW_QUIET || quiet_time_is_active(),
+    .antialias = LF_ANTIALIAS,
+  };
+  lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state, &s_list);
+  prv_run(ctx, &s_list);
+#ifdef LF_DEBUG_INK
+  graphics_context_set_stroke_color(ctx, GColorRed);
+  graphics_context_set_stroke_width(ctx, 1);
+  for (int i = 0; i < 12; i++) {
+    graphics_draw_rect(ctx, GRect(s_layout.origin[i].x - 1, s_layout.origin[i].y - 1,
+                                  s_layout.ink[i].width + 2, s_layout.ink[i].height + 2));
   }
-  if (s_settings.quiet_icon && (LF_SHOW_QUIET || quiet_time_is_active())) {
-    prv_draw_quiet_icon(ctx, center);
-  }
-
-  prv_draw_hand(ctx, center, LF_HAND_HOUR, lf_hour_angle(s_now.tm_hour, s_now.tm_min));
-  prv_draw_hand(ctx, center, LF_HAND_MINUTE, lf_minute_angle(s_now.tm_min, 0));
-  if (s_settings.seconds) {
-    prv_draw_second(ctx, center);
-  }
-  prv_draw_pin(ctx, center);
+#endif
 }
 
 static void prv_vibe(const uint32_t *segments, int count) {
@@ -405,7 +211,7 @@ static void prv_apply_layout(GRect bounds) {
     s_loaded_font = font_index;
     s_loaded_size = size;
   }
-  prv_layout_numerals(bounds);
+  prv_layout(bounds);
 }
 
 static void prv_subscribe_ticks(void) {
