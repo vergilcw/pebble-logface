@@ -80,29 +80,37 @@ int16_t lf_slot_offset(LfSlot slot, LfRect home, const LfHandPart *outlines, int
   if (!moved && at_home <= LF_SLOT_COVER_PERMILLE) {
     return 0;          // only grazed at home
   }
-  // The nearest spot that is clear, from where the text is now. A moved text keeps to its side
-  // and steps along: it never hops across to the other side, even when a hand catches up with
-  // it (then it takes the least covered spot on its side, or home, until the hand has passed).
-  // Of two spots as near, the one the hands are moving away from (they turn clockwise:
-  // rightwards past the top slot, downwards past the right one, upwards past the left one).
+  // The nearest clear spot, from where the text is now. A moved text keeps to its side and steps
+  // along. Of two spots as near, the one the hands are moving away from (they turn clockwise:
+  // rightwards past the top slot, downwards past the right one, upwards past the left one), so
+  // it isn't in their way again a minute later.
   const int16_t from = moved ? previous : 0;
   const int16_t away = slot == LF_SLOT_LEFT ? 1 : -1;
   int16_t best = 0;
   int best_cover = at_home;
-  for (int16_t d = LF_SLOT_STEP; d <= 2 * reach; d += LF_SLOT_STEP) {
-    const int16_t tries[2] = {(int16_t)(from + away * d), (int16_t)(from - away * d)};
-    for (int k = 0; k < 2; k++) {
-      const int16_t o = tries[k];
-      if (o < -reach || o > reach || (moved && ((o > 0 && from < 0) || (o < 0 && from > 0)))) {
-        continue;
-      }
-      const int cover = o == 0 ? at_home : lf_box_cover(prv_shift(slot, home, o), outlines, count);
-      if (cover <= LF_SLOT_COVER_PERMILLE) {
-        return o;
-      }
-      if (cover < best_cover) {
-        best_cover = cover;
-        best = o;
+  for (int pass = 0; pass < 2; pass++) {
+    // Pass 0 keeps a moved text on its side. Only if no spot there is clear does pass 1 let it
+    // cross to the other side, the nearest clear spot from home: being readable comes first.
+    if (pass == 1 && !moved) {
+      break;
+    }
+    const int16_t start = pass ? 0 : from;
+    for (int16_t d = LF_SLOT_STEP; d <= 2 * reach; d += LF_SLOT_STEP) {
+      const int16_t tries[2] = {(int16_t)(start + away * d), (int16_t)(start - away * d)};
+      for (int k = 0; k < 2; k++) {
+        const int16_t o = tries[k];
+        const bool across = moved && ((o > 0 && from < 0) || (o < 0 && from > 0));
+        if (o < -reach || o > reach || (pass == 0 && across)) {
+          continue;
+        }
+        const int cover = o == 0 ? at_home : lf_box_cover(prv_shift(slot, home, o), outlines, count);
+        if (cover <= LF_SLOT_COVER_PERMILLE) {
+          return o;
+        }
+        if (cover < best_cover) {
+          best_cover = cover;
+          best = o;
+        }
       }
     }
   }

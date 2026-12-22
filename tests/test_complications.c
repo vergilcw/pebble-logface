@@ -87,7 +87,8 @@ static void test_avoidance(void) {
 }
 
 // A hand sweeping across the top slot, a pixel a minute, as the minute hand does near 12: the
-// text steps aside and back, a few pixels at a time, and never hops across to the other side.
+// text stays readable throughout, steps a few pixels at a time, and crosses to the other side at
+// most once (when the hand catches up with it).
 static void test_sweep(void) {
   const LfRect top = {84, 40, 32, 15};
   int16_t offset = 0;
@@ -95,9 +96,8 @@ static void test_sweep(void) {
   for (int16_t x = 60; x <= 140; x++) {
     const LfHandPart hand = bar(x, 0, (int16_t)(x + 10), 114);
     const int16_t next = lf_slot_offset(LF_SLOT_TOP, top, &hand, 1, offset);
-    // Never worse off than at home.
     const LfRect at = {(int16_t)(top.x + next), top.y, top.w, top.h};
-    EXPECT_EQ(lf_box_cover(at, &hand, 1) <= lf_box_cover(top, &hand, 1), 1);
+    EXPECT_EQ(lf_box_cover(at, &hand, 1) <= LF_SLOT_COVER_PERMILLE, 1);
     const int16_t step = next > offset ? next - offset : offset - next;
     if (step > 4) {
       jumps++;
@@ -107,7 +107,7 @@ static void test_sweep(void) {
     }
     offset = next;
   }
-  EXPECT_EQ(flips, 0);    // never hops across
+  EXPECT_EQ(flips <= 1, 1);
   EXPECT_EQ(jumps <= 3, 1);
   EXPECT_EQ(offset, 0);   // home once the hand has passed
 }

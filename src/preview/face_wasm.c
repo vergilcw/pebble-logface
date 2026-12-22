@@ -25,13 +25,13 @@ int lf_preview_glyph_size(void) { return (int)sizeof(LfGlyphInk); }
 
 // Draws the face; returns the number of operations, or -1 if the settings bytes are not valid.
 int lf_preview_draw(int w, int h, int round, int theme, int font_count, int hour, int minute,
-                    int second, int connected, int quiet, int antialias) {
+                    int second, int connected, int antialias) {
   if (!lf_settings_decode(s_settings_bytes, LF_SETTINGS_SIZE, font_count, &s_settings)) {
     return -1;
   }
   const LfScreen screen = {(int16_t)w, (int16_t)h, round != 0, lf_js_sin, lf_js_cos};
   const LfFaceState state = {(uint8_t)hour, (uint8_t)minute, (uint8_t)second, connected != 0,
-                             quiet != 0, antialias != 0};
+                             antialias != 0};
   lf_face_layout(&screen, &s_settings, s_digits, &s_layout);
   lf_face_draw(&screen, &s_settings, (LfThemeId)theme, s_digits, &s_layout, &state, NULL, &s_list);
   return s_list.op_count;

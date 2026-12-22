@@ -27,7 +27,7 @@ does not copy any other watch face's code, artwork, name or font files.
 |----|-------------|----------|
 | D1 | Hour and minute hands, each with independent color and width/style | Must |
 | D2 | Optional second hand (off by default): a narrow needle, straight, with a diamond tip or with a set-back circle; while it is on, the center pin takes its color | Must |
-| D3 | Hour markers: none · lines · dots · **triangles** · numerals | Must |
+| D3 | Hour markers: none · lines · dots · **triangles** · numerals; more styles in D14 | Must |
 | D4 | Numerals: all 12 · cardinal (12/3/6/9) · none | Must |
 | D5 | **Minute ticks** mode: off · all · **current 5-minute segment only** · all, with the current 5-minute segment emphasized; independent color | Must |
 | D6 | Font choice for numerals from a set of legible, openly licensed fonts (or Pebble system fonts). Chosen in settings with three menus: **font**, **weight** (standard · bold, where the font has a designed bold) and **size** (Round 2: 21 · 24 · 27 px digits) | Must |
@@ -37,6 +37,8 @@ does not copy any other watch face's code, artwork, name or font files.
 | D10 | Marker line weight: thin · thick | Must |
 | D12 | Hand shapes (Standard · Paddle · Sword · Baton · Alpha · Dauphine · Pencil), each with a fill (solid · hollow with a transparent window · lume), a window span in percent of the hand's length from the pivot (default 10–75 %, the outer end solid; pill-shaped on round-tipped hands, straight-ended on the others), a width (small · medium · large) and an outline color; an optional narrow contrast halo (black · white) around the hands and the center pin; optional thin stem between the pivot and the hand body; fill chosen per hand | Should |
 | D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
+| D14 | **Hour marker styles** (pilot and diver dial vocabulary, in LogFace's own drawing): baton (bar), **lume rectangle** (an outlined bar filled with the lume color), round lume dot, **triangle**, double baton, none; with numerals or instead of them on Pebble Time 2 | Should |
+| D15 | **Noon marker** distinct from the others: same as the rest · larger · inverted triangle · triangle with two dots (pilot) · double baton; optionally emphasized cardinals (3, 6, 9) | Should |
 | D13 | Pebble Time 2: optional single-minute ticks between the numerals (no 5-minute markers) to read the minute where hands point into the corners; a tick that would collide with a numeral is left out, so about 4 ticks show in each corner gap and about 3 along the left and right edges | Should |
 
 ### 3.2 Center & status
@@ -52,15 +54,17 @@ does not copy any other watch face's code, artwork, name or font files.
 | ID | Requirement | Priority |
 |----|-------------|----------|
 | C1 | **Four complication slots** inside the numerals: top, right, bottom and left, each midway between the center pin and its numeral (12, 3, 6, 9). Defaults: temperature at the top, weekday + date on the right, heart rate on the left, steps at the bottom. Corner slots on Time 2 may follow | Must |
-| C2 | **Hand avoidance, subtle only:** only the left and right slots move (up or down, at most 16 px) and the top slot (sideways, at most 24 px) while its text is at most 4 characters; the bottom slot never moves, and the hands may cover it. A slot stays home while the hour and minute hands only graze it, moves the **smallest distance** that clears them (of two equally near spots, the one the hands are moving away from), stays put while that still works, returns home only once home is clear, and **never hops across** to its other side: if a hand catches up with it, it takes the least covered spot on its side, or home, until the hand has passed. Never swaps slots. Recomputed once per minute; no animation | Must |
+| C2 | **Hand avoidance, subtle only:** only the left and right slots move (up or down, at most 16 px) and the top slot (sideways, at most 24 px) while its text is at most 4 characters; the bottom slot never moves, and the hands may cover it. A slot stays home while the hour and minute hands only graze it, moves the **smallest distance** that clears them (of two equally near spots, the one the hands are moving away from), stays put while that still works, and returns home only once home is clear. It keeps to its side, stepping along; only when no spot on its side is clear (the minute hand catching up with it) does it cross to the other side, the nearest clear spot from home: **readable first**, then still. Small badges move with their text; a badge whose text stays put (a long top text) moves on its own to stay visible. Never swaps slots. Recomputed once per minute; no animation | Must |
 | C2a | Coverage measure: the share of the text's ink box (its capitals and digits plus a 2 px margin, not the font's taller text box) inside the hands' outer outlines; a text moves once more than 2 % of that box is covered. Tuning constants in `src/c/core/complications.h`, covered by unit tests and a 12-hour simulation | Must |
-| C3 | Complication types: current temperature (+ condition icon), weekday + date, date, weekday, steps (switching to last night's sleep after waking), **heart rate**, distance, active calories, battery %, second time zone, sunrise/sunset | Must (temp, date, steps, HR) / Should (rest) |
+| C3 | Complication types: current temperature (+ condition icon), weekday + date, date, weekday, steps (switching to last night's sleep after waking), **heart rate** (with a heart before the number), distance, active calories, watch battery % (always shown, as text), second time zone, sunrise/sunset | Must (temp, date, steps, HR) / Should (rest) |
 | C4 | Heart rate only offered on watches with a heart-rate sensor (Pebble Time 2; Pebble Round 2 has none, so its left slot shows the watch battery by default); uses the system's sampling, never forces faster sampling | Must |
 | C5 | Weather: °C/°F; cached on the watch; stale data marked; graceful offline | Must |
 | C6 | Weather source swappable (phone-side fetch today; Pebble Weather plugin when it is out of preview) | Should |
 | C7 | Each complication has its own color; complication text size: small · large | Must |
-| C8 | **Low-battery icon** (separate from the 4 complications): a battery outline with 3 segments inside, shown only at or below 30%: 3 segments at 21–30%, 2 at 11–20%, 1 at 10% or less. Own color; threshold configurable | Must |
+| C8 | **Low-battery icon**, a fifth indicator separate from the 4 slots: a battery outline with 3 segments inside, shown only at or below 30%: 3 segments at 21–30%, 2 at 11–20%, 1 at 10% or less. Pebble Time 2: the top-right corner, which the hands never reach; Pebble Round 2: below the left slot's text, moving with it. Hidden while a slot shows the battery as text. Own color; threshold configurable | Must |
 | C9 | While charging, the battery icon shows a charging mark regardless of level | Should |
+| C12 | **Complications stay short:** at most 6 characters of text (plus an icon); longer readings are cut | Must |
+| C13 | **Complication font:** a narrow one, so "MON 22" doesn't crowd the side slots; chosen from a few narrow faces (see the comparison in ADR 0007) | Should |
 | C10 | **The Pebble app's complication preferences:** any slot can show one of the readings the user ranked in the Pebble app (Settings → Plugins → Complications, up to five), read from `preferences/complications` on the phone. See ADR 0007 (proposed) | Should |
 | C11 | Readings from the phone (weather, plugin readings) are kept on the watch with their age, shown as stale after their validity, and kept across restarts, so the face works without the phone | Must |
 
@@ -123,8 +127,8 @@ The shipped default look (the "Classic Light" theme). Colors are Pebble palette 
 | Hour hand | Outlined (hollow center), thick, rounded ends |
 | Minute hand | Solid, longer and thinner than the hour hand |
 | Complications | Top: **current temperature** · Right: weekday + date · Left: heart rate (Round 2: watch battery) · Bottom: steps · hand avoidance on (small shifts, never hops or swaps) |
-| Low-battery icon | Top-right (rect) / near 12 inside the numerals (round) |
-| Quiet Time icon | On; left of center, between center and 9 |
+| Low-battery icon | At or below 30%: top-right corner (rect) / below the left slot (round) |
+| Quiet Time icon | On; a small moon below the top slot's text, moving to stay visible |
 | Hand stems | On for both hands (thin stem from the pivot, then the hand body) |
 
 ## 6. Out of scope (v1)

@@ -17,7 +17,7 @@ for f in lf_preview_settings_buffer lf_preview_settings_size lf_preview_digits_b
          lf_preview_glyph_size lf_preview_draw lf_preview_ops lf_preview_points lf_preview_op_size; do
   exports="$exports -Wl,--export=$f"
 done
-core="src/c/core/face.c src/c/core/hands.c src/c/core/dial_layout.c src/c/core/numeral_layout.c
+core="src/c/core/face.c src/c/core/complications.c src/c/core/icons.c src/c/core/hands.c src/c/core/dial_layout.c src/c/core/numeral_layout.c
       src/c/core/settings.c src/c/core/theme.c src/c/core/clock_math.c"
 # shellcheck disable=SC2086
 "${CLANG:-clang}" --target=wasm32 -std=c99 -O2 -nostdlib -Wall -Wextra -Werror \

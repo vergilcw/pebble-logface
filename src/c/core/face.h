@@ -9,6 +9,7 @@
 #include "complications.h"
 #include "dial_layout.h"
 #include "hands.h"
+#include "icons.h"
 #include "numeral_layout.h"
 #include "settings.h"
 #include "theme.h"
@@ -27,7 +28,6 @@ typedef struct {
 typedef struct {
   uint8_t hour, minute, second;
   bool connected;         // the phone: a filled pin, else an open ring
-  bool quiet;             // Quiet Time is on (the icon shows if the settings allow it)
   bool antialias;         // the drawing context smooths strokes; then fills get a soft edge stroke
 } LfFaceState;
 
@@ -43,13 +43,21 @@ typedef struct {
 void lf_face_layout(const LfScreen *screen, const LfSettings *settings, const LfGlyphInk digits[10],
                     LfFaceLayout *out);
 
-// What the complication slots show (C1, C2): text per slot, measured by the app in the
-// complication font, and where hand avoidance has put it.
+// What the complication slots show (C1, C2, C8): per slot a text (with an optional icon before
+// it, such as the heart before a heart rate) and an optional small badge centred below it (the
+// Quiet Time moon under the top slot; on Pebble Round 2 the low-battery icon under the left
+// one), and where hand avoidance has put them. Pebble Time 2 shows its low-battery icon in the
+// top-right corner instead, which the hands never reach.
 #define LF_COMP_TEXT 16
+#define LF_COMP_MAX_CHARS 6                 // complications stay short (C12)
 typedef struct {
-  char text[LF_SLOT_COUNT][LF_COMP_TEXT];   // UTF-8; empty: the slot is off
-  LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h
+  char text[LF_SLOT_COUNT][LF_COMP_TEXT];   // UTF-8; empty: no text
+  LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h, as the app measured it
+  uint8_t icon[LF_SLOT_COUNT];              // LfIcon before the text
+  uint8_t badge[LF_SLOT_COUNT];             // LfIcon centred below the text
+  uint8_t corner;                           // LfIcon in the top-right corner (Pebble Time 2)
   int16_t offset[LF_SLOT_COUNT];            // from home, along the slot's axis; kept between minutes
+  int16_t badge_offset[LF_SLOT_COUNT];      // a badge's own offset, while its text stays put
   int16_t ink_top, ink_height;              // the font's capitals and digits within its text box
 } LfComplications;
 
@@ -68,6 +76,7 @@ typedef enum {
   LF_OP_DIGIT,      // the digit `value` in the numeral font, its text box at points[0] (x, y) and
                     // points[1] (w, h)
   LF_OP_TEXT,       // complication `value`'s text, centred in the box points[0] (x, y), points[1] (w, h)
+  LF_OP_ICON,       // the LfIcon `value`, its top-left pixel at points[0]
 } LfOpKind;
 
 typedef struct {

@@ -5,7 +5,7 @@
 // Four slots sit inside the numerals: top, right, bottom and left. A slot's text stays at its
 // home while the hands cover it only slightly. Once they cover more, it slides the smallest
 // distance that clears them, along one axis and within a small bound, and goes back home once
-// home is clear again. Only the left and right slots move (up or down), and the top slot
+// home is clear again. Texts are at most 6 characters (C12). Only the left and right slots move (up or down), and the top slot
 // (sideways) while its text is short; the bottom slot never moves, the hands may cover it.
 // Placement is worked out once a minute, from the hour and minute hands only: the second hand
 // passes too quickly to matter.
@@ -46,6 +46,7 @@ int lf_box_cover(LfRect box, const LfHandPart *outlines, int count);
 // reach (LF_SLOT_MAX_OFFSET, LF_SLOT_MAX_OFFSET_TOP) that clears the hands, trying both
 // directions; if none does, the least covered, when that is clearly better. `previous` is last
 // minute's offset: a moved box stays where it is while that still works and home isn't clear, so
-// it doesn't flicker, and when it must move again it takes the nearest clear spot from where it
-// is on the same side: it steps along and never hops across to the other side.
+// it doesn't flicker, and when it must move again it takes the nearest clear spot on the same
+// side, stepping along. Only when no spot on its side is clear does it cross to the other side
+// (a hand catching up with it): readable first, then still.
 int16_t lf_slot_offset(LfSlot slot, LfRect home, const LfHandPart *outlines, int count, int16_t previous);

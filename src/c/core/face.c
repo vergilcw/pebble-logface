@@ -214,14 +214,34 @@ static int prv_chars(const char *text) {
   return n;
 }
 
-// A slot's ink at home, with two pixels' margin around it: capitals and digits, centred on the
-// slot's home point. Hand avoidance looks at this, not at the font's taller text box.
+// Texts and badges are placed by their ink with a margin around it: capitals and digits, not the
+// font's taller text box. Hand avoidance looks at these boxes.
 #define LF_COMP_MARGIN 2
 #define LF_COMP_PIN_GAP 6       // clear space around the center pin
-static LfRect prv_slot_ink(const LfScreen *screen, const LfFaceLayout *layout, const LfComplications *comps,
-                           LfSlot slot) {
+#define LF_ICON_GAP 2           // between an icon and its text
+#define LF_BADGE_GAP 1          // between a text's box and its badge's
+#define LF_CORNER_INSET 4       // the Pebble Time 2 corner icon from the screen's edges
+
+static LfRect prv_union(LfRect a, LfRect b) {
+  const int16_t x0 = a.x < b.x ? a.x : b.x, y0 = a.y < b.y ? a.y : b.y;
+  const int16_t x1 = a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w;
+  const int16_t y1 = a.y + a.h > b.y + b.h ? a.y + a.h : b.y + b.h;
+  return (LfRect){x0, y0, (int16_t)(x1 - x0), (int16_t)(y1 - y0)};
+}
+
+static LfRect prv_shift(LfSlot slot, LfRect box, int16_t offset) {
+  if (slot == LF_SLOT_TOP || slot == LF_SLOT_BOTTOM) {
+    box.x += offset;
+  } else {
+    box.y += offset;
+  }
+  return box;
+}
+
+// The slot's home point: on the axis through its numeral (12, 3, 6 or 9), midway between the
+// center pin's surroundings and the numeral's inner edge.
+static LfPoint prv_slot_home(const LfScreen *screen, const LfFaceLayout *layout, LfSlot slot) {
   const LfPoint center = prv_center(screen);
-  // How far the slot's numeral's inner edge is from the center: 12, 3, 6 or 9.
   static const int8_t numeral[LF_SLOT_COUNT] = {11, 2, 5, 8};
   const int i = numeral[slot];
   int16_t outer;
@@ -237,9 +257,40 @@ static LfRect prv_slot_ink(const LfScreen *screen, const LfFaceLayout *layout, c
     outer = screen->round ? layout->round_reach
                           : (slot == LF_SLOT_TOP || slot == LF_SLOT_BOTTOM ? layout->clear_hh : layout->clear_hw);
   }
-  const LfPoint c = lf_slot_home(center, LF_PIN_RADIUS + LF_COMP_PIN_GAP, outer, slot);
-  const int16_t w = comps->size[slot].x + 2 * LF_COMP_MARGIN, h = comps->ink_height + 2 * LF_COMP_MARGIN;
+  return lf_slot_home(center, LF_PIN_RADIUS + LF_COMP_PIN_GAP, outer, slot);
+}
+
+// Width of a slot's line: its icon, then its text.
+static int16_t prv_line_width(const LfComplications *comps, int slot) {
+  const LfIconBitmap *icon = lf_icon((LfIcon)comps->icon[slot]);
+  int16_t w = comps->text[slot][0] ? comps->size[slot].x : 0;
+  if (icon) {
+    w = (int16_t)(w + icon->w + (w ? LF_ICON_GAP : 0));
+  }
+  return w;
+}
+
+// A slot's line (icon and text) at home, with its margin; empty (zero size, at home) if the slot
+// has no text.
+static LfRect prv_line_box(const LfScreen *screen, const LfFaceLayout *layout, const LfComplications *comps,
+                           LfSlot slot) {
+  const LfPoint c = prv_slot_home(screen, layout, slot);
+  const int16_t lw = prv_line_width(comps, slot);
+  if (!lw) {
+    return (LfRect){c.x, c.y, 0, 0};
+  }
+  const int16_t w = lw + 2 * LF_COMP_MARGIN, h = comps->ink_height + 2 * LF_COMP_MARGIN;
   return (LfRect){c.x - w / 2, c.y - h / 2, w, h};
+}
+
+// The badge's box below a line (centred on it), or at the line's place if the line is empty.
+static LfRect prv_badge_box(LfRect line, const LfIconBitmap *badge) {
+  const int16_t w = badge->w + 2 * LF_COMP_MARGIN, h = badge->h + 2 * LF_COMP_MARGIN;
+  const int16_t cx = line.x + line.w / 2;
+  if (!line.w) {
+    return (LfRect){cx - w / 2, line.y - h / 2, w, h};
+  }
+  return (LfRect){cx - w / 2, line.y + line.h + LF_BADGE_GAP, w, h};
 }
 
 void lf_face_place_complications(const LfScreen *screen, const LfSettings *settings,
@@ -257,44 +308,67 @@ void lf_face_place_complications(const LfScreen *screen, const LfSettings *setti
     }
   }
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    if (!comps->text[slot][0] || !lf_slot_moves((LfSlot)slot, prv_chars(comps->text[slot]))) {
-      comps->offset[slot] = 0;
-      continue;
+    const LfIconBitmap *badge = lf_icon((LfIcon)comps->badge[slot]);
+    const LfRect line = prv_line_box(screen, layout, comps, (LfSlot)slot);
+    const int chars = prv_chars(comps->text[slot]) + (comps->icon[slot] ? 1 : 0);
+    int16_t offset = 0, badge_offset = 0;
+    if (line.w && lf_slot_moves((LfSlot)slot, chars)) {
+      // Text and badge move together.
+      const LfRect unit = badge ? prv_union(line, prv_badge_box(line, badge)) : line;
+      offset = lf_slot_offset((LfSlot)slot, unit, outlines, count, comps->offset[slot]);
+    } else if (badge && slot != LF_SLOT_BOTTOM) {
+      // The text stays put (or there is none): the small badge moves on its own to stay visible.
+      badge_offset = lf_slot_offset((LfSlot)slot, prv_badge_box(line, badge), outlines, count,
+                                    comps->badge_offset[slot]);
     }
-    comps->offset[slot] = lf_slot_offset((LfSlot)slot, prv_slot_ink(screen, layout, comps, (LfSlot)slot),
-                                         outlines, count, comps->offset[slot]);
+    comps->offset[slot] = offset;
+    comps->badge_offset[slot] = badge_offset;
+  }
+}
+
+static void prv_icon(LfBuild *b, uint8_t color, LfIcon icon, LfPoint at) {
+  LfOp *op = prv_op(b, LF_OP_ICON, color, 0, 1);
+  if (op) {
+    op->value = (int16_t)icon;
+    prv_points(b, op)[0] = at;
   }
 }
 
 static void prv_complications(LfBuild *b, const LfFaceLayout *layout, const LfComplications *comps) {
   const uint8_t color = prv_color(b, LF_EL_NUMERALS);
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    if (!comps->text[slot][0]) {
-      continue;
+    const LfRect line = prv_shift((LfSlot)slot, prv_line_box(b->screen, layout, comps, (LfSlot)slot),
+                                  comps->offset[slot]);
+    int16_t x = line.x + LF_COMP_MARGIN;
+    const LfIconBitmap *icon = lf_icon((LfIcon)comps->icon[slot]);
+    if (line.w && icon) {
+      // Centred on the capitals.
+      prv_icon(b, color, (LfIcon)comps->icon[slot],
+               (LfPoint){x, line.y + LF_COMP_MARGIN + (comps->ink_height - icon->h) / 2});
+      x = (int16_t)(x + icon->w + LF_ICON_GAP);
     }
-    LfRect ink = prv_slot_ink(b->screen, layout, comps, (LfSlot)slot);
-    if (slot == LF_SLOT_TOP || slot == LF_SLOT_BOTTOM) {
-      ink.x += comps->offset[slot];
-    } else {
-      ink.y += comps->offset[slot];
+    if (line.w && comps->text[slot][0]) {
+      // The font's text box around the ink.
+      LfOp *op = prv_op(b, LF_OP_TEXT, color, 0, 2);
+      if (op) {
+        op->value = (int16_t)slot;
+        prv_points(b, op)[0] = (LfPoint){x, line.y + LF_COMP_MARGIN - comps->ink_top};
+        prv_points(b, op)[1] = comps->size[slot];
+      }
     }
-    // The font's text box around that ink.
-    LfOp *op = prv_op(b, LF_OP_TEXT, color, 0, 2);
-    if (op) {
-      op->value = (int16_t)slot;
-      prv_points(b, op)[0] = (LfPoint){ink.x + LF_COMP_MARGIN, ink.y + LF_COMP_MARGIN - comps->ink_top};
-      prv_points(b, op)[1] = comps->size[slot];
+    const LfIconBitmap *badge = lf_icon((LfIcon)comps->badge[slot]);
+    if (badge) {
+      const LfRect box = prv_shift((LfSlot)slot, prv_badge_box(line, badge), comps->badge_offset[slot]);
+      const LfElement el = comps->badge[slot] == LF_ICON_MOON ? LF_EL_QUIET : LF_EL_NUMERALS;
+      prv_icon(b, prv_color(b, el), (LfIcon)comps->badge[slot],
+               (LfPoint){box.x + LF_COMP_MARGIN, box.y + LF_COMP_MARGIN});
     }
   }
-}
-
-// Quiet Time icon: a small crescent moon between the center and 9, under the hands.
-static void prv_quiet_icon(LfBuild *b, const LfFaceLayout *layout) {
-  const LfPoint center = prv_center(b->screen);
-  const int16_t room = b->screen->round ? layout->round_reach : layout->clear_hw;
-  const LfPoint p = {center.x - room / 2, center.y};
-  prv_circle(b, prv_color(b, LF_EL_QUIET), p, 7);
-  prv_circle(b, prv_color(b, LF_EL_DIAL), (LfPoint){p.x + 4, p.y - 3}, 6);
+  const LfIconBitmap *corner = lf_icon((LfIcon)comps->corner);
+  if (corner && !b->screen->round) {
+    prv_icon(b, color, (LfIcon)comps->corner,
+             (LfPoint){b->screen->w - LF_CORNER_INSET - corner->w, LF_CORNER_INSET});
+  }
 }
 
 // Minute-hand reach along a direction; hour hands are a fixed fraction of it.
@@ -384,9 +458,6 @@ void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId 
   }
   if (comps) {
     prv_complications(&b, layout, comps);
-  }
-  if (settings->quiet_icon && state->quiet) {
-    prv_quiet_icon(&b, layout);
   }
   prv_hand(&b, layout, LF_HAND_HOUR, lf_hour_angle(state->hour, state->minute), state->antialias);
   prv_hand(&b, layout, LF_HAND_MINUTE, lf_minute_angle(state->minute, 0), state->antialias);

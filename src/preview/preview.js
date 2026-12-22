@@ -67,7 +67,7 @@
 
   // The face's display list for settings bytes (src/pkjs/settings.js encode()) and a moment.
   // options: platform ('emery'|'gabbro'), theme ('light'|'dark'|'night'), hour, minute, second,
-  // connected, quiet, antialias.
+  // connected, antialias.
   Preview.prototype.displayList = function (bytes, options) {
     var o = options || {}, x = this.x;
     var screen = PLATFORMS[o.platform] || PLATFORMS.emery;
@@ -89,7 +89,7 @@
     var count = x.lf_preview_draw(screen.w, screen.h, screen.round ? 1 : 0, THEMES[o.theme] || 0,
                                   this.fonts.length, o.hour === undefined ? 10 : o.hour,
                                   o.minute === undefined ? 9 : o.minute, o.second || 0,
-                                  o.connected === false ? 0 : 1, o.quiet ? 1 : 0,
+                                  o.connected === false ? 0 : 1,
                                   o.antialias === false ? 0 : 1);
     if (count < 0) throw new Error('settings bytes not accepted');
     view = new DataView(x.memory.buffer);

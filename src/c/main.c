@@ -39,6 +39,9 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #ifndef LF_COMPLICATIONS
 #define LF_COMPLICATIONS 0
 #endif
+// The low-battery icon shows at or below this charge (C8); LF_SHOW_BATTERY=<percent> fakes a
+// level for screenshots.
+#define LF_BATTERY_THRESHOLD 30
 
 // Anti-aliasing (blended edge pixels) for every drawing pass; LF_ANTIALIAS=0 draws crisp edges.
 #ifndef LF_ANTIALIAS
@@ -123,6 +126,26 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         graphics_draw_text(ctx, s_comps.text[op->value], s_comp_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
                            GTextOverflowModeFill, GTextAlignmentCenter, NULL);
         break;
+      case LF_OP_ICON: {
+        // A pixel picture, drawn a row's runs at a time.
+        const LfIconBitmap *icon = lf_icon((LfIcon)op->value);
+        graphics_context_set_fill_color(ctx, color);
+        for (int y = 0; icon && y < icon->h; y++) {
+          for (int x = 0; x < icon->w;) {
+            if (!lf_icon_pixel(icon, x, y)) {
+              x++;
+              continue;
+            }
+            int run = 1;
+            while (lf_icon_pixel(icon, x + run, y)) {
+              run++;
+            }
+            graphics_fill_rect(ctx, GRect(p[0].x + x, p[0].y + y, run, 1), 0, GCornerNone);
+            x += run;
+          }
+        }
+        break;
+      }
       case LF_OP_DIGIT:
         graphics_context_set_text_color(ctx, color);
         graphics_draw_text(ctx, s_digit_text[op->value], s_numeral_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
@@ -141,47 +164,89 @@ static void prv_thousands(char *out, size_t size, int value) {
   }
 }
 
-// The complications' texts: date on the right, steps at the bottom, heart rate on the left
-// (the watch battery on watches without a heart-rate sensor), the temperature at the top once
-// the phone sends it.
+// Cuts a UTF-8 text to LF_COMP_MAX_CHARS characters (C12).
+static void prv_limit(char *text) {
+  int chars = 0;
+  for (char *c = text; *c; c++) {
+    if (((unsigned char)*c & 0xC0) != 0x80 && ++chars > LF_COMP_MAX_CHARS) {
+      *c = '\0';
+      return;
+    }
+  }
+}
+
+// The battery level for the low-battery icon; LF_SHOW_BATTERY=<percent> fakes one for screenshots.
+static BatteryChargeState prv_battery(void) {
+  BatteryChargeState state = battery_state_service_peek();
+#ifdef LF_SHOW_BATTERY
+  state.charge_percent = LF_SHOW_BATTERY;
+  state.is_charging = false;
+#endif
+  return state;
+}
+
+// The complications: date on the right, steps at the bottom, heart rate on the left (the watch
+// battery as text on watches without a heart-rate sensor), the temperature at the top once the
+// phone sends it; the Quiet Time moon under the top slot; the low-battery icon (C8) in Pebble
+// Time 2's top-right corner, or under Pebble Round 2's left slot.
 static void prv_comp_texts(void) {
   memset(s_comps.text, 0, sizeof(s_comps.text));
-  if (!LF_COMPLICATIONS) {
-    return;
-  }
+  memset(s_comps.icon, 0, sizeof(s_comps.icon));
+  memset(s_comps.badge, 0, sizeof(s_comps.badge));
+  s_comps.corner = LF_ICON_NONE;
+  bool battery_text = false;
+  if (LF_COMPLICATIONS) {
 #ifdef LF_COMP_SAMPLE
-  strncpy(s_comps.text[LF_SLOT_TOP], "72\u00b0", LF_COMP_TEXT - 1);
-  strncpy(s_comps.text[LF_SLOT_RIGHT], "MON 22", LF_COMP_TEXT - 1);
-  strncpy(s_comps.text[LF_SLOT_BOTTOM], "4,512", LF_COMP_TEXT - 1);
-  strncpy(s_comps.text[LF_SLOT_LEFT], PBL_IF_ROUND_ELSE("80%", "68"), LF_COMP_TEXT - 1);
+    strncpy(s_comps.text[LF_SLOT_TOP], "72\u00b0", LF_COMP_TEXT - 1);
+    strncpy(s_comps.text[LF_SLOT_RIGHT], "MON 22", LF_COMP_TEXT - 1);
+    strncpy(s_comps.text[LF_SLOT_BOTTOM], "4,512", LF_COMP_TEXT - 1);
+    // Pebble Round 2 has no heart-rate sensor: a sunset time stands in for its left slot.
+    strncpy(s_comps.text[LF_SLOT_LEFT], PBL_IF_ROUND_ELSE("6:42", "68"), LF_COMP_TEXT - 1);
+    s_comps.icon[LF_SLOT_LEFT] = PBL_IF_ROUND_ELSE(LF_ICON_NONE, LF_ICON_HEART);
 #else
-  strftime(s_comps.text[LF_SLOT_RIGHT], LF_COMP_TEXT, "%a %d", &s_now);
-  for (char *c = s_comps.text[LF_SLOT_RIGHT]; *c; c++) {
-    if (*c >= 'a' && *c <= 'z') {
-      *c = (char)(*c - 'a' + 'A');
+    strftime(s_comps.text[LF_SLOT_RIGHT], LF_COMP_TEXT, "%a %d", &s_now);
+    for (char *c = s_comps.text[LF_SLOT_RIGHT]; *c; c++) {
+      if (*c >= 'a' && *c <= 'z') {
+        *c = (char)(*c - 'a' + 'A');
+      }
+    }
+#if defined(PBL_HEALTH)
+    prv_thousands(s_comps.text[LF_SLOT_BOTTOM], LF_COMP_TEXT, (int)health_service_sum_today(HealthMetricStepCount));
+    const time_t now = time(NULL);
+    if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
+      const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
+      if (bpm > 0) {
+        snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d", (int)bpm);
+        s_comps.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
+      }
+    }
+#endif
+    if (!s_comps.text[LF_SLOT_LEFT][0]) {
+      snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d%%", prv_battery().charge_percent);
+      battery_text = true;
+    }
+#endif
+  }
+  if (s_settings.quiet_icon && (LF_SHOW_QUIET || quiet_time_is_active())) {
+    s_comps.badge[LF_SLOT_TOP] = LF_ICON_MOON;
+  }
+  // The low-battery icon, unless a slot already shows the level as text.
+  if (!battery_text) {
+    const BatteryChargeState battery = prv_battery();
+    const LfIcon icon = lf_battery_icon(battery.charge_percent, battery.is_charging, LF_BATTERY_THRESHOLD);
+    if (PBL_IF_ROUND_ELSE(true, false)) {
+      s_comps.badge[LF_SLOT_LEFT] = icon;
+    } else {
+      s_comps.corner = icon;
     }
   }
-#if defined(PBL_HEALTH)
-  prv_thousands(s_comps.text[LF_SLOT_BOTTOM], LF_COMP_TEXT, (int)health_service_sum_today(HealthMetricStepCount));
-#endif
-  bool heart = false;
-#if defined(PBL_HEALTH)
-  const time_t now = time(NULL);
-  if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
-    const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
-    if (bpm > 0) {
-      snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d", (int)bpm);
-      heart = true;
-    }
-  }
-#endif
-  if (!heart) {
-    snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d%%", battery_state_service_peek().charge_percent);
-  }
-#endif
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    const GSize size = graphics_text_layout_get_content_size(s_comps.text[slot], s_comp_font, GRect(0, 0, 120, 40),
-                                                             GTextOverflowModeFill, GTextAlignmentCenter);
+    prv_limit(s_comps.text[slot]);
+    GSize size = GSize(0, 0);
+    if (s_comps.text[slot][0]) {
+      size = graphics_text_layout_get_content_size(s_comps.text[slot], s_comp_font, GRect(0, 0, 120, 40),
+                                                   GTextOverflowModeFill, GTextAlignmentCenter);
+    }
     s_comps.size[slot] = (LfPoint){size.w + 2, size.h};
   }
 }
@@ -198,11 +263,9 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   const LfFaceState state = {
     .hour = s_now.tm_hour, .minute = s_now.tm_min, .second = s_now.tm_sec,
     .connected = s_bt_connected && !LF_SHOW_DISCONNECTED,
-    .quiet = LF_SHOW_QUIET || quiet_time_is_active(),
     .antialias = LF_ANTIALIAS,
   };
-  lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state,
-               LF_COMPLICATIONS ? &s_comps : NULL, &s_list);
+  lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state, &s_comps, &s_list);
   prv_run(ctx, &s_list);
 #ifdef LF_DEBUG_INK
   graphics_context_set_stroke_color(ctx, GColorRed);
@@ -218,6 +281,12 @@ static void prv_vibe(const uint32_t *segments, int count) {
   if (count > 0 && !quiet_time_is_active()) {
     vibes_enqueue_custom_pattern((VibePattern){.durations = segments, .num_segments = count});
   }
+}
+
+static void prv_battery_handler(BatteryChargeState charge) {
+  (void)charge;
+  prv_update_complications();
+  layer_mark_dirty(s_dial_layer);
 }
 
 static void prv_connection_handler(bool connected) {
@@ -443,6 +512,7 @@ static void prv_init(void) {
   prv_subscribe_ticks();
   s_bt_connected = connection_service_peek_pebble_app_connection();
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = prv_connection_handler});
+  battery_state_service_subscribe(prv_battery_handler);
 
   app_message_register_inbox_received(prv_inbox);
   app_message_open(128, 64);
@@ -451,6 +521,7 @@ static void prv_init(void) {
 static void prv_deinit(void) {
   tick_timer_service_unsubscribe();
   connection_service_unsubscribe();
+  battery_state_service_unsubscribe();
   app_message_deregister_callbacks();
   window_destroy(s_window);
 }

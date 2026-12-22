@@ -31,7 +31,7 @@ proposed.
 
 ## Proposal
 1. **Each slot has a source**, chosen on the settings page:
-   - a *watch reading*: weekday + date, date, steps, heart rate, watch battery, distance, active
+   - a *watch reading*: weekday + date, date, steps, heart rate, watch battery % (text), distance, active
      calories, sleep, and later ones from the list in the M6b notes (week number, moon phase,
      second time zone, sunrise/sunset, …);
    - a *phone reading* by name: temperature (and other weather properties), phone battery, next
@@ -51,24 +51,29 @@ proposed.
    complication font's characters). The watch keeps the last text of each slot in persistent
    storage with its time, so the face shows it after a restart or while the phone is away, and
    marks it stale after its validity (C11). A favourite that can't be read leaves its slot
-   blank.
+   blank. Texts longer than 6 characters are cut (C12); plugins promise about 7.
 4. **The text decides the movement, not the source.** Hand avoidance works on whatever text a
    slot shows, so favourites need no special case; a favourite in the top slot moves only while
-   its text is at most 4 characters ("72°F" moves, "-10°C" or "3:45 PM" stays put).
-5. **Font.** Complication text uses Pebble's Gothic 18 Bold (or 24 Bold when large, C7), which
-   covers the letters, digits and symbols plugins send ("°", "%", ":"). The settings page's
-   preview needs its glyphs, read off the emulator once as for Bitham (ADR 0006).
-6. **Settings format.** The settings block moves to version 2: a source byte per slot, the
+   its text is at most 4 characters ("72°F" moves, "-10°C" stays put, its Quiet Time moon still
+   dodging on its own).
+5. **Font.** Complication text needs a narrow face (C13): Gothic 18 Bold's capitals make
+   "MON 22" crowd the side slots. Candidates from Pebble's built-in fonts (no memory cost) and
+   bundled open fonts (a few KB each, with only letters, digits and "°%:,.-+/") were compared at
+   the same capital height for the owner to choose; the chosen ones are rendered for the
+   settings page's preview as the numeral fonts are (ADR 0006).
+6. **Icons and the fifth indicator.** Small pixel icons drawn by the face itself
+   (`src/c/core/icons.c`): a heart before a heart rate, the Quiet Time moon below the top slot's
+   text, and the low-battery icon (C8) in Pebble Time 2's top-right corner or below Pebble
+   Round 2's left slot, hidden while a slot shows the battery as text.
+7. **Settings format.** The settings block moves to version 2: a source byte per slot, the
    complication color per theme (C7) and the text size.
-7. **Permissions.** `usesPermissions` keeps Location (sun times, weather) and adds Calendar as
+8. **Permissions.** `usesPermissions` keeps Location (sun times, weather) and adds Calendar as
    optional, with reasons; other favourites ask when first read.
 
 ## Open questions for the owner
 - The preset's slot order (right, left, top, bottom), or top first because it is read first.
 - Whether favourites should also fill a slot whose own reading is unavailable (for example the
   left slot on Pebble Round 2, which has no heart-rate sensor), instead of the watch battery.
-- The Quiet Time icon sits between the center and 9, where the left slot now is: move it beside
-  the low-battery icon (C8) or under the top slot.
 - Icons: a plugin can send a small monochrome icon (a weather condition, a calendar mark);
   showing icons beside the text needs room the side slots don't have on Pebble Time 2.
 
