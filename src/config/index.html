@@ -68,6 +68,15 @@
   .palette-actions { display: flex; justify-content: space-between; padding: 0 14px 12px; }
   .link { font: inherit; font-size: 14px; background: none; border: 0; color: var(--accent); padding: 6px 0; cursor: pointer; }
   [hidden] { display: none !important; }
+  input[type=text] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                     border-radius: 8px; padding: 7px 9px; flex: 1 1 auto; min-width: 0; }
+  .pill { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 0;
+          background: var(--bg); color: var(--accent); cursor: pointer; flex: none; }
+  .pill.danger { color: var(--warn); }
+  .look-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 14px 12px; align-items: center; }
+  .look-actions input { flex: 1 1 100%; }
+  .more { font: inherit; font-size: 18px; line-height: 1; background: none; border: 0; color: var(--muted);
+          padding: 4px 6px; cursor: pointer; }
   /* Save bar */
   .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
          background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
@@ -87,7 +96,7 @@
 
     <section>
       <h2>Theme</h2>
-      <div class="row"><label for="themeMode">Look</label>
+      <div class="row"><label for="themeMode">Theme</label>
         <select id="themeMode">
           <option value="auto">Automatic</option><option value="light">Light</option>
           <option value="dark">Dark</option><option value="night">Night</option>
@@ -151,18 +160,31 @@
 
     <section>
       <h2>Colors</h2>
-      <p class="hint">Each look has its own colors. A dot marks a color you changed.</p>
-      <div class="tabs" role="group" aria-label="Look">
+      <p class="hint">Each theme has its own colors. A dot marks a color you changed.</p>
+      <div class="tabs" role="group" aria-label="Theme">
         <button type="button" data-theme="light">Light</button>
         <button type="button" data-theme="dark">Dark</button>
         <button type="button" data-theme="night">Night</button>
       </div>
       <div id="colors"></div>
-      <div class="palette-actions"><button type="button" class="link" id="resetLook">Reset this look's colors</button></div>
+      <div class="palette-actions"><button type="button" class="link" id="resetTheme">Reset this theme's colors</button></div>
+    </section>
+
+    <section id="looks">
+      <h2>Saved looks</h2>
+      <p class="hint">A look keeps the numerals, the hands and the colors of all three themes. Theme
+        switching and signals stay as they are. Using a look changes the settings above; tap Save to
+        send it to the watch.</p>
+      <div id="lookList"></div>
+      <div class="row"><input type="text" id="lookName" maxlength="32" placeholder="Name the current look"
+          aria-label="Name for the current look"><button type="button" class="pill" id="saveLook">Save look</button></div>
+      <div class="row"><input type="text" id="lookCode" placeholder="Paste a look code" aria-label="Look code"
+          autocapitalize="off" spellcheck="false"><button type="button" class="pill" id="readCode">Use code</button></div>
     </section>
 
     <section>
-      <div class="row"><span>Start over</span><button type="button" class="link" id="resetAll">Reset all settings</button></div>
+      <div class="row"><span>Start over<span class="hint">Every setting, colors included, back to LogFace's defaults.</span></span>
+        <button type="button" class="link" id="resetAll">Reset all settings</button></div>
     </section>
   </form>
 </main>
@@ -210,7 +232,8 @@
     night: 'Always Night: black on white, no color.'
   };
 
-  var state = {settings: null, themes: null, defaults: null, look: 'light', open: null, dirty: false};
+  var state = {settings: null, themes: null, defaults: null, look: 'light', open: null, dirty: false,
+               looks: [], lookMenu: null, armed: null};
 
   function hex(argb) {
     var level = ['00', '55', 'AA', 'FF'];
@@ -303,7 +326,7 @@
     }
     return '<div class="palette" data-for="' + key + '">' + cells + '</div>' +
       '<div class="palette-actions"><button type="button" class="link" data-unset="' + key + '"' +
-      (changed ? '' : ' disabled') + '>Use the look\'s color</button>' +
+      (changed ? '' : ' disabled') + '>Use the theme\'s color</button>' +
       '<button type="button" class="link" data-close>Done</button></div>';
   }
 
@@ -315,7 +338,7 @@
   }
   function read(e) {
     var s = state.settings, id = e.target.id;
-    if (!id) return;
+    if (!id || e.target.closest('#looks')) return;
     if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'quietIcon'].indexOf(id) >= 0) s[id] = e.target.checked;
     else if (['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
     else if (id === 'family' || id === 'weight' || id === 'size') {
@@ -357,18 +380,133 @@
     }
     renderColors();
   });
-  $('resetLook').addEventListener('click', function () {
+  $('resetTheme').addEventListener('click', function () {
     state.settings.colors[state.look] = {};
     state.open = null;
     renderColors();
     changed();
   });
-  $('resetAll').addEventListener('click', function () {
-    if (!window.confirm('Reset every setting, colors included, to LogFace\'s defaults?')) return;
+  // Confirmations are a second tap rather than window.confirm, which phone web views may not show.
+  function armed(button, key, label) {
+    if (state.armed === key) {
+      state.armed = null;
+      return true;
+    }
+    state.armed = key;
+    var original = button.textContent;
+    button.textContent = label;
+    setTimeout(function () {
+      if (state.armed === key) state.armed = null;
+      button.textContent = original;
+    }, 4000);
+    return false;
+  }
+
+  $('resetAll').addEventListener('click', function (e) {
+    if (!armed(e.target, 'resetAll', 'Tap again to reset')) return;
+    e.target.textContent = 'Reset all settings';
     state.settings = JSON.parse(JSON.stringify(state.defaults));
     state.open = null;
     render();
     changed();
+  });
+
+  // Saved looks. The list and codes live with the phone-side script (src/pkjs/looks.js); the
+  // page only shows them. LOOK_KEYS mirrors looks.APPEARANCE.
+  var LOOK_KEYS = ['font', 'roundSize', 'numerals', 'handShape', 'hourFill', 'minuteFill', 'handWidth',
+                   'windowFrom', 'windowTo', 'halo', 'seconds'];
+  function currentLook() {
+    var look = {};
+    LOOK_KEYS.forEach(function (k) { look[k] = state.settings[k]; });
+    look.colors = state.settings.colors;
+    return JSON.parse(JSON.stringify(look));
+  }
+  function useLook(look, name) {
+    LOOK_KEYS.forEach(function (k) { if (k in look) state.settings[k] = look[k]; });
+    state.settings.colors = JSON.parse(JSON.stringify(look.colors || {light: {}, dark: {}, night: {}}));
+    state.open = null;
+    render();
+    changed();
+    status('Using ' + name + '. Tap Save to send it to the watch.');
+  }
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+  function renderLooks() {
+    var rows = '<div class="row"><span>LogFace default</span><button type="button" class="pill" data-use-default>Use</button></div>';
+    state.looks.forEach(function (item, i) {
+      rows += '<div class="row"><span>' + esc(item.name) + '</span><span class="pair">' +
+        '<button type="button" class="pill" data-use="' + i + '">Use</button>' +
+        '<button type="button" class="more" data-menu="' + i + '" aria-label="More for ' + esc(item.name) +
+        '" aria-expanded="' + (state.lookMenu === i) + '">⋯</button></span></div>';
+      if (state.lookMenu === i) {
+        rows += '<div class="look-actions"><input type="text" id="renameTo" maxlength="32" value="' + esc(item.name) +
+          '" aria-label="New name">' +
+          '<button type="button" class="pill" data-rename="' + i + '">Rename</button>' +
+          '<button type="button" class="pill" data-code="' + i + '">Share code</button>' +
+          '<button type="button" class="pill danger" data-delete="' + i + '">Delete</button>' +
+          '<input type="text" id="shareCode" readonly hidden aria-label="Look code"></div>';
+      }
+    });
+    $('lookList').innerHTML = rows;
+  }
+  function lookError(err) { status(err.message, true); }
+
+  $('looks').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    var d = t.dataset, item = d.use || d.menu || d.rename || d.code || d.delete;
+    item = item !== undefined ? state.looks[+item] : null;
+    if ('useDefault' in d) {
+      useLook(state.defaults, 'the LogFace default');
+    } else if (d.use !== undefined) {
+      useLook(item.look, item.name);
+    } else if (d.menu !== undefined) {
+      state.lookMenu = state.lookMenu === +d.menu ? null : +d.menu;
+      renderLooks();
+    } else if (d.rename !== undefined) {
+      ask({type: 'renameLook', from: item.name, to: $('renameTo').value}).then(function (reply) {
+        state.looks = reply.looks;
+        state.lookMenu = null;
+        renderLooks();
+        status('Renamed.');
+      }, lookError);
+    } else if (d.code !== undefined) {
+      ask({type: 'lookCode', look: item.look}).then(function (reply) {
+        var box = $('shareCode');
+        box.value = reply.code;
+        box.hidden = false;
+        box.select();
+        var selected = 'The code for ' + item.name + ' is selected below; copy it to share the look.';
+        status(selected);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(reply.code).then(function () {
+            status('Copied the code for ' + item.name + '.');
+          }, function () { /* not allowed here: it stays selected */ });
+        }
+      }, lookError);
+    } else if (d.delete !== undefined) {
+      if (!armed(t, 'delete' + d.delete, 'Tap again')) return;
+      ask({type: 'deleteLook', name: item.name}).then(function (reply) {
+        state.looks = reply.looks;
+        state.lookMenu = null;
+        renderLooks();
+        status('Deleted ' + item.name + '.');
+      }, lookError);
+    } else if (t.id === 'saveLook') {
+      var name = $('lookName').value;
+      ask({type: 'saveLook', name: name, look: currentLook()}).then(function (reply) {
+        state.looks = reply.looks;
+        $('lookName').value = '';
+        renderLooks();
+        status('Saved the look as ' + reply.looks[0].name + '.');
+      }, lookError);
+    } else if (t.id === 'readCode') {
+      ask({type: 'readCode', code: $('lookCode').value}).then(function (reply) {
+        $('lookCode').value = '';
+        useLook(reply.look, 'the pasted look');
+      }, lookError);
+    }
   });
 
   function status(text, warn) {
@@ -408,7 +546,9 @@
       state.themes = reply.themes;
       state.defaults = reply.defaults;
       state.platform = reply.platform;
+      state.looks = reply.looks || [];
       render();
+      renderLooks();
       status('');
     }, function (err) {
       loaded = false;

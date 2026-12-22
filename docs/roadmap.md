@@ -10,7 +10,7 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 | M3 ✅ | Fonts | Resources, custom fonts, `pebble analyze-size` | Font set bundled; memory budget documented (`docs/memory-budget.md`) |
 | M4 ✅ | BT center dot & vibes | `ConnectionService`, `vibes_enqueue_custom_pattern`, Quiet Time | Filled/hollow cap; optional disconnect buzz; optional hourly vibration (Quiet Time icon in place; moving it out of the hands' way comes with hand avoidance in M6b) |
 | M5 ✅ | Settings & themes | AppMessage, persistent storage, custom config page | Light/Dark/Night + per-element overrides persisted on watch (automatic switching with phone-computed sunset and sunrise; settings page bundled in the app, ADR 0003) |
-| M6 | Custom themes & live preview | Config-page local storage, canvas drawing | Save/load/rename/delete themes; reset to defaults; live preview |
+| M6 | Custom themes & live preview | Config-page local storage, canvas drawing | Save/load/rename/delete themes; reset to defaults; live preview (saved looks, share codes and reset done; live preview next) |
 | M6b | Complications | Health API, `BatteryStateService`, layout math | Up to 4 slots; date, weekday, steps/sleep, heart rate, low-battery icon; hand avoidance with unit tests |
 | M7 | Weather | PebbleKit JS, geolocation, `fetch`, permissions, caching | Temp + icon, units, stale marking, offline behavior |
 | M8 | Polish & store | Unobstructed area, sunlight colors, store assets | Store listing, screenshots, changelog, v1.0.0 tag |
