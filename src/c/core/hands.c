@@ -87,8 +87,9 @@ static const LfOutlineDef s_second_shaft = PROFILE(2, P(0, -LF_SECOND_TAIL, 4), 
 static const LfOutlineDef s_second_shaft_short = PROFILE(2, P(0, -LF_SECOND_TAIL, 4), P(760, 0, 4));
 // Diamond: 10 px wide at its widest, over the outer 28 % of the hand.
 static const LfOutlineDef s_second_diamond = PROFILE(3, P(720, 0, 0), P(850, 0, 20), P(1000, 0, 0));
-// Set-back disc: 12 px across, centered at 80 % of the hand's length; the needle runs on past it.
-static const LfOutlineDef s_second_disc = CAPSULE(AT(800, -6), AT(800, 6), 12);
+// Set-back disc: centered at 80 % of the hand's length, LF_SECOND_DISC px across; the needle runs on
+// past it.
+#define LF_SECOND_DISC_AT 800
 
 // Body widths at each width setting, in thousandths of medium, and frame thickness in pixels.
 static const int16_t s_width_permille[LF_WIDTH_COUNT] = {750, 1000, 1330};
@@ -381,6 +382,19 @@ void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, L
   }
 }
 
+// A disc `diameter` px across centered `at` (half pixels) along the hand: a 16-sided polygon, as
+// round as a polygon this size can look (capsule ends use 8 sides, which shows at this size).
+static void prv_disc(const LfFrame *f, int32_t at, int32_t diameter, LfHandPart *out) {
+  static const int16_t k_cos[16] = {1000, 924, 707, 383, 0, -383, -707, -924,
+                                    -1000, -924, -707, -383, 0, 383, 707, 924};
+  out->count = 0;
+  for (int i = 0; i < 16; i++) {
+    const int32_t u = at + prv_div((int64_t)diameter * k_cos[i], 1000);           // r in half px
+    const int32_t v = prv_div((int64_t)diameter * k_cos[(i + 12) % 16], 1000);    // sin = cos(-90)
+    prv_add(out, prv_point(f, u, v));
+  }
+}
+
 void lf_second_build(LfSecondStyle style, LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length,
                      LfHand *out) {
   out->count = 0;
@@ -396,10 +410,19 @@ void lf_second_build(LfSecondStyle style, LfPoint pivot, int32_t sin_v, int32_t 
   prv_full(&f, &side, shaft);
   shaft->stroke = 2;              // a needle this narrow is drawn as a solid 2 px line
   prv_halo(out, &f, &side);
-  if (style == LF_SECOND_DIAMOND || style == LF_SECOND_CIRCLE) {
-    prv_outer_side(&f, style == LF_SECOND_DIAMOND ? &s_second_diamond : &s_second_disc, 1000, &side);
+  if (style == LF_SECOND_DIAMOND) {
+    prv_outer_side(&f, &s_second_diamond, 1000, &side);
     prv_full(&f, &side, prv_part(out, LF_PAINT_HAND));
     prv_halo(out, &f, &side);
+  } else if (style == LF_SECOND_CIRCLE) {
+    const int32_t at = prv_u2(&f, (LfAlong){LF_SECOND_DISC_AT, 0});
+    prv_disc(&f, at, LF_SECOND_DISC, prv_part(out, LF_PAINT_HAND));
+    if (out->halo_count < LF_HAND_MAX_HALOS) {
+      LfHandPart *halo = &out->halos[out->halo_count++];
+      prv_disc(&f, at, LF_SECOND_DISC, halo);
+      halo->fill = LF_PAINT_NONE;
+      halo->stroke = 0;
+    }
   }
 }
 

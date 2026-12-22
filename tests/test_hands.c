@@ -164,8 +164,8 @@ static void test_second_hand(void) {
   EXPECT_EQ(y0, 30);                               // the needle runs on to the tip
   bounds_of(&h.parts[1], &x0, &y0, &x1, &y1);
   EXPECT_NEAR((y0 + y1) / 2, 100 - 56, 1);          // the disc is set back to 80 %
-  EXPECT_NEAR(x1 - x0, 12, 1);
-  EXPECT_NEAR(y1 - y0, 12, 1);
+  EXPECT_NEAR(x1 - x0, LF_SECOND_DISC, 1);
+  EXPECT_NEAR(y1 - y0, LF_SECOND_DISC, 1);
   EXPECT_EQ(h.halo_count, 2);
 }
 

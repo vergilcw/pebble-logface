@@ -74,6 +74,8 @@ typedef struct {
 #define LF_HAND_TAIL 4
 // The second hand's counterweight behind the pivot, in pixels.
 #define LF_SECOND_TAIL 14
+// The set-back circle's diameter, in pixels.
+#define LF_SECOND_DISC 16
 // On a rectangular display the reach is also capped by an oval this many thousandths the size of
 // the clear rectangle, so hands lengthen only moderately towards the corners.
 #define LF_REACH_OVAL_PERMILLE 1120
