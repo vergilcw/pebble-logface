@@ -26,7 +26,7 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.window_from, 20);
   EXPECT_EQ(s.window_to, 80);
   EXPECT_EQ(s.halo, 1);
-  EXPECT_EQ(s.seconds, LF_SECOND_ARROW);
+  EXPECT_EQ(s.seconds, LF_SECOND_DIAMOND);
   EXPECT_EQ(s.hourly_from, 9);
   EXPECT_EQ(s.hourly_to, 21);
   EXPECT_EQ(s.quiet_icon, 0);

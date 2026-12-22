@@ -143,18 +143,30 @@ static void test_second_hand(void) {
   LfHand h;
   lf_second_build(LF_SECOND_OFF, (LfPoint){100, 100}, 0, R, 70, &h);
   EXPECT_EQ(h.count, 0);
-  lf_second_build(LF_SECOND_PLAIN, (LfPoint){100, 100}, 0, R, 70, &h);
+  lf_second_build(LF_SECOND_STRAIGHT, (LfPoint){100, 100}, 0, R, 70, &h);
   EXPECT_EQ(h.count, 1);
   int x0, y0, x1, y1;
   bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
   EXPECT_EQ(y0, 30);
   EXPECT_NEAR(y1, 100 + LF_SECOND_TAIL, 1);       // counterweight
   EXPECT_NEAR(x1 - x0, 2, 1);                      // narrow
-  lf_second_build(LF_SECOND_ARROW, (LfPoint){100, 100}, 0, R, 70, &h);
+  lf_second_build(LF_SECOND_DIAMOND, (LfPoint){100, 100}, 0, R, 70, &h);
   EXPECT_EQ(h.count, 2);
+  bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
+  EXPECT_NEAR(y0, 100 - 53, 1);                    // the needle stops inside the diamond
   bounds_of(&h.parts[1], &x0, &y0, &x1, &y1);
-  EXPECT_EQ(y0, 30);
-  EXPECT_NEAR(x1 - x0, 7, 1);                      // the arrowhead
+  EXPECT_EQ(y0, 30);                               // the diamond takes the tip
+  EXPECT_NEAR(y1, 100 - 50, 1);
+  EXPECT_NEAR(x1 - x0, 10, 1);
+  lf_second_build(LF_SECOND_CIRCLE, (LfPoint){100, 100}, 0, R, 70, &h);
+  EXPECT_EQ(h.count, 2);
+  bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
+  EXPECT_EQ(y0, 30);                               // the needle runs on to the tip
+  bounds_of(&h.parts[1], &x0, &y0, &x1, &y1);
+  EXPECT_NEAR((y0 + y1) / 2, 100 - 56, 1);          // the disc is set back to 80 %
+  EXPECT_NEAR(x1 - x0, 12, 1);
+  EXPECT_NEAR(y1 - y0, 12, 1);
+  EXPECT_EQ(h.halo_count, 2);
 }
 
 static void test_widths(void) {

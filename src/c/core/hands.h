@@ -33,8 +33,9 @@ typedef enum { LF_HAND_HOUR, LF_HAND_MINUTE } LfHandKind;
 
 typedef enum {
   LF_SECOND_OFF,       // no second hand (the default: redraws once a minute)
-  LF_SECOND_PLAIN,     // a narrow needle with a short counterweight
-  LF_SECOND_ARROW,     // the needle ending in an arrowhead
+  LF_SECOND_STRAIGHT,  // a narrow needle with a short counterweight
+  LF_SECOND_DIAMOND,   // the needle ending in a diamond
+  LF_SECOND_CIRCLE,    // the needle with a disc set back from its tip (a lollipop)
   LF_SECOND_COUNT
 } LfSecondStyle;
 

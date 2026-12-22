@@ -26,7 +26,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | ID | Requirement | Priority |
 |----|-------------|----------|
 | D1 | Hour and minute hands, each with independent color and width/style | Must |
-| D2 | Optional second hand (off by default): a narrow needle, plain or with an arrowhead | Must |
+| D2 | Optional second hand (off by default): a narrow needle, straight, with a diamond tip or with a set-back circle; while it is on, the center pin takes its color | Must |
 | D3 | Hour markers: none · lines · dots · **triangles** · numerals | Must |
 | D4 | Numerals: all 12 · cardinal (12/3/6/9) · none | Must |
 | D5 | **Minute ticks** mode: off · all · **current 5-minute segment only** · all, with the current 5-minute segment emphasized; independent color | Must |

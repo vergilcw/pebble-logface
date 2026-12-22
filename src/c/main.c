@@ -24,7 +24,7 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // screenshots can show any look without the settings page. LF_FONT (font index), LF_ROUND_SIZE
 // (0-2), LF_THEME (0 auto, 1 Light, 2 Dark, 3 Night), LF_HANDS (shape), LF_HOUR_FILL and
 // LF_MINUTE_FILL (0 solid, 1 hollow, 2 lume), LF_HAND_WIDTH (0-2), LF_HALO (1 black, 2 white),
-// LF_SECONDS (0-2), LF_WINDOW_FROM / LF_WINDOW_TO (percent), LF_VIBE_DISCONNECT, LF_VIBE_HOURLY,
+// LF_SECONDS (0-3), LF_WINDOW_FROM / LF_WINDOW_TO (percent), LF_VIBE_DISCONNECT, LF_VIBE_HOURLY,
 // LF_VIBE_FROM / LF_VIBE_TO (hours), LF_QUIET_ICON; and LF_SHOW_QUIET=1, LF_SHOW_DISCONNECTED=1
 // to draw the Quiet Time icon and the open pin, which the emulator cannot produce.
 #ifndef LF_SHOW_QUIET
@@ -284,11 +284,12 @@ static void prv_draw_second(GContext *ctx, GPoint center) {
 
 // Center pin: a fixed disc the hands run into, ringed in the contrast color. It is filled while
 // the phone is connected and an open ring when not; the ring's inside is the dial color, so it
-// reads as open even over the hands' roots.
+// reads as open even over the hands' roots. With a second hand it takes the second hand's color,
+// as the hub the second hand turns on.
 static void prv_draw_pin(GContext *ctx, GPoint center) {
   graphics_context_set_fill_color(ctx, prv_color(LF_EL_CONTRAST));
   graphics_fill_circle(ctx, center, LF_PIN_RADIUS + 1);
-  graphics_context_set_fill_color(ctx, prv_color(LF_EL_PIN));
+  graphics_context_set_fill_color(ctx, prv_color(s_settings.seconds ? LF_EL_SECOND : LF_EL_PIN));
   graphics_fill_circle(ctx, center, LF_PIN_RADIUS);
   if (!s_bt_connected || LF_SHOW_DISCONNECTED) {
     graphics_context_set_fill_color(ctx, prv_color(LF_EL_DIAL));

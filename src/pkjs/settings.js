@@ -6,7 +6,7 @@ var THEME_MODES = ['auto', 'light', 'dark', 'night'];
 var SHAPES = ['standard', 'paddle', 'sword', 'baton', 'alpha', 'dauphine', 'pencil'];
 var FILLS = ['solid', 'hollow', 'lume'];
 var WIDTHS = ['small', 'medium', 'large'];
-var SECONDS = ['off', 'plain', 'arrow'];
+var SECONDS = ['off', 'straight', 'diamond', 'circle'];
 var THEMES = ['light', 'dark', 'night'];
 var ELEMENTS = ['dial', 'numerals', 'markers', 'ticks', 'hour', 'hourInterior', 'minute',
                 'minuteInterior', 'second', 'pin', 'quiet', 'contrast'];

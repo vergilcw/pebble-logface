@@ -15,7 +15,7 @@
     "windowFrom": 20,
     "windowTo": 80,
     "halo": true,
-    "seconds": "arrow",
+    "seconds": "diamond",
     "vibeDisconnect": true,
     "vibeHourly": true,
     "hourlyFrom": 9,
