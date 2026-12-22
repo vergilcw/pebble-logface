@@ -4,5 +4,5 @@ build/
 node_modules/
 *.pyc
 .venv/
-screenshots/*.png
+screenshots/
 tests/bin/

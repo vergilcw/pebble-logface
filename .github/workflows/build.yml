@@ -54,18 +54,14 @@ jobs:
           path: build/*.pbw
 
       - name: Emulator screenshots
+        # One build per look (Light, Dark, Night), after the .pbw above was uploaded. The first
+        # launch boots each emulator, which can take a while; preview.sh retries the install once.
         run: |
-          mkdir -p screenshots
-          for platform in emery gabbro; do
-            # The first launch boots the emulator, which can take a while; retry once.
-            pebble install --emulator "$platform" --vnc build/*.pbw \
-              || pebble install --emulator "$platform" --vnc build/*.pbw
-            pebble emu-set-time --emulator "$platform" --vnc 10:09:30
-            sleep 3
-            pebble screenshot --emulator "$platform" --vnc --no-open "screenshots/${platform}.png"
+          for look in 1:light 2:dark 3:night; do
+            LF_THEME="${look%%:*}" scripts/preview.sh "screenshots/${look#*:}" 10:09:30
           done
 
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: screenshots/*.png
+          path: screenshots/
