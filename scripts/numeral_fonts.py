@@ -12,6 +12,7 @@ Usage:
   scripts/numeral_fonts.py              # regenerate src/c/numeral_fonts_gen.h and package.json fonts
   scripts/numeral_fonts.py derive SRC DST "FAMILY" [--one=stem|trim] [AXIS=VALUE...]
   scripts/numeral_fonts.py zero FONT...  # apply the zero rules below to derived fonts in place
+  scripts/numeral_fonts.py glyphs OUT.json # digit bitmaps for the settings page's preview
 
 `derive` makes a LogFace numeral font from an OFL source font: a static instance (for variable
 fonts), the digits only, and a narrower "1", so that 10, 11 and 12 come out only slightly wider
@@ -118,8 +119,11 @@ def size_for(path, target):
     raise SystemExit(f"{path}: no size reaches {target} px")
 
 
-def generate():
-    rows, platforms, media = [], {}, {}
+def font_rows():
+    """Every font, in LF_FONT order, with its resource, metrics, file and pixel size per display:
+    {"key", "name", "rect": (res, metrics, path, size), "round": [three of those]}; system fonts
+    have "system" and no resource, file or size."""
+    rows = []
     sizes = [("rect", TARGET_HEIGHT["rect"])] + [("round", h) for h in ROUND_HEIGHTS]
     for key, name, fn in FONTS:
         entry = {"key": key, "name": name, "rect": None, "round": []}
@@ -133,18 +137,28 @@ def generate():
                 path = os.path.join(FONT_DIR, fn)
                 size = size_for(path, height)
                 res = f"LF_{key}_{size}"
-            got = (res, digit_metrics(path, size))
+            got = (res, digit_metrics(path, size), path, size)
             if shape == "rect":
                 entry["rect"] = got
             else:
                 entry["round"].append(got)
-            media[res] = {"type": "font", "name": res, "file": f"fonts/{file}", "characterRegex": "[0-9]"}
-            platforms.setdefault(res, set()).add("emery" if shape == "rect" else "gabbro")
         rows.append(entry)
     for key, name, sys_key, ink in SYSTEM_FONTS:   # one size: the same on every display and setting
         metrics = [{"left": l, "width": w, "advance": l + w + 2, "top": t, "height": h} for l, w, t, h in ink]
-        rows.append({"key": key, "name": name, "system": sys_key, "rect": (None, metrics),
-                     "round": [(None, metrics)] * len(ROUND_HEIGHTS)})
+        rows.append({"key": key, "name": name, "system": sys_key, "rect": (None, metrics, None, None),
+                     "round": [(None, metrics, None, None)] * len(ROUND_HEIGHTS)})
+    return rows
+
+
+def generate():
+    rows, platforms, media = font_rows(), {}, {}
+    for e in rows:
+        if e.get("system"):
+            continue
+        for shape, (res, _, path, _) in [("rect", e["rect"])] + [("round", r) for r in e["round"]]:
+            media[res] = {"type": "font", "name": res, "file": f"fonts/{os.path.basename(path)}",
+                          "characterRegex": "[0-9]"}
+            platforms.setdefault(res, set()).add("emery" if shape == "rect" else "gabbro")
 
     # Each resource goes only to the watches that use it.
     unique = [dict(m, targetPlatforms=sorted(platforms[res])) for res, m in media.items()]
@@ -188,9 +202,9 @@ def generate():
             ref = lambda res: f'0, {e["system"]}'
         else:
             ref = lambda res: f"RESOURCE_ID_{res}, NULL"
-        rs, rm = e["rect"]
+        rs, rm = e["rect"][:2]
         lines += ["  {", f'    "{e["name"]}",', "    {", "#if defined(PBL_ROUND)"]
-        lines += [f'      {{{ref(res)}, {{{glyphs(m)}}}}},' for res, m in e["round"]]
+        lines += [f'      {{{ref(res)}, {{{glyphs(m)}}}}},' for res, m, _, _ in e["round"]]
         lines += ["#else", f'      {{{ref(rs)}, {{{glyphs(rm)}}}}},', "#endif", "    },", "  },"]
     lines += ["};", ""]
     with open(os.path.join(ROOT, "src", "c", "numeral_fonts_gen.h"), "w") as f:
@@ -206,7 +220,53 @@ def generate():
         f.write("\n")
 
     for i, e in enumerate(rows):
-        print(f'{i:2d} {e["name"]}: {e.get("system") or ", ".join([e["rect"][0]] + [r for r, _ in e["round"]])}')
+        print(f'{i:2d} {e["name"]}: {e.get("system") or ", ".join([e["rect"][0]] + [r[0] for r in e["round"]])}')
+
+
+def glyph_bits(path, size):
+    """Each digit's bitmap as the Pebble font compiler renders it (monochrome, the same flags as
+    digit_metrics), packed row by row, most significant bit first, as base64."""
+    import base64
+    import freetype
+    face = freetype.Face(path)
+    face.set_pixel_sizes(0, size)
+    out = []
+    for ch in "0123456789":
+        face.load_char(ch, load_flags(freetype))
+        bm = face.glyph.bitmap
+        bits = []
+        for row in range(bm.rows):
+            line = bm.buffer[row * bm.pitch:(row + 1) * bm.pitch]
+            bits += [(line[x // 8] >> (7 - x % 8)) & 1 for x in range(bm.width)]
+        packed = bytes(sum(b << (7 - i) for i, b in enumerate(bits[k:k + 8])) for k in range(0, len(bits), 8))
+        out.append(base64.b64encode(packed).decode())
+    return out
+
+
+def preview_glyphs(out_path):
+    """Digit metrics and bitmaps of every font for the settings page's preview (ADR 0006). Pebble's
+    built-in Bitham fonts have no font file; their bitmaps were read off the emulator once
+    (scripts/capture_system_glyphs.js) and are kept in src/preview/system_glyphs.json."""
+    import base64
+    system_path = os.path.join(ROOT, "src", "preview", "system_glyphs.json")
+    system = {}
+    if os.path.exists(system_path):
+        with open(system_path) as f:
+            system = json.load(f)
+    fonts = []
+    for e in font_rows():
+        def one(entry):
+            _, metrics, path, size = entry
+            if path:
+                bits = glyph_bits(path, size)
+            else:   # not captured yet: blank digits of the right size
+                bits = system.get(e["key"]) or [base64.b64encode(bytes((m["width"] * m["height"] + 7) // 8)).decode()
+                                                for m in metrics]
+            return [dict(m, bits=b) for m, b in zip(metrics, bits)]
+        fonts.append({"key": e["key"], "name": e["name"], "rect": one(e["rect"]),
+                      "round": [one(r) for r in e["round"]]})
+    with open(out_path, "w") as f:
+        json.dump({"fonts": fonts}, f, separators=(",", ":"))
 
 
 def one_stem(path):
@@ -452,5 +512,7 @@ if __name__ == "__main__":
             font = TTFont(path)
             print(path, fix_zero(font))
             font.save(path)
+    elif len(sys.argv) > 2 and sys.argv[1] == "glyphs":   # preview glyphs, for scripts/build_preview.sh
+        preview_glyphs(sys.argv[2])
     else:
         generate()

@@ -61,7 +61,12 @@ jobs:
             LF_THEME="${look%%:*}" scripts/preview.sh "screenshots/${look#*:}" 10:09:30
           done
 
+      - name: Preview matches the emulator
+        # The settings page's preview (ADR 0006) against the screenshots just taken.
+        run: node scripts/compare_preview.js screenshots
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: screenshots
           path: screenshots/

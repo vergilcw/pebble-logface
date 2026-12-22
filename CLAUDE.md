@@ -11,6 +11,7 @@ Analog Pebble watch face for **Pebble Time 2 (`emery`)** and **Pebble Round 2 (`
 - CLI: `pebble-tool` (Core Devices), installed in a Python venv (system setuptools can't build its `pyqrcode` dependency).
 - SDK: `pebble sdk install latest` (downloads from `sdk.repebble.com`).
 - Build: `pebble build` → `build/*.pbw`. Host unit tests for `src/c/core/`: `make test`.
+- Settings page: edit `src/config/page.html`, then `PYTHON=<pebble venv>/bin/python scripts/build_preview.sh` regenerates the bundled `src/config/index.html` with the live preview (ADR 0006); `make test` fails if it is stale.
 - Emulator: `pebble install --emulator emery` (or `gabbro`), `pebble screenshot --emulator gabbro --no-open shot.png`.
 - Headless (cloud sessions, CI): add `--vnc` to **every** emulator command (install, screenshot, `emu-*`). The first launch boots the firmware and can take a few minutes.
 - Reproducible screenshots: `pebble emu-set-time --emulator <platform> --vnc 10:09:30` before `pebble screenshot`.
