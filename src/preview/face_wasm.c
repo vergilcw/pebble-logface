@@ -33,7 +33,7 @@ int lf_preview_draw(int w, int h, int round, int theme, int font_count, int hour
   const LfFaceState state = {(uint8_t)hour, (uint8_t)minute, (uint8_t)second, connected != 0,
                              quiet != 0, antialias != 0};
   lf_face_layout(&screen, &s_settings, s_digits, &s_layout);
-  lf_face_draw(&screen, &s_settings, (LfThemeId)theme, s_digits, &s_layout, &state, &s_list);
+  lf_face_draw(&screen, &s_settings, (LfThemeId)theme, s_digits, &s_layout, &state, NULL, &s_list);
   return s_list.op_count;
 }
 

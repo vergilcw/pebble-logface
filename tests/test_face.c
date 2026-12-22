@@ -24,7 +24,7 @@ static int count_kind(LfOpKind kind) {
 
 static void draw(const LfScreen *screen, const LfSettings *s, LfThemeId theme, LfFaceState state) {
   lf_face_layout(screen, s, s_digits, &s_layout);
-  lf_face_draw(screen, s, theme, s_digits, &s_layout, &state, &s_list);
+  lf_face_draw(screen, s, theme, s_digits, &s_layout, &state, NULL, &s_list);
 }
 
 static void test_default_rect(void) {

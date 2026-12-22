@@ -6,6 +6,7 @@
 // color already resolved from the settings and the active theme.
 #include <stdbool.h>
 #include <stdint.h>
+#include "complications.h"
 #include "dial_layout.h"
 #include "hands.h"
 #include "numeral_layout.h"
@@ -42,6 +43,22 @@ typedef struct {
 void lf_face_layout(const LfScreen *screen, const LfSettings *settings, const LfGlyphInk digits[10],
                     LfFaceLayout *out);
 
+// What the complication slots show (C1, C2): text per slot, measured by the app in the
+// complication font, and where hand avoidance has put it.
+#define LF_COMP_TEXT 16
+typedef struct {
+  char text[LF_SLOT_COUNT][LF_COMP_TEXT];   // UTF-8; empty: the slot is off
+  LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h
+  int16_t offset[LF_SLOT_COUNT];            // from home, along the slot's axis; kept between minutes
+  int16_t ink_top, ink_height;              // the font's capitals and digits within its text box
+} LfComplications;
+
+// Works out where each complication goes for the hands at `hour`:`minute`: once a minute, and
+// when the texts or layout change, not on every redraw.
+void lf_face_place_complications(const LfScreen *screen, const LfSettings *settings,
+                                 const LfFaceLayout *layout, int hour, int minute,
+                                 LfComplications *comps);
+
 typedef enum {
   LF_OP_RECT,       // fill the rectangle points[0] (x, y) and points[1] (w, h)
   LF_OP_LINE,       // a line from points[0] to points[1], `width` px wide with round ends
@@ -50,6 +67,7 @@ typedef enum {
   LF_OP_CIRCLE,     // fill a disc at points[0] of radius `value`
   LF_OP_DIGIT,      // the digit `value` in the numeral font, its text box at points[0] (x, y) and
                     // points[1] (w, h)
+  LF_OP_TEXT,       // complication `value`'s text, centred in the box points[0] (x, y), points[1] (w, h)
 } LfOpKind;
 
 typedef struct {
@@ -70,7 +88,7 @@ typedef struct {
   uint16_t op_count, point_count;
 } LfDisplayList;
 
-// The face for `theme` and `state` as a display list, in drawing order.
+// The face for `theme` and `state` as a display list, in drawing order. `comps` may be NULL.
 void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId theme,
                   const LfGlyphInk digits[10], const LfFaceLayout *layout, const LfFaceState *state,
-                  LfDisplayList *out);
+                  const LfComplications *comps, LfDisplayList *out);

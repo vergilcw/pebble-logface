@@ -34,6 +34,11 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 #ifndef LF_SHOW_DISCONNECTED
 #define LF_SHOW_DISCONNECTED 0
 #endif
+// Complications (M6b, in progress): off until their settings land. LF_COMPLICATIONS=1 shows the
+// watch's own readings; LF_COMP_SAMPLE=1 fixed sample texts, for screenshots.
+#ifndef LF_COMPLICATIONS
+#define LF_COMPLICATIONS 0
+#endif
 
 // Anti-aliasing (blended edge pixels) for every drawing pass; LF_ANTIALIAS=0 draws crisp edges.
 #ifndef LF_ANTIALIAS
@@ -59,6 +64,8 @@ static int s_loaded_font = -1, s_loaded_size = -1;
 static LfScreen s_screen;
 static LfFaceLayout s_layout;        // worked out once per layout change, not per redraw
 static LfDisplayList s_list;
+static LfComplications s_comps;
+static GFont s_comp_font;
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
@@ -111,6 +118,11 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         graphics_context_set_fill_color(ctx, color);
         graphics_fill_circle(ctx, prv_gp(p[0]), op->value);
         break;
+      case LF_OP_TEXT:
+        graphics_context_set_text_color(ctx, color);
+        graphics_draw_text(ctx, s_comps.text[op->value], s_comp_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
+                           GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+        break;
       case LF_OP_DIGIT:
         graphics_context_set_text_color(ctx, color);
         graphics_draw_text(ctx, s_digit_text[op->value], s_numeral_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
@@ -118,6 +130,66 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         break;
     }
   }
+}
+
+// "4512" as "4,512".
+static void prv_thousands(char *out, size_t size, int value) {
+  if (value >= 1000) {
+    snprintf(out, size, "%d,%03d", value / 1000, value % 1000);
+  } else {
+    snprintf(out, size, "%d", value);
+  }
+}
+
+// The complications' texts: date on the right, steps at the bottom, heart rate on the left
+// (the watch battery on watches without a heart-rate sensor), the temperature at the top once
+// the phone sends it.
+static void prv_comp_texts(void) {
+  memset(s_comps.text, 0, sizeof(s_comps.text));
+  if (!LF_COMPLICATIONS) {
+    return;
+  }
+#ifdef LF_COMP_SAMPLE
+  strncpy(s_comps.text[LF_SLOT_TOP], "72\u00b0", LF_COMP_TEXT - 1);
+  strncpy(s_comps.text[LF_SLOT_RIGHT], "MON 22", LF_COMP_TEXT - 1);
+  strncpy(s_comps.text[LF_SLOT_BOTTOM], "4,512", LF_COMP_TEXT - 1);
+  strncpy(s_comps.text[LF_SLOT_LEFT], PBL_IF_ROUND_ELSE("80%", "68"), LF_COMP_TEXT - 1);
+#else
+  strftime(s_comps.text[LF_SLOT_RIGHT], LF_COMP_TEXT, "%a %d", &s_now);
+  for (char *c = s_comps.text[LF_SLOT_RIGHT]; *c; c++) {
+    if (*c >= 'a' && *c <= 'z') {
+      *c = (char)(*c - 'a' + 'A');
+    }
+  }
+#if defined(PBL_HEALTH)
+  prv_thousands(s_comps.text[LF_SLOT_BOTTOM], LF_COMP_TEXT, (int)health_service_sum_today(HealthMetricStepCount));
+#endif
+  bool heart = false;
+#if defined(PBL_HEALTH)
+  const time_t now = time(NULL);
+  if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
+    const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
+    if (bpm > 0) {
+      snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d", (int)bpm);
+      heart = true;
+    }
+  }
+#endif
+  if (!heart) {
+    snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d%%", battery_state_service_peek().charge_percent);
+  }
+#endif
+  for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
+    const GSize size = graphics_text_layout_get_content_size(s_comps.text[slot], s_comp_font, GRect(0, 0, 120, 40),
+                                                             GTextOverflowModeFill, GTextAlignmentCenter);
+    s_comps.size[slot] = (LfPoint){size.w + 2, size.h};
+  }
+}
+
+// Once a minute, and after a layout change: the texts, then where they go around the hands.
+static void prv_update_complications(void) {
+  prv_comp_texts();
+  lf_face_place_complications(&s_screen, &s_settings, &s_layout, s_now.tm_hour, s_now.tm_min, &s_comps);
 }
 
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
@@ -129,7 +201,8 @@ static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
     .quiet = LF_SHOW_QUIET || quiet_time_is_active(),
     .antialias = LF_ANTIALIAS,
   };
-  lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state, &s_list);
+  lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state,
+               LF_COMPLICATIONS ? &s_comps : NULL, &s_list);
   prv_run(ctx, &s_list);
 #ifdef LF_DEBUG_INK
   graphics_context_set_stroke_color(ctx, GColorRed);
@@ -184,6 +257,7 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   s_now = *tick_time;
   if (units_changed & MINUTE_UNIT) {
     prv_update_theme();
+    prv_update_complications();
   }
   layer_mark_dirty(s_dial_layer);
   if (s_settings.vibe_hourly && (units_changed & HOUR_UNIT) &&
@@ -212,6 +286,7 @@ static void prv_apply_layout(GRect bounds) {
     s_loaded_size = size;
   }
   prv_layout(bounds);
+  prv_update_complications();
 }
 
 static void prv_subscribe_ticks(void) {
@@ -330,6 +405,10 @@ static void prv_inbox(DictionaryIterator *iter, void *context) {
 }
 
 static void prv_window_load(Window *window) {
+  s_comp_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  // Gothic 18 Bold's capitals and digits: 11 px tall, 9 px below the top of its text box.
+  s_comps.ink_top = 9;
+  s_comps.ink_height = 11;
   Layer *root = window_get_root_layer(window);
   const GRect bounds = layer_get_bounds(root);
   prv_apply_layout(bounds);

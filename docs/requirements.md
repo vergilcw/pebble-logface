@@ -51,16 +51,18 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.3 Complications
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| C1 | **Up to 4 complications**, each assigned to a position (top, bottom, left, right, upper-center, lower-center; on Time 2 also the four corners) | Must |
-| C2 | **Hand avoidance:** each complication has a home position and stays there while hand coverage is slight. Once a hand would cover enough of the text to hurt legibility, the complication shifts the **smallest distance** from home that keeps it legible (a short slide along the dial or a small move toward/away from center), within a bounded offset. It never jumps or swaps to another slot. It returns home once home is clear again (with a small margin, so it doesn't flicker back and forth). Recomputed once per minute only; no animation by default | Must |
-| C2a | Coverage measure: the overlap between each hand's drawn shape (including its width) and the complication's text box. The "slight coverage" tolerance and maximum offset are tuning constants, set by testing legibility in the emulator on both shapes and covered by unit tests | Must |
+| C1 | **Four complication slots** inside the numerals: top, right, bottom and left, each midway between the center pin and its numeral (12, 3, 6, 9). Defaults: temperature at the top, weekday + date on the right, heart rate on the left, steps at the bottom. Corner slots on Time 2 may follow | Must |
+| C2 | **Hand avoidance, subtle only:** only the left and right slots move (up or down, at most 16 px) and the top slot (sideways, at most 24 px) while its text is at most 4 characters; the bottom slot never moves, and the hands may cover it. A slot stays home while the hour and minute hands only graze it, moves the **smallest distance** that clears them (of two equally near spots, the one the hands are moving away from), stays put while that still works, returns home only once home is clear, and **never hops across** to its other side: if a hand catches up with it, it takes the least covered spot on its side, or home, until the hand has passed. Never swaps slots. Recomputed once per minute; no animation | Must |
+| C2a | Coverage measure: the share of the text's ink box (its capitals and digits plus a 2 px margin, not the font's taller text box) inside the hands' outer outlines; a text moves once more than 2 % of that box is covered. Tuning constants in `src/c/core/complications.h`, covered by unit tests and a 12-hour simulation | Must |
 | C3 | Complication types: current temperature (+ condition icon), weekday + date, date, weekday, steps (switching to last night's sleep after waking), **heart rate**, distance, active calories, battery %, second time zone, sunrise/sunset | Must (temp, date, steps, HR) / Should (rest) |
-| C4 | Heart rate only offered on watches with a heart-rate sensor; uses the system's sampling, never forces faster sampling | Must |
+| C4 | Heart rate only offered on watches with a heart-rate sensor (Pebble Time 2; Pebble Round 2 has none, so its left slot shows the watch battery by default); uses the system's sampling, never forces faster sampling | Must |
 | C5 | Weather: °C/°F; cached on the watch; stale data marked; graceful offline | Must |
 | C6 | Weather source swappable (phone-side fetch today; Pebble Weather plugin when it is out of preview) | Should |
 | C7 | Each complication has its own color; complication text size: small · large | Must |
 | C8 | **Low-battery icon** (separate from the 4 complications): a battery outline with 3 segments inside, shown only at or below 30%: 3 segments at 21–30%, 2 at 11–20%, 1 at 10% or less. Own color; threshold configurable | Must |
 | C9 | While charging, the battery icon shows a charging mark regardless of level | Should |
+| C10 | **The Pebble app's complication preferences:** any slot can show one of the readings the user ranked in the Pebble app (Settings → Plugins → Complications, up to five), read from `preferences/complications` on the phone. See ADR 0007 (proposed) | Should |
+| C11 | Readings from the phone (weather, plugin readings) are kept on the watch with their age, shown as stale after their validity, and kept across restarts, so the face works without the phone | Must |
 
 ### 3.4 Themes
 | ID | Requirement | Priority |
@@ -120,7 +122,7 @@ The shipped default look (the "Classic Light" theme). Colors are Pebble palette 
 | Numeral font | Squared sans of medium width with a plain-stroke 1 (open font with that feel, see ADR 0004); every numeral about the same size, 10 and 12 only slightly wider than a single digit |
 | Hour hand | Outlined (hollow center), thick, rounded ends |
 | Minute hand | Solid, longer and thinner than the hour hand |
-| Complications | Top: **current temperature** · Lower-center: weekday + date · Bottom: steps · 4th slot empty · hand avoidance on (small shifts, never swaps) |
+| Complications | Top: **current temperature** · Right: weekday + date · Left: heart rate (Round 2: watch battery) · Bottom: steps · hand avoidance on (small shifts, never hops or swaps) |
 | Low-battery icon | Top-right (rect) / near 12 inside the numerals (round) |
 | Quiet Time icon | On; left of center, between center and 9 |
 | Hand stems | On for both hands (thin stem from the pivot, then the hand body) |
