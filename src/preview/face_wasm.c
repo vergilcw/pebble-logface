@@ -19,7 +19,7 @@ static LfFaceLayout s_layout;
 static LfDisplayList s_list;
 static LfComplications s_comps;
 static bool s_has_comps;
-static uint8_t s_track;
+static bool s_track;
 
 uint8_t *lf_preview_settings_buffer(void) { return s_settings_bytes; }
 int lf_preview_settings_size(void) { return LF_SETTINGS_SIZE; }
@@ -44,13 +44,14 @@ void lf_preview_set_slot(int slot, int w, int h, int icon, int badge0, int badge
   s_has_comps = true;
 }
 
-void lf_preview_set_dial(int ink_top, int ink_height, int corner, int low_ticks, int low_dot, int track) {
+void lf_preview_set_dial(int ink_top, int ink_height, int corner, int low_ticks, int low_dot, int track, int rough) {
+  s_comps.rough_weather = rough != 0;
   s_comps.ink_top = (int16_t)ink_top;
   s_comps.ink_height = (int16_t)ink_height;
   s_comps.corner = (uint8_t)corner;
   s_comps.low_ticks = (uint8_t)low_ticks;
   s_comps.low_dot = low_dot != 0;
-  s_track = (uint8_t)track;
+  s_track = track != 0;
 }
 
 int lf_preview_icon_size(int icon) {

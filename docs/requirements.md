@@ -39,7 +39,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D11 | Second hand can be limited to a daily time window and to battery above a threshold | Should |
 | D14 | **Hour marker styles, Pebble Round 2 only** (pilot and diver dial vocabulary, in LogFace's own drawing): baton (bar), **lume rectangle** (an outlined bar filled with the lume color), round lume dot, **triangle**, double baton, none | Should |
 | D15 | **Noon marker** (Pebble Round 2 only) distinct from the others: same as the rest · larger · inverted triangle · triangle with two dots (pilot) · double baton; optionally emphasized cardinals (3, 6, 9) | Should |
-| D13 | Pebble Time 2: optional **minute track** around the whole edge: tiny ticks all the way round, the hour ones heavier, each minute tick growing to full length wherever that keeps clear of the numerals. Numerals move in 4 px to make room | Should |
+| D13 | Pebble Time 2: optional **minute track** around the whole edge, the hour ticks heavier: all ticks short while the numerals show (they move in 4 px to make room), all of normal length without numerals | Should |
 
 ### 3.2 Center & status
 | ID | Requirement | Priority |
@@ -53,7 +53,7 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.3 Complications
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| C1 | **Four complication slots** inside the numerals: top, right, bottom and left, each midway between the center pin and its numeral (12, 3, 6, 9). Defaults: temperature at the top with the current weather as a single icon below it, weekday + date on the right, steps at the bottom, and in the left slot only the Quiet Time and low-battery icons, side by side, so it is empty while neither is lit. Heart rate can be chosen for the left slot; the icons then sit below it | Must |
+| C1 | **Four complication slots** inside the numerals: top, right, bottom and left, each midway between the center pin and its numeral (12, 3, 6, 9). Defaults: temperature at the top with the current weather as a single icon below it (light filling for pleasant weather; dark for storms, heavy snow, or clouds with a 60% or higher chance of rain), weekday + date on the right, steps at the bottom, and in the left slot only the Quiet Time and low-battery icons, side by side, so it is empty while neither is lit. Heart rate can be chosen for the left slot; the icons then sit below it | Must |
 | C2 | **Hand avoidance, subtle only:** only the left and right slots move (up or down, at most 16 px) and the top slot (sideways, at most 24 px) while its text is at most 4 characters; the bottom slot never moves, and the hands may cover it. A slot stays home while the hour and minute hands only graze it, moves the **smallest distance** that clears them (of two equally near spots, the one the hands are moving away from), stays put while that still works, and returns home only once home is clear. It keeps to its side, stepping along; only when no spot on its side is clear (the minute hand catching up with it) does it cross to the other side, the nearest clear spot from home: **readable first**, then still. Small badges move with their text; a badge whose text stays put (a long top text) moves on its own to stay visible. Never swaps slots. Recomputed once per minute; no animation | Must |
 | C2a | Coverage measure: the share of the text's ink box (its capitals and digits plus a 2 px margin, not the font's taller text box) inside the hands' outer outlines; a text moves once more than 2 % of that box is covered. Tuning constants in `src/c/core/complications.h`, covered by unit tests and a 12-hour simulation | Must |
 | C3 | Complication types: current temperature (+ condition icon), weekday + date, date, weekday, steps (switching to last night's sleep after waking), **heart rate** (with a heart before the number), distance, active calories, watch battery % (always shown, as text), second time zone, sunrise/sunset | Must (temp, date, steps, HR) / Should (rest) |
@@ -127,7 +127,7 @@ The shipped default look (the "Classic Light" theme). Colors are Pebble palette 
 | Minute hand | Solid, longer and thinner than the hour hand |
 | Complications | Top: **current temperature** · Right: weekday + date · Left: Quiet Time and low-battery icons, else empty · Bottom: steps · hand avoidance on (small shifts, never hops or swaps) |
 | Low-battery icon | At or below 30%, in the left slot; none while charging (PebbleOS shows its own animation) |
-| Quiet Time icon | On; in the left slot, moving to stay visible |
+| Quiet Time icon | On, as Zz (or a speaker with an x); in the left slot, moving to stay visible |
 | Hand stems | On for both hands (thin stem from the pivot, then the hand body) |
 
 ## 6. Out of scope (v1)

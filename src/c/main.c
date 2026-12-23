@@ -43,13 +43,13 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // level for screenshots.
 #define LF_BATTERY_THRESHOLD 30
 // Icon styles, until the choice becomes a setting: LfIcon names from core/icons.h.
-#define LF_QUIET_STYLE LF_ICON_QUIET_MOON
-#define LF_BATTERY_STYLE LF_ICON_BATTERY_1
+#define LF_QUIET_STYLE LF_ICON_QUIET_ZZ
+#define LF_BATTERY_STYLE LF_ICON_MINI_1
 // Heart rate in the left slot: a choice, off by default (LF_COMP_HEART=1 shows it).
 #ifndef LF_COMP_HEART
 #define LF_COMP_HEART 0
 #endif
-// Pebble Time 2's minute track (D13): LF_TRACK=1 short, 2 long, 3 graded (LfTrack in core/face.h).
+// Pebble Time 2's minute track (D13): LF_TRACK=1 shows it.
 #ifndef LF_TRACK
 #define LF_TRACK 0
 #endif
@@ -140,18 +140,18 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
       case LF_OP_ICON: {
         // A pixel picture, drawn a row's runs at a time.
         const LfIconBitmap *icon = lf_icon((LfIcon)op->value);
-        graphics_context_set_fill_color(ctx, color);
         for (int y = 0; icon && y < icon->h; y++) {
           for (int x = 0; x < icon->w;) {
-            if (!lf_icon_pixel(icon, x, y)) {
-              x++;
-              continue;
-            }
+            const char pixel = lf_icon_pixel(icon, x, y);
             int run = 1;
-            while (lf_icon_pixel(icon, x + run, y)) {
+            while (x + run < icon->w && lf_icon_pixel(icon, x + run, y) == pixel) {
               run++;
             }
-            graphics_fill_rect(ctx, GRect(p[0].x + x, p[0].y + y, run, 1), 0, GCornerNone);
+            if (pixel != '.') {
+              graphics_context_set_fill_color(ctx, pixel == '#' ? color
+                  : (GColor){.argb = (uint8_t)(pixel == 'o' ? p[1].x : p[1].y)});
+              graphics_fill_rect(ctx, GRect(p[0].x + x, p[0].y + y, run, 1), 0, GCornerNone);
+            }
             x += run;
           }
         }

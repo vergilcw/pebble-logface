@@ -18,16 +18,11 @@
 // sin_lookup and cos_lookup on the watch.
 typedef int32_t (*LfTrigFn)(int32_t angle);
 
-// Pebble Time 2's minute track (D13): off; or tiny ticks around the whole edge, minute ticks
-// growing where that clears the numerals: to 5 px (as long as Pebble Round 2's ticks show), to
-// 8 px, or as far as the space allows up to 12 px.
-typedef enum { LF_TRACK_OFF, LF_TRACK_SHORT, LF_TRACK_LONG, LF_TRACK_GRADED } LfTrack;
-
 typedef struct {
   int16_t w, h;
   bool round;
   LfTrigFn sin_fn, cos_fn;
-  uint8_t track;          // LfTrack, on a rectangular screen
+  bool track;             // a minute track around a rectangular screen (D13)
 } LfScreen;
 
 // What a redraw depends on besides the settings.
@@ -61,6 +56,7 @@ typedef struct {
   LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h, as the app measured it
   uint8_t icon[LF_SLOT_COUNT];              // LfIcon before the text
   uint8_t badge[LF_SLOT_COUNT][LF_BADGES];  // LfIcons in a row centred below the text
+  bool rough_weather;                       // the weather icon's filling: dark, else light
   uint8_t corner;                           // LfIcon in the top-right corner (Pebble Time 2)
   uint8_t low_ticks;                        // low battery: this many minute ticks before 12 lit
   bool low_dot;                             // low battery: a dot in the center pin
@@ -84,7 +80,8 @@ typedef enum {
   LF_OP_DIGIT,      // the digit `value` in the numeral font, its text box at points[0] (x, y) and
                     // points[1] (w, h)
   LF_OP_TEXT,       // complication `value`'s text, centred in the box points[0] (x, y), points[1] (w, h)
-  LF_OP_ICON,       // the LfIcon `value`, its top-left pixel at points[0]
+  LF_OP_ICON,       // the LfIcon `value`, its top-left pixel at points[0]; points[1].x is
+                    // the color of its filling, points[1].y of its always-light parts
 } LfOpKind;
 
 typedef struct {

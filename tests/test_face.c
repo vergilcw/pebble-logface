@@ -10,8 +10,8 @@
 static int32_t test_sin(int32_t angle) { return (int32_t)lround(sin(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 static int32_t test_cos(int32_t angle) { return (int32_t)lround(cos(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 
-static const LfScreen k_rect = {200, 228, false, test_sin, test_cos, LF_TRACK_OFF};
-static const LfScreen k_round = {260, 260, true, test_sin, test_cos, LF_TRACK_OFF};
+static const LfScreen k_rect = {200, 228, false, test_sin, test_cos, false};
+static const LfScreen k_round = {260, 260, true, test_sin, test_cos, false};
 static LfGlyphInk s_digits[10];
 static LfFaceLayout s_layout;
 static LfDisplayList s_list;
@@ -48,6 +48,8 @@ static const LfOp *find(LfOpKind kind, int value) {
 
 static LfPoint at(const LfOp *op) { return s_list.points[op->first]; }
 
+static int fill(const LfOp *icon) { return s_list.points[icon->first + 1].x; }
+
 static void test_complications(void) {
   LfSettings s;
   lf_settings_defaults(&s);
@@ -59,7 +61,7 @@ static void test_complications(void) {
   snprintf(c.text[LF_SLOT_TOP], LF_COMP_TEXT, "72");
   c.size[LF_SLOT_TOP] = (LfPoint){18, 22};
   c.badge[LF_SLOT_TOP][0] = LF_ICON_SUN;
-  c.badge[LF_SLOT_LEFT][0] = LF_ICON_QUIET_MOON;
+  c.badge[LF_SLOT_LEFT][0] = LF_ICON_QUIET_ZZ;
   c.badge[LF_SLOT_LEFT][1] = LF_ICON_BATTERY_2;
   // 10:09: nothing in the way.
   draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
@@ -74,26 +76,36 @@ static void test_complications(void) {
   if (sun && top) {
     EXPECT_EQ(at(sun).y > at(top).y + 9 + 11, 1);         // the weather below the temperature
     EXPECT_EQ(at(sun).y < 114, 1);                        // and above the center
+    EXPECT_EQ(fill(sun), LF_ARGB_WHITE);                 // fair: a light filling
   }
-  const LfOp *moon = find(LF_OP_ICON, LF_ICON_QUIET_MOON), *battery = find(LF_OP_ICON, LF_ICON_BATTERY_2);
-  EXPECT_EQ(moon != NULL && battery != NULL, 1);
-  if (moon && battery) {
-    EXPECT_EQ(moon->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
-    EXPECT_EQ(at(battery).x, at(moon).x + 9 + 4);         // side by side
-    EXPECT_EQ(at(moon).y > at(left).y + 9 + 11, 1);       // below the left text
+  const LfOp *zz = find(LF_OP_ICON, LF_ICON_QUIET_ZZ), *battery = find(LF_OP_ICON, LF_ICON_BATTERY_2);
+  EXPECT_EQ(zz != NULL && battery != NULL, 1);
+  if (zz && battery) {
+    EXPECT_EQ(zz->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
+    EXPECT_EQ(at(battery).x, at(zz).x + 12 + 4);         // side by side
+    EXPECT_EQ(at(zz).y > at(left).y + 9 + 11, 1);       // below the left text
   }
+  // Rough weather fills dark, and fair weather light, on a dark dial too.
+  c.rough_weather = true;
+  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_BLACK);
+  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true, true}, &c);
+  EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_BLACK);
+  c.rough_weather = false;
+  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true, true}, &c);
+  EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_WHITE);
   // Without a text the icons take the slot's own place; with nothing lit it is empty.
   c.text[LF_SLOT_LEFT][0] = '\0';
   c.icon[LF_SLOT_LEFT] = LF_ICON_NONE;
   draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
-  moon = find(LF_OP_ICON, LF_ICON_QUIET_MOON);
-  EXPECT_EQ(moon != NULL, 1);
-  if (moon) {
-    EXPECT_NEAR(at(moon).y + 4, 130, 1);
+  zz = find(LF_OP_ICON, LF_ICON_QUIET_ZZ);
+  EXPECT_EQ(zz != NULL, 1);
+  if (zz) {
+    EXPECT_NEAR(at(zz).y + 4, 130, 1);
   }
   c.badge[LF_SLOT_LEFT][0] = c.badge[LF_SLOT_LEFT][1] = LF_ICON_NONE;
   draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
-  EXPECT_EQ(find(LF_OP_ICON, LF_ICON_QUIET_MOON) == NULL && find(LF_OP_TEXT, LF_SLOT_LEFT) == NULL, 1);
+  EXPECT_EQ(find(LF_OP_ICON, LF_ICON_QUIET_ZZ) == NULL && find(LF_OP_TEXT, LF_SLOT_LEFT) == NULL, 1);
   // 12:00: the hands over the top slot. "72" and its weather icon step aside together.
   draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true, true}, &c);
   EXPECT_EQ(c.offset[LF_SLOT_TOP] != 0, 1);
@@ -112,7 +124,7 @@ static void test_track(void) {
   LfSettings s;
   lf_settings_defaults(&s);
   LfScreen screen = k_rect;
-  screen.track = LF_TRACK_LONG;
+  screen.track = true;
   draw(&screen, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
   EXPECT_EQ(count_kind(LF_OP_LINE), 60);
   int heavy = 0;
@@ -130,6 +142,11 @@ static void test_track(void) {
     }
   }
   EXPECT_EQ(heavy, 12);
+  // Every tick is short with the numerals, and longer without them.
+  EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 2);
+  s.numerals = false;
+  draw(&screen, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 8);
 }
 
 static void test_battery_icon(void) {

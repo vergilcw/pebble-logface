@@ -68,9 +68,9 @@
 
   // The face's display list for settings bytes (src/pkjs/settings.js encode()) and a moment.
   // options: platform ('emery'|'gabbro'), theme ('light'|'dark'|'night'), hour, minute, second,
-  // connected, antialias; track (LfTrack, Pebble Time 2's minute track); comps: {font: {inkTop,
+  // connected, antialias; track (Pebble Time 2's minute track); comps: {font: {inkTop,
   // inkHeight, height, glyphs: {character: metrics and bits as for digits}}, and per slot (top,
-  // right, bottom, left) {text, icon, badges: [LfIcon, LfIcon]}, corner, lowTicks, lowDot};
+  // right, bottom, left) {text, icon, badges: [LfIcon, LfIcon]}, corner, lowTicks, lowDot, roughWeather};
   // warmup: minutes to play before the moment, so hand avoidance is where it would be on a watch.
   Preview.prototype.displayList = function (bytes, options) {
     var o = options || {}, x = this.x;
@@ -123,7 +123,7 @@
     this.texts = [];
     var font = comps && comps.font;
     x.lf_preview_set_dial(font ? font.inkTop : 0, font ? font.inkHeight : 0, (comps && comps.corner) || 0,
-                          (comps && comps.lowTicks) || 0, comps && comps.lowDot ? 1 : 0, track);
+                          (comps && comps.lowTicks) || 0, comps && comps.lowDot ? 1 : 0, track ? 1 : 0, comps && comps.roughWeather ? 1 : 0);
     if (!comps) return;
     var self = this;
     SLOTS.forEach(function (name, slot) {
@@ -147,7 +147,7 @@
   Preview.prototype.icon = function (id) {
     var x = this.x, size = x.lf_preview_icon_size(id), w = size >> 8, h = size & 255, bits = new Uint8Array(w * h);
     for (var i = 0; i < w * h; i++) bits[i] = x.lf_preview_icon_pixel(id, i % w, Math.floor(i / w));
-    return {left: 0, top: 0, width: w, height: h, bits: bits};
+    return {width: w, height: h, pixels: bits};
   };
 
   // --- Drawing. Pixels hold palette argb values (0b11RRGGBB); pixel (x, y) is the unit square
@@ -235,6 +235,14 @@
           function (x, y) { var dx = x - c[0], dy = y - c[1]; return dx * dx + dy * dy <= r2; }, color, antialias);
   }
 
+  // An icon's picture, each of its characters in its color.
+  function icon(canvas, picture, at, colors) {
+    for (var i = 0; i < picture.pixels.length; i++) {
+      var color = colors[String.fromCharCode(picture.pixels[i])];
+      if (color !== undefined) canvas.set(at[0] + i % picture.width, at[1] + Math.floor(i / picture.width), color);
+    }
+  }
+
   function digit(canvas, glyph, at, color) {
     var x0 = at[0] + glyph.left, y0 = at[1] + glyph.top;
     for (var y = 0; y < glyph.height; y++) {
@@ -263,7 +271,7 @@
           for (var i = 0; i < p.length; i++) line(canvas, p[i], p[(i + 1) % p.length], op.width, op.color, aa);
           break;
         case OP.CIRCLE: disc(canvas, p[0], op.value, op.color, aa); break;
-        case OP.ICON: digit(canvas, self.icon(op.value), p[0], op.color); break;
+        case OP.ICON: icon(canvas, self.icon(op.value), p[0], {'#': op.color, o: p[1][0], w: p[1][1]}); break;
         case OP.TEXT:
           var pen = p[0][0], run = self.texts[op.value];
           Array.from(run.text).forEach(function (ch) {
