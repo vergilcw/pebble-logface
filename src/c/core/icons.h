@@ -1,6 +1,6 @@
 #pragma once
 // Small pixel icons beside or below complication texts: the heart before a heart rate, the Quiet
-// Time moon and the low-battery icon (C8, C9). No Pebble UI calls, so the watch and the settings
+// Time, low-battery and weather icons (C8). No Pebble UI calls, so the watch and the settings
 // page's preview draw the same pixels.
 #include <stdbool.h>
 #include <stdint.h>
@@ -8,11 +8,17 @@
 typedef enum {
   LF_ICON_NONE,
   LF_ICON_HEART,              // before a heart rate
-  LF_ICON_MOON,               // Quiet Time
-  LF_ICON_BATTERY_1,          // low battery: one segment left (10 % or less)
-  LF_ICON_BATTERY_2,          // two segments (11-20 %)
-  LF_ICON_BATTERY_3,          // three segments (21 % to the threshold)
-  LF_ICON_BATTERY_CHARGING,   // charging, whatever the level
+  // Quiet Time, one of:
+  LF_ICON_QUIET_MOON, LF_ICON_QUIET_ZZ, LF_ICON_QUIET_BELL, LF_ICON_QUIET_MOUSE, LF_ICON_QUIET_DND,
+  LF_ICON_QUIET_MUTE,
+  // Low battery, in three levels each (see lf_battery_icon):
+  LF_ICON_BATTERY_1, LF_ICON_BATTERY_2, LF_ICON_BATTERY_3,     // an outline with segments
+  LF_ICON_MINI_1, LF_ICON_MINI_2, LF_ICON_MINI_3,              // a smaller, solid battery
+  LF_ICON_DOTS_1, LF_ICON_DOTS_2, LF_ICON_DOTS_3,              // three dots going out
+  LF_ICON_BAR_1, LF_ICON_BAR_2, LF_ICON_BAR_3,                 // a hairline running down
+  // Current weather, in the order of the Pebble app's condition codes:
+  LF_ICON_SUN, LF_ICON_CLEAR_NIGHT, LF_ICON_PARTLY_CLOUDY, LF_ICON_CLOUDY, LF_ICON_LIGHT_RAIN,
+  LF_ICON_HEAVY_RAIN, LF_ICON_LIGHT_SNOW, LF_ICON_HEAVY_SNOW, LF_ICON_RAIN_AND_SNOW,
   LF_ICON_COUNT
 } LfIcon;
 
@@ -29,6 +35,7 @@ const LfIconBitmap *lf_icon(LfIcon icon);
 // Whether the icon's pixel (x, y) is set.
 bool lf_icon_pixel(const LfIconBitmap *bitmap, int x, int y);
 
-// The low-battery icon for a charge level (C8, C9): none above `threshold` percent unless
-// charging; while charging, the charging icon at any level.
-LfIcon lf_battery_icon(int percent, bool charging, int threshold);
+// The low-battery icon (C8) for a charge level, in the style whose emptiest icon is `first`
+// (LF_ICON_BATTERY_1, LF_ICON_MINI_1, ...): none above `threshold` percent, else three levels:
+// above 20 %, above 10 %, and 10 % or less.
+LfIcon lf_battery_icon(LfIcon first, int percent, int threshold);

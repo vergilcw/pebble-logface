@@ -40,7 +40,8 @@ def build(ctx):
                     'LF_MINUTE_FILL', 'LF_HAND_WIDTH', 'LF_HALO', 'LF_SECONDS', 'LF_WINDOW_FROM',
                     'LF_WINDOW_TO', 'LF_VIBE_DISCONNECT', 'LF_VIBE_HOURLY', 'LF_VIBE_FROM', 'LF_VIBE_TO',
                     'LF_QUIET_ICON', 'LF_SHOW_QUIET', 'LF_SHOW_DISCONNECTED', 'LF_COMPLICATIONS',
-                    'LF_COMP_SAMPLE', 'LF_SHOW_BATTERY'):
+                    'LF_COMP_SAMPLE', 'LF_SHOW_BATTERY', 'LF_COMP_HEART',
+                    'LF_TRACK'):
             if os.environ.get(key):
                 ctx.env.append_unique('DEFINES', '{}={}'.format(key, int(os.environ[key])))
         # LF_DEBUG_INK=1 pebble build: frame each numeral's computed ink box in red.

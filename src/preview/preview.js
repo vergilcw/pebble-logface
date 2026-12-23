@@ -17,7 +17,8 @@
     gabbro: {w: 260, h: 260, round: true}
   };
   var THEMES = {light: 0, dark: 1, night: 2};
-  var OP = {RECT: 0, LINE: 1, POLYGON: 2, OUTLINE: 3, CIRCLE: 4, DIGIT: 5};
+  var OP = {RECT: 0, LINE: 1, POLYGON: 2, OUTLINE: 3, CIRCLE: 4, DIGIT: 5, TEXT: 6, ICON: 7};
+  var SLOTS = ['top', 'right', 'bottom', 'left'];
   var TRIG_MAX_ANGLE = 0x10000, TRIG_MAX_RATIO = 0xffff;
   // How each of the 64 colors looks on the watch's reflective display: pebble-tool's screenshot
   // color correction (github.com/coredevices/pebble-tool, MIT licence), as RRGGBB by palette index.
@@ -67,7 +68,10 @@
 
   // The face's display list for settings bytes (src/pkjs/settings.js encode()) and a moment.
   // options: platform ('emery'|'gabbro'), theme ('light'|'dark'|'night'), hour, minute, second,
-  // connected, antialias.
+  // connected, antialias; track (LfTrack, Pebble Time 2's minute track); comps: {font: {inkTop,
+  // inkHeight, height, glyphs: {character: metrics and bits as for digits}}, and per slot (top,
+  // right, bottom, left) {text, icon, badges: [LfIcon, LfIcon]}, corner, lowTicks, lowDot};
+  // warmup: minutes to play before the moment, so hand avoidance is where it would be on a watch.
   Preview.prototype.displayList = function (bytes, options) {
     var o = options || {}, x = this.x;
     var screen = PLATFORMS[o.platform] || PLATFORMS.emery;
@@ -86,11 +90,15 @@
       view.setInt8(gp + i * gs + 3, g.top);
       view.setUint8(gp + i * gs + 4, g.height);
     });
-    var count = x.lf_preview_draw(screen.w, screen.h, screen.round ? 1 : 0, THEMES[o.theme] || 0,
-                                  this.fonts.length, o.hour === undefined ? 10 : o.hour,
-                                  o.minute === undefined ? 9 : o.minute, o.second || 0,
-                                  o.connected === false ? 0 : 1,
-                                  o.antialias === false ? 0 : 1);
+    this.setComplications(o.comps, o.track || 0);
+    var hour = o.hour === undefined ? 10 : o.hour, minute = o.minute === undefined ? 9 : o.minute;
+    var count = 0, warmup = o.comps ? o.warmup || 0 : 0;
+    for (var back = warmup; back >= 0; back--) {
+      var t = (hour * 60 + minute - back + 1440) % 1440;
+      count = x.lf_preview_draw(screen.w, screen.h, screen.round ? 1 : 0, THEMES[o.theme] || 0, this.fonts.length,
+                                Math.floor(t / 60), t % 60, o.second || 0, o.connected === false ? 0 : 1,
+                                o.antialias === false ? 0 : 1);
+    }
     if (count < 0) throw new Error('settings bytes not accepted');
     view = new DataView(x.memory.buffer);
     var opsAt = x.lf_preview_ops(), os = x.lf_preview_op_size(), ptsAt = x.lf_preview_points();
@@ -106,6 +114,40 @@
       ops.push(op);
     }
     return {width: screen.w, height: screen.h, round: screen.round, ops: ops, glyphs: glyphs};
+  };
+
+  // Hands the complications to the face code: texts, their measured sizes, and icons.
+  Preview.prototype.setComplications = function (comps, track) {
+    var x = this.x;
+    x.lf_preview_clear_comps();
+    this.texts = [];
+    var font = comps && comps.font;
+    x.lf_preview_set_dial(font ? font.inkTop : 0, font ? font.inkHeight : 0, (comps && comps.corner) || 0,
+                          (comps && comps.lowTicks) || 0, comps && comps.lowDot ? 1 : 0, track);
+    if (!comps) return;
+    var self = this;
+    SLOTS.forEach(function (name, slot) {
+      var c = comps[name] || {}, text = c.text || '', width = 0;
+      var bytes = new TextEncoder().encode(text);
+      var mem = new Uint8Array(x.memory.buffer);
+      var at = x.lf_preview_text_buffer(slot);
+      mem.set(bytes.slice(0, 15), at);
+      mem[at + Math.min(bytes.length, 15)] = 0;
+      // Ink width: from the first glyph's left edge to the last one's right edge.
+      Array.from(text).forEach(function (ch, i, all) {
+        var g = font.glyphs[ch] || font.glyphs['?'];
+        if (g) width += i === all.length - 1 ? g.left + (g.width || g.advance) : g.advance;
+      });
+      var badges = c.badges || [];
+      x.lf_preview_set_slot(slot, width, font ? font.height : 0, c.icon || 0, badges[0] || 0, badges[1] || 0);
+      self.texts[slot] = {text: text, font: font};
+    });
+  };
+
+  Preview.prototype.icon = function (id) {
+    var x = this.x, size = x.lf_preview_icon_size(id), w = size >> 8, h = size & 255, bits = new Uint8Array(w * h);
+    for (var i = 0; i < w * h; i++) bits[i] = x.lf_preview_icon_pixel(id, i % w, Math.floor(i / w));
+    return {left: 0, top: 0, width: w, height: h, bits: bits};
   };
 
   // --- Drawing. Pixels hold palette argb values (0b11RRGGBB); pixel (x, y) is the unit square
@@ -206,7 +248,7 @@
   Preview.prototype.render = function (bytes, options) {
     var list = this.displayList(bytes, options);
     var aa = !(options && options.antialias === false);
-    var canvas = new Canvas(list.width, list.height);
+    var canvas = new Canvas(list.width, list.height), self = this;
     list.ops.forEach(function (op) {
       var p = op.points;
       switch (op.kind) {
@@ -221,6 +263,17 @@
           for (var i = 0; i < p.length; i++) line(canvas, p[i], p[(i + 1) % p.length], op.width, op.color, aa);
           break;
         case OP.CIRCLE: disc(canvas, p[0], op.value, op.color, aa); break;
+        case OP.ICON: digit(canvas, self.icon(op.value), p[0], op.color); break;
+        case OP.TEXT:
+          var pen = p[0][0], run = self.texts[op.value];
+          Array.from(run.text).forEach(function (ch) {
+            var g = run.font.glyphs[ch] || run.font.glyphs['?'];
+            if (!g) return;
+            if (typeof g.bits === 'string') g.bits = decodeBits(g.bits, g.width * g.height);
+            digit(canvas, g, [pen, p[0][1]], op.color);
+            pen += g.advance;
+          });
+          break;
         case OP.DIGIT: digit(canvas, list.glyphs[op.value], p[0], op.color); break;
       }
     });

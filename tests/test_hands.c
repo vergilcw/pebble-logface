@@ -135,8 +135,8 @@ static void test_paddle_parts(void) {
   EXPECT_EQ(h.count, 3);                           // stem, two halves of the frame
   EXPECT_EQ(h.parts[0].fill, LF_PAINT_HAND);
   lf_hand_build(LF_SHAPE_PADDLE, LF_HAND_MINUTE, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, (LfPoint){0, 0}, 0, R, 50, &h);
-  EXPECT_EQ(h.count, 4);                           // stem, taper, two halves
-  EXPECT_EQ(h.halo_count, 3);
+  EXPECT_EQ(h.count, 3);                           // the same: no taper into the paddle
+  EXPECT_EQ(h.halo_count, 2);
 }
 
 static void test_second_hand(void) {

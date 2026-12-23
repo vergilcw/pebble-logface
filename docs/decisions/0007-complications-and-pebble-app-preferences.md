@@ -39,12 +39,10 @@ proposed.
    - **"Pebble app favourite N"** (1–5): whatever the user ranked N-th in the Pebble app, using
      its `shortText`.
    - Off.
-2. **Defaults stay explicit** (top temperature, right date, left heart rate or watch battery,
-   bottom steps), so the face looks the same for everyone out of the box. A one-tap preset on the
+2. **Defaults stay explicit** (top temperature, right date, bottom steps, left only the status
+   icons), so the face looks the same for everyone out of the box. A one-tap preset on the
    settings page, **"Use my Pebble app complications"**, sets the slots to favourites 1–4 in the
-   order **right, left, top, bottom**: the side slots always stay legible, the top only while its
-   text is short, and the bottom may be covered, so the reading the user ranked first gets the
-   most legible slot. (Open question below.)
+   order **right, top, bottom, left**.
 3. **The phone does the reading, the watch the drawing.** PebbleKit JS subscribes to
    `preferences/complications` and to every source a slot uses, and sends each slot's text to the
    watch (one AppMessage key per update: slot, validity, up to 15 bytes of UTF-8 limited to the
@@ -61,21 +59,15 @@ proposed.
    bundled open fonts (a few KB each, with only letters, digits and "°%:,.-+/") were compared at
    the same capital height for the owner to choose; the chosen ones are rendered for the
    settings page's preview as the numeral fonts are (ADR 0006).
-6. **Icons and the fifth indicator.** Small pixel icons drawn by the face itself
-   (`src/c/core/icons.c`): a heart before a heart rate, the Quiet Time moon below the top slot's
-   text, and the low-battery icon (C8) in Pebble Time 2's top-right corner or below Pebble
-   Round 2's left slot, hidden while a slot shows the battery as text.
+6. **Icons.** Small pixel icons drawn by the face itself (`src/c/core/icons.c`), up to two in a
+   row below a slot's text or in its place: the current weather below the temperature (one icon
+   per condition code of `weather/location`, with a clear-night variant), and the Quiet Time and
+   low-battery icons in the left slot, which is empty while neither is lit. A plugin's own icons
+   are not used. No charging icon: PebbleOS shows a charging animation.
 7. **Settings format.** The settings block moves to version 2: a source byte per slot, the
    complication color per theme (C7) and the text size.
 8. **Permissions.** `usesPermissions` keeps Location (sun times, weather) and adds Calendar as
    optional, with reasons; other favourites ask when first read.
-
-## Open questions for the owner
-- The preset's slot order (right, left, top, bottom), or top first because it is read first.
-- Whether favourites should also fill a slot whose own reading is unavailable (for example the
-  left slot on Pebble Round 2, which has no heart-rate sensor), instead of the watch battery.
-- Icons: a plugin can send a small monochrome icon (a weather condition, a calendar mark);
-  showing icons beside the text needs room the side slots don't have on Pebble Time 2.
 
 ## Consequences
 - Weather (M7) shrinks to reading `weather/location`, caching and stale marking.

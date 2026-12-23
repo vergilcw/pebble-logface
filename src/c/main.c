@@ -42,6 +42,17 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // The low-battery icon shows at or below this charge (C8); LF_SHOW_BATTERY=<percent> fakes a
 // level for screenshots.
 #define LF_BATTERY_THRESHOLD 30
+// Icon styles, until the choice becomes a setting: LfIcon names from core/icons.h.
+#define LF_QUIET_STYLE LF_ICON_QUIET_MOON
+#define LF_BATTERY_STYLE LF_ICON_BATTERY_1
+// Heart rate in the left slot: a choice, off by default (LF_COMP_HEART=1 shows it).
+#ifndef LF_COMP_HEART
+#define LF_COMP_HEART 0
+#endif
+// Pebble Time 2's minute track (D13): LF_TRACK=1 short, 2 long, 3 graded (LfTrack in core/face.h).
+#ifndef LF_TRACK
+#define LF_TRACK 0
+#endif
 
 // Anti-aliasing (blended edge pixels) for every drawing pass; LF_ANTIALIAS=0 draws crisp edges.
 #ifndef LF_ANTIALIAS
@@ -75,7 +86,7 @@ static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
 
 static void prv_layout(GRect bounds) {
   s_screen = (LfScreen){.w = bounds.size.w, .h = bounds.size.h, .round = PBL_IF_ROUND_ELSE(true, false),
-                        .sin_fn = sin_lookup, .cos_fn = cos_lookup};
+                        .sin_fn = sin_lookup, .cos_fn = cos_lookup, .track = LF_TRACK};
   lf_face_layout(&s_screen, &s_settings, s_font->digits, &s_layout);
 }
 
@@ -180,29 +191,28 @@ static BatteryChargeState prv_battery(void) {
   BatteryChargeState state = battery_state_service_peek();
 #ifdef LF_SHOW_BATTERY
   state.charge_percent = LF_SHOW_BATTERY;
-  state.is_charging = false;
+  state.is_plugged = false;
 #endif
   return state;
 }
 
-// The complications: date on the right, steps at the bottom, heart rate on the left (the watch
-// battery as text on watches without a heart-rate sensor), the temperature at the top once the
-// phone sends it; the Quiet Time moon under the top slot; the low-battery icon (C8) in Pebble
-// Time 2's top-right corner, or under Pebble Round 2's left slot.
+// The complications: date on the right, steps at the bottom, the temperature at the top once the
+// phone sends it; the Quiet Time and low-battery icons (C8) in the left slot, which is empty
+// while neither is lit.
 static void prv_comp_texts(void) {
   memset(s_comps.text, 0, sizeof(s_comps.text));
   memset(s_comps.icon, 0, sizeof(s_comps.icon));
   memset(s_comps.badge, 0, sizeof(s_comps.badge));
-  s_comps.corner = LF_ICON_NONE;
-  bool battery_text = false;
   if (LF_COMPLICATIONS) {
 #ifdef LF_COMP_SAMPLE
     strncpy(s_comps.text[LF_SLOT_TOP], "72\u00b0", LF_COMP_TEXT - 1);
     strncpy(s_comps.text[LF_SLOT_RIGHT], "MON 22", LF_COMP_TEXT - 1);
     strncpy(s_comps.text[LF_SLOT_BOTTOM], "4,512", LF_COMP_TEXT - 1);
-    // Pebble Round 2 has no heart-rate sensor: a sunset time stands in for its left slot.
-    strncpy(s_comps.text[LF_SLOT_LEFT], PBL_IF_ROUND_ELSE("6:42", "68"), LF_COMP_TEXT - 1);
-    s_comps.icon[LF_SLOT_LEFT] = PBL_IF_ROUND_ELSE(LF_ICON_NONE, LF_ICON_HEART);
+    s_comps.badge[LF_SLOT_TOP][0] = LF_ICON_PARTLY_CLOUDY;
+#if LF_COMP_HEART
+    strncpy(s_comps.text[LF_SLOT_LEFT], "68", LF_COMP_TEXT - 1);
+    s_comps.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
+#endif
 #else
     strftime(s_comps.text[LF_SLOT_RIGHT], LF_COMP_TEXT, "%a %d", &s_now);
     for (char *c = s_comps.text[LF_SLOT_RIGHT]; *c; c++) {
@@ -212,6 +222,7 @@ static void prv_comp_texts(void) {
     }
 #if defined(PBL_HEALTH)
     prv_thousands(s_comps.text[LF_SLOT_BOTTOM], LF_COMP_TEXT, (int)health_service_sum_today(HealthMetricStepCount));
+#if LF_COMP_HEART
     const time_t now = time(NULL);
     if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
       const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
@@ -221,24 +232,16 @@ static void prv_comp_texts(void) {
       }
     }
 #endif
-    if (!s_comps.text[LF_SLOT_LEFT][0]) {
-      snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d%%", prv_battery().charge_percent);
-      battery_text = true;
-    }
+#endif
 #endif
   }
   if (s_settings.quiet_icon && (LF_SHOW_QUIET || quiet_time_is_active())) {
-    s_comps.badge[LF_SLOT_TOP] = LF_ICON_MOON;
+    s_comps.badge[LF_SLOT_LEFT][0] = LF_QUIET_STYLE;
   }
-  // The low-battery icon, unless a slot already shows the level as text.
-  if (!battery_text) {
-    const BatteryChargeState battery = prv_battery();
-    const LfIcon icon = lf_battery_icon(battery.charge_percent, battery.is_charging, LF_BATTERY_THRESHOLD);
-    if (PBL_IF_ROUND_ELSE(true, false)) {
-      s_comps.badge[LF_SLOT_LEFT] = icon;
-    } else {
-      s_comps.corner = icon;
-    }
+  // Low battery, but not while charging: the system shows its own charging animation.
+  const BatteryChargeState battery = prv_battery();
+  if (!battery.is_plugged) {
+    s_comps.badge[LF_SLOT_LEFT][1] = lf_battery_icon(LF_BATTERY_STYLE, battery.charge_percent, LF_BATTERY_THRESHOLD);
   }
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
     prv_limit(s_comps.text[slot]);

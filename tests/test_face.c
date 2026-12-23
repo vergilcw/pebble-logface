@@ -10,8 +10,8 @@
 static int32_t test_sin(int32_t angle) { return (int32_t)lround(sin(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 static int32_t test_cos(int32_t angle) { return (int32_t)lround(cos(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 
-static const LfScreen k_rect = {200, 228, false, test_sin, test_cos};
-static const LfScreen k_round = {260, 260, true, test_sin, test_cos};
+static const LfScreen k_rect = {200, 228, false, test_sin, test_cos, LF_TRACK_OFF};
+static const LfScreen k_round = {260, 260, true, test_sin, test_cos, LF_TRACK_OFF};
 static LfGlyphInk s_digits[10];
 static LfFaceLayout s_layout;
 static LfDisplayList s_list;
@@ -58,8 +58,9 @@ static void test_complications(void) {
   c.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
   snprintf(c.text[LF_SLOT_TOP], LF_COMP_TEXT, "72");
   c.size[LF_SLOT_TOP] = (LfPoint){18, 22};
-  c.badge[LF_SLOT_TOP] = LF_ICON_MOON;
-  c.corner = LF_ICON_BATTERY_2;
+  c.badge[LF_SLOT_TOP][0] = LF_ICON_SUN;
+  c.badge[LF_SLOT_LEFT][0] = LF_ICON_QUIET_MOON;
+  c.badge[LF_SLOT_LEFT][1] = LF_ICON_BATTERY_2;
   // 10:09: nothing in the way.
   draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
   const LfOp *heart = find(LF_OP_ICON, LF_ICON_HEART), *left = find(LF_OP_TEXT, LF_SLOT_LEFT);
@@ -68,27 +69,36 @@ static void test_complications(void) {
     EXPECT_EQ(at(heart).x + 9 + 2, at(left).x);           // the heart, a gap, then the number
     EXPECT_EQ(at(heart).y, at(left).y + 9 + 1);           // centred on the capitals
   }
-  const LfOp *moon = find(LF_OP_ICON, LF_ICON_MOON), *top = find(LF_OP_TEXT, LF_SLOT_TOP);
-  EXPECT_EQ(moon != NULL && top != NULL, 1);
-  if (moon && top) {
-    EXPECT_EQ(at(moon).y > at(top).y + 9 + 11, 1);        // below the top text
-    EXPECT_EQ(at(moon).y < 114, 1);                       // and above the center
+  const LfOp *sun = find(LF_OP_ICON, LF_ICON_SUN), *top = find(LF_OP_TEXT, LF_SLOT_TOP);
+  EXPECT_EQ(sun != NULL && top != NULL, 1);
+  if (sun && top) {
+    EXPECT_EQ(at(sun).y > at(top).y + 9 + 11, 1);         // the weather below the temperature
+    EXPECT_EQ(at(sun).y < 114, 1);                        // and above the center
+  }
+  const LfOp *moon = find(LF_OP_ICON, LF_ICON_QUIET_MOON), *battery = find(LF_OP_ICON, LF_ICON_BATTERY_2);
+  EXPECT_EQ(moon != NULL && battery != NULL, 1);
+  if (moon && battery) {
     EXPECT_EQ(moon->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
+    EXPECT_EQ(at(battery).x, at(moon).x + 9 + 4);         // side by side
+    EXPECT_EQ(at(moon).y > at(left).y + 9 + 11, 1);       // below the left text
   }
-  const LfOp *battery = find(LF_OP_ICON, LF_ICON_BATTERY_2);
-  EXPECT_EQ(battery != NULL, 1);
-  if (battery) {
-    EXPECT_EQ(at(battery).x, 200 - 4 - 15);               // top-right corner
-    EXPECT_EQ(at(battery).y, 4);
-  }
-  // The corner icon is for Pebble Time 2 only; Pebble Round 2 puts it under the left slot.
+  // Without a text the icons take the slot's own place; with nothing lit it is empty.
+  c.text[LF_SLOT_LEFT][0] = '\0';
+  c.icon[LF_SLOT_LEFT] = LF_ICON_NONE;
   draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
-  EXPECT_EQ(find(LF_OP_ICON, LF_ICON_BATTERY_2) == NULL, 1);
-  // 12:00: the hands over the top slot. "72" and its moon step aside together.
+  moon = find(LF_OP_ICON, LF_ICON_QUIET_MOON);
+  EXPECT_EQ(moon != NULL, 1);
+  if (moon) {
+    EXPECT_NEAR(at(moon).y + 4, 130, 1);
+  }
+  c.badge[LF_SLOT_LEFT][0] = c.badge[LF_SLOT_LEFT][1] = LF_ICON_NONE;
+  draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  EXPECT_EQ(find(LF_OP_ICON, LF_ICON_QUIET_MOON) == NULL && find(LF_OP_TEXT, LF_SLOT_LEFT) == NULL, 1);
+  // 12:00: the hands over the top slot. "72" and its weather icon step aside together.
   draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true, true}, &c);
   EXPECT_EQ(c.offset[LF_SLOT_TOP] != 0, 1);
   EXPECT_EQ(c.badge_offset[LF_SLOT_TOP], 0);
-  // A long top text stays put; its moon moves on its own.
+  // A long top text stays put; its weather icon moves on its own.
   snprintf(c.text[LF_SLOT_TOP], LF_COMP_TEXT, "-10.5C");
   c.size[LF_SLOT_TOP] = (LfPoint){40, 22};
   c.offset[LF_SLOT_TOP] = 0;
@@ -97,14 +107,38 @@ static void test_complications(void) {
   EXPECT_EQ(c.badge_offset[LF_SLOT_TOP] != 0, 1);
 }
 
+// Pebble Time 2's minute track: 60 ticks, none touching a numeral, the hour ones heavier.
+static void test_track(void) {
+  LfSettings s;
+  lf_settings_defaults(&s);
+  LfScreen screen = k_rect;
+  screen.track = LF_TRACK_LONG;
+  draw(&screen, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  EXPECT_EQ(count_kind(LF_OP_LINE), 60);
+  int heavy = 0;
+  for (int i = 0; i < s_list.op_count; i++) {
+    const LfOp *op = &s_list.ops[i];
+    if (op->kind != LF_OP_LINE) {
+      continue;
+    }
+    heavy += op->width == 3;
+    const LfPoint in = s_list.points[op->first + 1];
+    for (int n = 0; n < 12; n++) {
+      const LfPoint o = s_layout.origin[n];
+      EXPECT_EQ(in.x >= o.x && in.x < o.x + s_layout.ink[n].width && in.y >= o.y &&
+                in.y < o.y + s_layout.ink[n].height, 0);
+    }
+  }
+  EXPECT_EQ(heavy, 12);
+}
+
 static void test_battery_icon(void) {
-  EXPECT_EQ(lf_battery_icon(31, false, 30), LF_ICON_NONE);
-  EXPECT_EQ(lf_battery_icon(30, false, 30), LF_ICON_BATTERY_3);
-  EXPECT_EQ(lf_battery_icon(21, false, 30), LF_ICON_BATTERY_3);
-  EXPECT_EQ(lf_battery_icon(20, false, 30), LF_ICON_BATTERY_2);
-  EXPECT_EQ(lf_battery_icon(11, false, 30), LF_ICON_BATTERY_2);
-  EXPECT_EQ(lf_battery_icon(10, false, 30), LF_ICON_BATTERY_1);
-  EXPECT_EQ(lf_battery_icon(90, true, 30), LF_ICON_BATTERY_CHARGING);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 31, 30), LF_ICON_NONE);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 30, 30), LF_ICON_BATTERY_3);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 21, 30), LF_ICON_BATTERY_3);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 20, 30), LF_ICON_BATTERY_2);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 10, 30), LF_ICON_BATTERY_1);
+  EXPECT_EQ(lf_battery_icon(LF_ICON_DOTS_1, 25, 30), LF_ICON_DOTS_3);
   // Every icon's picture is its stated size.
   for (int i = LF_ICON_NONE + 1; i < LF_ICON_COUNT; i++) {
     const LfIconBitmap *b = lf_icon((LfIcon)i);
@@ -186,5 +220,6 @@ int main(void) {
   test_options();
   test_complications();
   test_battery_icon();
+  test_track();
   return test_report("face");
 }

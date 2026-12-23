@@ -12,7 +12,7 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 | M5 ✅ | Settings & themes | AppMessage, persistent storage, custom config page | Light/Dark/Night + per-element overrides persisted on watch (automatic switching with phone-computed sunset and sunrise; settings page bundled in the app, ADR 0003) |
 | M6 ✅ | Custom themes & live preview | Config-page local storage, canvas drawing | Saved looks with share codes and reset (T3–T5); live preview drawn by the watch's own face code compiled to WebAssembly, checked against the emulator in CI (G4, ADR 0006) |
 | M6b | Complications | Health API, `BatteryStateService`, layout math | Up to 4 slots; date, weekday, steps/sleep, heart rate, low-battery icon; hand avoidance with unit tests |
-| M6c | Dial markers | Paths, lume fills, layout around numerals | Pebble Time 2 minute ticks between the numerals (D13); hour marker styles: batons, lume rectangles, dots, triangles (D14); a distinct noon marker and emphasized cardinals (D15), drawn from pilot and diver dial conventions in LogFace's own shapes |
+| M6c | Dial markers | Paths, lume fills, layout around numerals | Pebble Time 2 minute track (D13); on Pebble Round 2, hour marker styles: batons, lume rectangles, dots, triangles (D14); a distinct noon marker and emphasized cardinals (D15), drawn from pilot and diver dial conventions in LogFace's own shapes |
 | M7 | Weather | PebbleKit JS, geolocation, `fetch`, permissions, caching | Temp + icon, units, stale marking, offline behavior |
 | M8 | Polish & store | Unobstructed area, sunlight colors, store assets | Store listing, screenshots, changelog, v1.0.0 tag |
 | M9 | Plugins | Pebble plugin API (when out of preview) | Weather from the Pebble Weather plugin, Open-Meteo fallback |

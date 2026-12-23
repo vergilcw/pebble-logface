@@ -18,10 +18,16 @@
 // sin_lookup and cos_lookup on the watch.
 typedef int32_t (*LfTrigFn)(int32_t angle);
 
+// Pebble Time 2's minute track (D13): off; or tiny ticks around the whole edge, minute ticks
+// growing where that clears the numerals: to 5 px (as long as Pebble Round 2's ticks show), to
+// 8 px, or as far as the space allows up to 12 px.
+typedef enum { LF_TRACK_OFF, LF_TRACK_SHORT, LF_TRACK_LONG, LF_TRACK_GRADED } LfTrack;
+
 typedef struct {
   int16_t w, h;
   bool round;
   LfTrigFn sin_fn, cos_fn;
+  uint8_t track;          // LfTrack, on a rectangular screen
 } LfScreen;
 
 // What a redraw depends on besides the settings.
@@ -44,18 +50,20 @@ void lf_face_layout(const LfScreen *screen, const LfSettings *settings, const Lf
                     LfFaceLayout *out);
 
 // What the complication slots show (C1, C2, C8): per slot a text (with an optional icon before
-// it, such as the heart before a heart rate) and an optional small badge centred below it (the
-// Quiet Time moon under the top slot; on Pebble Round 2 the low-battery icon under the left
-// one), and where hand avoidance has put them. Pebble Time 2 shows its low-battery icon in the
-// top-right corner instead, which the hands never reach.
+// it, such as the heart before a heart rate) and a row of up to two small icons below it, or in
+// its place when there is no text: the current weather under the top slot, the Quiet Time and
+// low-battery icons in the left one. A slot with nothing to show stays empty.
 #define LF_COMP_TEXT 16
+#define LF_BADGES 2
 #define LF_COMP_MAX_CHARS 6                 // complications stay short (C12)
 typedef struct {
   char text[LF_SLOT_COUNT][LF_COMP_TEXT];   // UTF-8; empty: no text
   LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h, as the app measured it
   uint8_t icon[LF_SLOT_COUNT];              // LfIcon before the text
-  uint8_t badge[LF_SLOT_COUNT];             // LfIcon centred below the text
+  uint8_t badge[LF_SLOT_COUNT][LF_BADGES];  // LfIcons in a row centred below the text
   uint8_t corner;                           // LfIcon in the top-right corner (Pebble Time 2)
+  uint8_t low_ticks;                        // low battery: this many minute ticks before 12 lit
+  bool low_dot;                             // low battery: a dot in the center pin
   int16_t offset[LF_SLOT_COUNT];            // from home, along the slot's axis; kept between minutes
   int16_t badge_offset[LF_SLOT_COUNT];      // a badge's own offset, while its text stays put
   int16_t ink_top, ink_height;              // the font's capitals and digits within its text box

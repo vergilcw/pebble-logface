@@ -57,7 +57,7 @@ static const LfHandDef s_hands[LF_SHAPE_COUNT][2] = {
   [LF_SHAPE_PADDLE] = {
     {1, {CAPSULE(AT(0, T), AT(300, 1), 3), CAPSULE(AT(0, 0), AT(0, 0), 0)},
      CAPSULE(AT(300, 0), AT(1000, 0), 12), true},
-    {2, {CAPSULE(AT(0, T), AT(200, 0), 3), PROFILE(2, P(180, 0, 6), P(300, 1, 18))},
+    {1, {CAPSULE(AT(0, T), AT(300, 1), 3), CAPSULE(AT(0, 0), AT(0, 0), 0)},
      CAPSULE(AT(300, 0), AT(1000, 0), 9), true},
   },
   [LF_SHAPE_SWORD] = {
