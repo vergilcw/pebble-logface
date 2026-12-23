@@ -17,7 +17,7 @@ var read = function (p) { return fs.readFileSync(path.join(ROOT, p)); };
 // with the one in the page, so a change to any of them without rebuilding fails the tests.
 function sources() {
   var list = ['src/config/page.html', 'src/pkjs/settings.js', 'src/preview/preview.js',
-              'src/preview/face_wasm.c', 'src/preview/system_glyphs.json', 'scripts/numeral_fonts.py',
+              'src/preview/face_wasm.c', 'src/preview/system_glyphs.json', 'src/preview/text_glyphs.json', 'scripts/numeral_fonts.py',
               'scripts/build_config_page.js', 'scripts/build_preview.sh'];
   ['src/c/core', 'resources/fonts'].forEach(function (dir) {
     fs.readdirSync(path.join(ROOT, dir)).sort().forEach(function (f) {
@@ -44,11 +44,13 @@ function module_(file, name) {
 }
 
 function build() {
+  var glyphs = JSON.parse(read('build/preview/glyphs.json'));
+  glyphs.text = JSON.parse(read('src/preview/text_glyphs.json'));
   var parts = {
     settings: module_('src/pkjs/settings.js', 'LF_SETTINGS'),
     preview: module_('src/preview/preview.js', 'LogFacePreview'),
     data: 'var LF_PREVIEW_WASM = "' + read('build/preview/face.wasm').toString('base64') + '";\n' +
-          'var LF_PREVIEW_GLYPHS = ' + read('build/preview/glyphs.json').toString().trim() + ';'
+          'var LF_PREVIEW_GLYPHS = ' + JSON.stringify(glyphs) + ';'
   };
   var page = read('src/config/page.html').toString().replace(/^[ \t]*<!-- @inline (\w+) -->[ \t]*$/gm,
     function (line, name) {

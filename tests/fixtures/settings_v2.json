@@ -1,5 +1,5 @@
 {
-  "comment": "One settings object and its version-1 bytes (src/c/core/settings.h). The C decoder (tests/test_settings.c) and the phone-side encoder (tests/js/test_settings.js) must both agree with it.",
+  "comment": "One settings object and its version-2 bytes (src/c/core/settings.h). The C decoder (tests/test_settings.c) and the phone-side encoder (tests/js/test_settings.js) must both agree with it.",
   "settings": {
     "themeMode": "dark",
     "sunMinutes": 7,
@@ -21,6 +21,15 @@
     "hourlyFrom": 9,
     "hourlyTo": 21,
     "quietIcon": false,
+    "track": false,
+    "top": "steps",
+    "right": "battery",
+    "bottom": "off",
+    "left": "heart",
+    "dateStacked": false,
+    "largeText": true,
+    "quietStyle": "mute",
+    "batteryStyle": "ticks",
     "colors": {
       "light": {
         "hour": 240,
@@ -34,5 +43,5 @@
       "night": {}
     }
   },
-  "bytes": [76, 1, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0, 0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  "bytes": [76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0, 0, 3, 5, 0, 4, 0, 1, 1, 2, 0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 }

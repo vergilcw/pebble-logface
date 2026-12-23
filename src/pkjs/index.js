@@ -4,14 +4,17 @@
 // - Sends the settings to the watch as one byte array (src/c/core/settings.h).
 // - Works out today's sunrise and sunset from the phone's location, so the watch switches to
 //   the Night theme with the sun. Nothing leaves the phone: the times are computed locally.
+// - Reads the weather from the Pebble app's weather source and passes it on.
 var settings = require('./settings.js');
 var looks = require('./looks.js');
 var sun = require('./sun.js');
+var weather = require('./weather.js');
 
 var SETTINGS_KEY = 'logface.settings';
 var PLACE_KEY = 'logface.place';
 var LOOKS_KEY = 'logface.looks';
 var SUN_REFRESH_MS = 3 * 60 * 60 * 1000;
+var WEATHER_RESEND_MS = 30 * 60 * 1000;   // the watch drops weather it hasn't heard for 3 hours
 
 function loadSettings() {
   try {
@@ -70,9 +73,37 @@ function updateSun() {
   }, {timeout: 20000, maximumAge: SUN_REFRESH_MS, enableHighAccuracy: false});
 }
 
+// The weather at the first of the user's weather locations in the Pebble app: now, and whenever it
+// changes. An error (no permission yet, no weather set up) doesn't end the subscription.
+var latestWeather = null;
+function sendWeather() {
+  if (latestWeather) send(latestWeather);
+}
+function watchWeather() {
+  if (!Pebble.subscribeToSource) {
+    console.log('LogFace: this Pebble app has no weather source');
+    return;
+  }
+  Pebble.subscribeToSource({
+    category: 'weather', item: 'location',
+    properties: ['temperature', 'condition', 'condition_code', 'precipitation'],
+    onData: function (update) {
+      var message = weather.forWatch(update && update.instances && update.instances[0]);
+      if (!message) return;
+      latestWeather = message;
+      sendWeather();
+    },
+    onError: function (e) {
+      console.log('LogFace: no weather (' + (e && e.code) + ' ' + (e && e.message) + ')');
+    }
+  });
+  setInterval(sendWeather, WEATHER_RESEND_MS);
+}
+
 Pebble.addEventListener('ready', function () {
   updateSun();
   setInterval(updateSun, SUN_REFRESH_MS);
+  watchWeather();
 });
 
 function platform() {

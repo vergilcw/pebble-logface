@@ -23,6 +23,9 @@ make test                          # host unit tests
 pebble build
 pebble install --emulator gabbro   # or emery (add --vnc when headless)
 ```
+To install on a watch, open `build/pebble-logface.pbw` (or the `logface-pbw` artifact of a CI run,
+unzipped) on the phone with the Pebble app.
+
 Or open the repo in GitHub Codespaces: the dev container installs everything.
 
 Every push runs CI, which uploads the built `.pbw` and emulator screenshots of both watches in each look (Light, Dark, Night) as workflow artifacts.

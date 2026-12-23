@@ -23,6 +23,9 @@ typedef enum { LF_SLOT_TOP, LF_SLOT_RIGHT, LF_SLOT_BOTTOM, LF_SLOT_LEFT, LF_SLOT
 // clears a hand through the middle of four characters.
 #define LF_SLOT_MAX_OFFSET 16
 #define LF_SLOT_MAX_OFFSET_TOP 24
+// A text taller than one line may go as far as clears a hand through its middle: half its
+// height and this much.
+#define LF_SLOT_CLEARANCE 9
 // Hands may cover up to this share of a text's ink box (per mille, the box including a pixel's
 // margin) before it moves: a graze of the margin, not of the letters. Once moved, it returns
 // home only when home is clear.

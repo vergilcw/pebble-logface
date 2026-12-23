@@ -1,12 +1,15 @@
 // Settings as the phone keeps them (a plain object, also handed to the settings page) and their
-// version-1 bytes for the watch (src/c/core/settings.h has the layout; the two must agree, and
-// tests/fixtures/settings_v1.json pins them together).
+// version-2 bytes for the watch (src/c/core/settings.h has the layout; the two must agree, and
+// tests/fixtures/settings_v2.json pins them together).
 
 var THEME_MODES = ['auto', 'light', 'dark', 'night'];
 var SHAPES = ['standard', 'paddle', 'sword', 'baton', 'alpha', 'dauphine', 'pencil'];
 var FILLS = ['solid', 'hollow', 'lume'];
 var WIDTHS = ['small', 'medium', 'large'];
 var SECONDS = ['off', 'straight', 'diamond', 'circle'];
+var SOURCES = ['off', 'temperature', 'date', 'steps', 'heart', 'battery'];
+var QUIET_STYLES = ['zz', 'mute'];
+var BATTERY_STYLES = ['upright', 'dots', 'ticks'];
 var THEMES = ['light', 'dark', 'night'];
 var ELEMENTS = ['dial', 'numerals', 'markers', 'ticks', 'hour', 'hourInterior', 'minute',
                 'minuteInterior', 'second', 'pin', 'quiet', 'contrast'];
@@ -29,6 +32,8 @@ function defaults() {
     handShape: 'paddle', hourFill: 'hollow', minuteFill: 'solid', handWidth: 'medium',
     windowFrom: 10, windowTo: 75, halo: false, seconds: 'off',
     vibeDisconnect: false, vibeHourly: false, hourlyFrom: 8, hourlyTo: 22, quietIcon: true,
+    track: true, top: 'temperature', right: 'date', bottom: 'steps', left: 'off',
+    dateStacked: true, largeText: false, quietStyle: 'zz', batteryStyle: 'upright',
     colors: {light: {}, dark: {}, night: {}}   // per theme: element name -> palette argb
   };
 }
@@ -65,14 +70,18 @@ function clamp(value, lo, hi) {
 function encode(settings) {
   var s = complete(settings);
   var d = defaults();
-  var bytes = [76, 1,
+  var bytes = [76, 2,
     index(THEME_MODES, s.themeMode, d.themeMode), clamp(s.sunMinutes, 1, 60),
     quarters(s.nightFrom), quarters(s.nightTo), clamp(s.font, 0, 255), clamp(s.roundSize, 0, 2),
     s.numerals ? 1 : 0, index(SHAPES, s.handShape, d.handShape), index(FILLS, s.hourFill, d.hourFill),
     index(FILLS, s.minuteFill, d.minuteFill), index(WIDTHS, s.handWidth, d.handWidth),
     clamp(s.windowFrom, 0, 99), clamp(s.windowTo, 1, 100), s.halo ? 1 : 0,
     index(SECONDS, s.seconds, d.seconds), s.vibeDisconnect ? 1 : 0, s.vibeHourly ? 1 : 0,
-    clamp(s.hourlyFrom, 0, 23), clamp(s.hourlyTo, 0, 23), s.quietIcon ? 1 : 0];
+    clamp(s.hourlyFrom, 0, 23), clamp(s.hourlyTo, 0, 23), s.quietIcon ? 1 : 0,
+    s.track ? 1 : 0, index(SOURCES, s.top, d.top), index(SOURCES, s.right, d.right),
+    index(SOURCES, s.bottom, d.bottom), index(SOURCES, s.left, d.left), s.dateStacked ? 1 : 0,
+    s.largeText ? 1 : 0, index(QUIET_STYLES, s.quietStyle, d.quietStyle),
+    index(BATTERY_STYLES, s.batteryStyle, d.batteryStyle)];
   THEMES.forEach(function (theme) {
     ELEMENTS.forEach(function (name) {
       var c = s.colors[theme][name];
@@ -83,6 +92,7 @@ function encode(settings) {
 }
 
 module.exports = {
-  THEME_MODES: THEME_MODES, SHAPES: SHAPES, FILLS: FILLS, WIDTHS: WIDTHS, SECONDS: SECONDS,
+  THEME_MODES: THEME_MODES, SHAPES: SHAPES, FILLS: FILLS, WIDTHS: WIDTHS, SECONDS: SECONDS, SOURCES: SOURCES,
+  QUIET_STYLES: QUIET_STYLES, BATTERY_STYLES: BATTERY_STYLES,
   THEMES: THEMES, THEME_COLORS: THEME_COLORS, ELEMENTS: ELEMENTS, defaults: defaults, complete: complete, encode: encode
 };

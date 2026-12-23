@@ -1,7 +1,7 @@
 {
   "name": "pebble-logface",
   "author": "LogFace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "keywords": [
     "pebble-app",
     "watchface",
@@ -24,11 +24,23 @@
     "messageKeys": [
       "SETTINGS",
       "SUNRISE",
-      "SUNSET"
+      "SUNSET",
+      "TEMPERATURE",
+      "WEATHER_ICON",
+      "WEATHER_ROUGH"
     ],
     "configPage": "src/config/index.html",
     "usesPermissions": [
-      "Location"
+      {
+        "name": "Location",
+        "reason": "To show the weather and switch to the Night theme at sunset",
+        "required": false
+      },
+      {
+        "name": "Health",
+        "reason": "To show your steps and heart rate, and to tell bright sun from shade",
+        "required": false
+      }
     ],
     "resources": {
       "media": [

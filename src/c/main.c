@@ -5,7 +5,9 @@
 #include "core/dial_layout.h"
 #include "core/face.h"
 #include "core/hands.h"
+#include "core/icons.h"
 #include "core/numeral_layout.h"
+#include "core/readings.h"
 #include "core/settings.h"
 #include "core/signals.h"
 #include "core/theme.h"
@@ -20,6 +22,7 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // Persistent storage keys.
 #define LF_PERSIST_SETTINGS 1
 #define LF_PERSIST_SUN 2           // sunrise and sunset, minutes after local midnight (int16 each)
+#define LF_PERSIST_WEATHER 3       // the last weather from the phone (LfWeather)
 
 // Preview switches: when defined at build time they override the saved settings, so emulator
 // screenshots can show any look without the settings page. LF_FONT (font index), LF_ROUND_SIZE
@@ -28,31 +31,18 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // LF_SECONDS (0-3), LF_WINDOW_FROM / LF_WINDOW_TO (percent), LF_VIBE_DISCONNECT, LF_VIBE_HOURLY,
 // LF_VIBE_FROM / LF_VIBE_TO (hours), LF_QUIET_ICON; and LF_SHOW_QUIET=1, LF_SHOW_DISCONNECTED=1
 // to draw the Quiet Time icon and the open pin, which the emulator cannot produce.
+// LF_TRACK (0/1), LF_STACKED (0/1), LF_LARGE_TEXT (0/1), LF_LEFT (the left slot's LfSource),
+// LF_QUIET_STYLE and LF_BATTERY_STYLE. LF_COMP_SAMPLE=1 shows fixed readings (core/readings.c),
+// and LF_SHOW_BATTERY=<percent> a battery level.
 #ifndef LF_SHOW_QUIET
 #define LF_SHOW_QUIET 0
 #endif
 #ifndef LF_SHOW_DISCONNECTED
 #define LF_SHOW_DISCONNECTED 0
 #endif
-// Complications (M6b, in progress): off until their settings land. LF_COMPLICATIONS=1 shows the
-// watch's own readings; LF_COMP_SAMPLE=1 fixed sample texts, for screenshots.
-#ifndef LF_COMPLICATIONS
-#define LF_COMPLICATIONS 0
-#endif
-// The low-battery icon shows at or below this charge (C8); LF_SHOW_BATTERY=<percent> fakes a
-// level for screenshots.
-#define LF_BATTERY_THRESHOLD 30
-// Icon styles, until the choice becomes a setting: LfIcon names from core/icons.h.
-#define LF_QUIET_STYLE LF_ICON_QUIET_ZZ
-#define LF_BATTERY_STYLE LF_ICON_MINI_1
-// Heart rate in the left slot: a choice, off by default (LF_COMP_HEART=1 shows it).
-#ifndef LF_COMP_HEART
-#define LF_COMP_HEART 0
-#endif
-// Pebble Time 2's minute track (D13): LF_TRACK=1 shows it.
-#ifndef LF_TRACK
-#define LF_TRACK 0
-#endif
+
+// Weather older than this is not shown. The phone sends it again every half hour.
+#define LF_WEATHER_MAX_AGE (3 * SECONDS_PER_HOUR)
 
 // Anti-aliasing (blended edge pixels) for every drawing pass; LF_ANTIALIAS=0 draws crisp edges.
 #ifndef LF_ANTIALIAS
@@ -72,6 +62,7 @@ static bool s_bt_connected = true;
 static LfSettings s_settings;
 static LfThemeId s_theme = LF_THEME_LIGHT;
 static LfSunState s_sun;
+static bool s_night;
 static int16_t s_sunrise = -1, s_sunset = -1;    // minutes after local midnight; -1 unknown
 static int s_loaded_font = -1, s_loaded_size = -1;
 
@@ -79,6 +70,13 @@ static LfScreen s_screen;
 static LfFaceLayout s_layout;        // worked out once per layout change, not per redraw
 static LfDisplayList s_list;
 static LfComplications s_comps;
+typedef struct {
+  int32_t time;           // when it arrived
+  int16_t temperature;    // LF_NO_READING: none yet
+  uint8_t icon;           // LfIcon
+  uint8_t rough;
+} LfWeather;
+static LfWeather s_weather = {.temperature = LF_NO_READING};
 static GFont s_comp_font;
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
@@ -86,7 +84,7 @@ static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
 
 static void prv_layout(GRect bounds) {
   s_screen = (LfScreen){.w = bounds.size.w, .h = bounds.size.h, .round = PBL_IF_ROUND_ELSE(true, false),
-                        .sin_fn = sin_lookup, .cos_fn = cos_lookup, .track = LF_TRACK};
+                        .sin_fn = sin_lookup, .cos_fn = cos_lookup};
   lf_face_layout(&s_screen, &s_settings, s_font->digits, &s_layout);
 }
 
@@ -95,6 +93,11 @@ static void prv_outline(GContext *ctx, const LfPoint *points, int count) {
   for (int j = 0; j < count; j++) {
     graphics_draw_line(ctx, prv_gp(points[j]), prv_gp(points[(j + 1) % count]));
   }
+}
+
+// The complication text an LF_OP_TEXT names: a slot's first line, then the slots' second lines.
+static const char *prv_comp_text(int value) {
+  return value < LF_SLOT_COUNT ? s_comps.text[value] : s_comps.below[value - LF_SLOT_COUNT];
 }
 
 static void prv_run(GContext *ctx, const LfDisplayList *list) {
@@ -134,7 +137,7 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         break;
       case LF_OP_TEXT:
         graphics_context_set_text_color(ctx, color);
-        graphics_draw_text(ctx, s_comps.text[op->value], s_comp_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
+        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
                            GTextOverflowModeFill, GTextAlignmentCenter, NULL);
         break;
       case LF_OP_ICON: {
@@ -166,27 +169,7 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
   }
 }
 
-// "4512" as "4,512".
-static void prv_thousands(char *out, size_t size, int value) {
-  if (value >= 1000) {
-    snprintf(out, size, "%d,%03d", value / 1000, value % 1000);
-  } else {
-    snprintf(out, size, "%d", value);
-  }
-}
-
-// Cuts a UTF-8 text to LF_COMP_MAX_CHARS characters (C12).
-static void prv_limit(char *text) {
-  int chars = 0;
-  for (char *c = text; *c; c++) {
-    if (((unsigned char)*c & 0xC0) != 0x80 && ++chars > LF_COMP_MAX_CHARS) {
-      *c = '\0';
-      return;
-    }
-  }
-}
-
-// The battery level for the low-battery icon; LF_SHOW_BATTERY=<percent> fakes one for screenshots.
+// The battery level; LF_SHOW_BATTERY=<percent> fakes one for screenshots.
 static BatteryChargeState prv_battery(void) {
   BatteryChargeState state = battery_state_service_peek();
 #ifdef LF_SHOW_BATTERY
@@ -196,61 +179,69 @@ static BatteryChargeState prv_battery(void) {
   return state;
 }
 
-// The complications: date on the right, steps at the bottom, the temperature at the top once the
-// phone sends it; the Quiet Time and low-battery icons (C8) in the left slot, which is empty
-// while neither is lit.
-static void prv_comp_texts(void) {
-  memset(s_comps.text, 0, sizeof(s_comps.text));
-  memset(s_comps.icon, 0, sizeof(s_comps.icon));
-  memset(s_comps.badge, 0, sizeof(s_comps.badge));
-  if (LF_COMPLICATIONS) {
+// Everything the complications can show, as of now.
+static LfReadings prv_readings(void) {
+  const BatteryChargeState battery = prv_battery();
 #ifdef LF_COMP_SAMPLE
-    strncpy(s_comps.text[LF_SLOT_TOP], "72\u00b0", LF_COMP_TEXT - 1);
-    strncpy(s_comps.text[LF_SLOT_RIGHT], "MON 22", LF_COMP_TEXT - 1);
-    strncpy(s_comps.text[LF_SLOT_BOTTOM], "4,512", LF_COMP_TEXT - 1);
-    s_comps.badge[LF_SLOT_TOP][0] = LF_ICON_PARTLY_CLOUDY;
-#if LF_COMP_HEART
-    strncpy(s_comps.text[LF_SLOT_LEFT], "68", LF_COMP_TEXT - 1);
-    s_comps.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
+  LfReadings r = lf_sample_readings();
+#ifndef LF_SHOW_BATTERY
+  (void)battery;
+#else
+  r.battery = battery.charge_percent;
 #endif
 #else
-    strftime(s_comps.text[LF_SLOT_RIGHT], LF_COMP_TEXT, "%a %d", &s_now);
-    for (char *c = s_comps.text[LF_SLOT_RIGHT]; *c; c++) {
-      if (*c >= 'a' && *c <= 'z') {
-        *c = (char)(*c - 'a' + 'A');
-      }
-    }
+  LfReadings r = {.day = s_now.tm_mday, .steps = -1, .heart_rate = LF_NO_READING, .temperature = LF_NO_READING,
+                  .night = s_night, .battery = battery.charge_percent, .plugged = battery.is_plugged};
+  strftime(r.weekday, sizeof(r.weekday), "%a", &s_now);
+  const time_t now = time(NULL);
+  if (s_weather.temperature != LF_NO_READING && now - s_weather.time < LF_WEATHER_MAX_AGE) {
+    r.temperature = s_weather.temperature;
+    r.weather = s_weather.icon;
+    r.rough_weather = s_weather.rough;
+  }
 #if defined(PBL_HEALTH)
-    prv_thousands(s_comps.text[LF_SLOT_BOTTOM], LF_COMP_TEXT, (int)health_service_sum_today(HealthMetricStepCount));
-#if LF_COMP_HEART
-    const time_t now = time(NULL);
-    if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
-      const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
-      if (bpm > 0) {
-        snprintf(s_comps.text[LF_SLOT_LEFT], LF_COMP_TEXT, "%d", (int)bpm);
-        s_comps.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
-      }
+  if (health_service_metric_accessible(HealthMetricStepCount, time_start_of_today(), now) &
+      HealthServiceAccessibilityMaskAvailable) {
+    r.steps = (int32_t)health_service_sum_today(HealthMetricStepCount);
+  }
+  // The system's latest measurement; LogFace never asks for faster sampling (C4).
+  if (health_service_metric_accessible(HealthMetricHeartRateBPM, now, now) & HealthServiceAccessibilityMaskAvailable) {
+    const HealthValue bpm = health_service_peek_current_value(HealthMetricHeartRateBPM);
+    if (bpm > 0) {
+      r.heart_rate = (int16_t)bpm;
     }
+  }
 #endif
 #endif
-#endif
+  r.quiet_time = LF_SHOW_QUIET || quiet_time_is_active();
+  return r;
+}
+
+static LfPoint prv_measure(const char *text) {
+  if (!text[0]) {
+    return (LfPoint){0, 0};
   }
-  if (s_settings.quiet_icon && (LF_SHOW_QUIET || quiet_time_is_active())) {
-    s_comps.badge[LF_SLOT_LEFT][0] = LF_QUIET_STYLE;
-  }
-  // Low battery, but not while charging: the system shows its own charging animation.
-  const BatteryChargeState battery = prv_battery();
-  if (!battery.is_plugged) {
-    s_comps.badge[LF_SLOT_LEFT][1] = lf_battery_icon(LF_BATTERY_STYLE, battery.charge_percent, LF_BATTERY_THRESHOLD);
-  }
+  const GSize size = graphics_text_layout_get_content_size(text, s_comp_font, GRect(0, 0, 120, 40),
+                                                           GTextOverflowModeFill, GTextAlignmentCenter);
+  return (LfPoint){size.w + 2, size.h};
+}
+
+// The complications' font: Pebble's own Gothic Bold, drawn for these pixels. Its capitals and
+// digits start ink_top px below the top of the text box (src/preview/text_glyphs.json).
+static void prv_comp_font(void) {
+  const bool large = s_settings.large_text;
+  s_comp_font = fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+  s_comps.ink_top = large ? 10 : 7;
+  s_comps.ink_height = large ? 14 : 11;
+}
+
+static void prv_comp_texts(void) {
+  const LfReadings readings = prv_readings();
+  prv_comp_font();
+  lf_compose(&s_settings, s_screen.round, &readings, &s_comps);
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    prv_limit(s_comps.text[slot]);
-    GSize size = GSize(0, 0);
-    if (s_comps.text[slot][0]) {
-      size = graphics_text_layout_get_content_size(s_comps.text[slot], s_comp_font, GRect(0, 0, 120, 40),
-                                                   GTextOverflowModeFill, GTextAlignmentCenter);
-    }
-    s_comps.size[slot] = (LfPoint){size.w + 2, size.h};
+    s_comps.size[slot] = prv_measure(s_comps.text[slot]);
+    s_comps.below_size[slot] = prv_measure(s_comps.below[slot]);
   }
 }
 
@@ -260,11 +251,17 @@ static void prv_update_complications(void) {
   lf_face_place_complications(&s_screen, &s_settings, &s_layout, s_now.tm_hour, s_now.tm_min, &s_comps);
 }
 
+// Seconds between the second hand's jumps: longer when the battery is low (D11).
+static int prv_second_step(void) {
+  const BatteryChargeState battery = prv_battery();
+  return battery.is_plugged ? 1 : lf_second_step(battery.charge_percent);
+}
+
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   (void)layer;
   graphics_context_set_antialiased(ctx, LF_ANTIALIAS);
   const LfFaceState state = {
-    .hour = s_now.tm_hour, .minute = s_now.tm_min, .second = s_now.tm_sec,
+    .hour = s_now.tm_hour, .minute = s_now.tm_min, .second = s_now.tm_sec - s_now.tm_sec % prv_second_step(),
     .connected = s_bt_connected && !LF_SHOW_DISCONNECTED,
     .antialias = LF_ANTIALIAS,
   };
@@ -320,9 +317,9 @@ static void prv_update_theme(void) {
     lf_sun_update(&s_sun, prv_light_level(), s_settings.sun_minutes);
   }
   const int minute_of_day = s_now.tm_hour * 60 + s_now.tm_min;
-  const bool night = lf_is_night(minute_of_day, s_sunrise, s_sunset, s_settings.night_from * 15,
+  s_night = lf_is_night(minute_of_day, s_sunrise, s_sunset, s_settings.night_from * 15,
                                  s_settings.night_to * 15);
-  s_theme = lf_active_theme((LfThemeMode)s_settings.theme_mode, night, &s_sun);
+  s_theme = lf_active_theme((LfThemeMode)s_settings.theme_mode, s_night, &s_sun);
 }
 
 static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -331,7 +328,9 @@ static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
     prv_update_theme();
     prv_update_complications();
   }
-  layer_mark_dirty(s_dial_layer);
+  if ((units_changed & MINUTE_UNIT) || tick_time->tm_sec % prv_second_step() == 0) {
+    layer_mark_dirty(s_dial_layer);
+  }
   if (s_settings.vibe_hourly && (units_changed & HOUR_UNIT) &&
       lf_hour_in_window(tick_time->tm_hour, s_settings.hourly_from, s_settings.hourly_to)) {
     static uint32_t segments[LF_VIBE_MAX_SEGMENTS];
@@ -420,6 +419,24 @@ static void prv_apply_preview_switches(LfSettings *s) {
 #ifdef LF_VIBE_TO
   s->hourly_to = LF_VIBE_TO;
 #endif
+#ifdef LF_TRACK
+  s->track = LF_TRACK;
+#endif
+#ifdef LF_STACKED
+  s->date_stacked = LF_STACKED;
+#endif
+#ifdef LF_LARGE_TEXT
+  s->large_text = LF_LARGE_TEXT;
+#endif
+#ifdef LF_LEFT
+  s->source[LF_SLOT_LEFT] = LF_LEFT;
+#endif
+#ifdef LF_QUIET_STYLE
+  s->quiet_style = LF_QUIET_STYLE;
+#endif
+#ifdef LF_BATTERY_STYLE
+  s->battery_style = LF_BATTERY_STYLE;
+#endif
 #ifdef LF_QUIET_ICON
   s->quiet_icon = LF_QUIET_ICON;
 #endif
@@ -440,10 +457,18 @@ static void prv_load_settings(void) {
       s_sunset = sun[1];
     }
   }
+  if (persist_exists(LF_PERSIST_WEATHER)) {
+    LfWeather weather;
+    if (persist_read_data(LF_PERSIST_WEATHER, &weather, sizeof(weather)) == (int)sizeof(weather) &&
+        weather.icon < LF_ICON_COUNT) {
+      s_weather = weather;
+    }
+  }
 }
 
 // Messages from the phone: the whole settings block (key SETTINGS), and today's sun times
-// (SUNRISE, SUNSET, in minutes after local midnight).
+// (SUNRISE, SUNSET, in minutes after local midnight), and the weather (TEMPERATURE in the user's
+// units, WEATHER_ICON counted from LF_ICON_SUN or -1, WEATHER_ROUGH).
 static void prv_inbox(DictionaryIterator *iter, void *context) {
   bool changed = false;
   Tuple *t = dict_find(iter, MESSAGE_KEY_SETTINGS);
@@ -470,17 +495,27 @@ static void prv_inbox(DictionaryIterator *iter, void *context) {
     persist_write_data(LF_PERSIST_SUN, sun, sizeof(sun));
     changed = true;
   }
+  Tuple *temperature = dict_find(iter, MESSAGE_KEY_TEMPERATURE), *icon = dict_find(iter, MESSAGE_KEY_WEATHER_ICON);
+  Tuple *rough = dict_find(iter, MESSAGE_KEY_WEATHER_ROUGH);
+  if (temperature && icon && rough) {
+    const int32_t index = icon->value->int32;
+    s_weather = (LfWeather){
+      .time = (int32_t)time(NULL),
+      .temperature = (int16_t)temperature->value->int32,
+      .icon = index >= 0 && index < LF_ICON_COUNT - LF_ICON_SUN ? LF_ICON_SUN + index : LF_ICON_NONE,
+      .rough = rough->value->int32 != 0,
+    };
+    persist_write_data(LF_PERSIST_WEATHER, &s_weather, sizeof(s_weather));
+    changed = true;
+  }
   if (changed) {
     prv_update_theme();
+    prv_update_complications();
     layer_mark_dirty(s_dial_layer);
   }
 }
 
 static void prv_window_load(Window *window) {
-  s_comp_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-  // Gothic 18 Bold's capitals and digits: 11 px tall, 9 px below the top of its text box.
-  s_comps.ink_top = 9;
-  s_comps.ink_height = 11;
   Layer *root = window_get_root_layer(window);
   const GRect bounds = layer_get_bounds(root);
   prv_apply_layout(bounds);

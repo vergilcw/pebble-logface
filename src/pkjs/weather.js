@@ -19,9 +19,10 @@ var WORDS = [
   [/sleet|hail|wintry|freezing|ice pellets/i, 'rain_and_snow', /rain|snow|unknown/],
 ];
 
-// code: condition_code; text: the condition in words; chance: of rain, in percent, or undefined;
-// night: whether the sun is down. Returns {icon, rough}, or null when there is nothing to show.
-function weatherIcon(code, text, chance, night) {
+// code: condition_code; text: the condition in words; chance: of rain, in percent, or undefined.
+// Returns {icon, rough}, or null when there is nothing to show. The watch itself swaps in the
+// night versions of the clear and partly cloudy icons, so they change with the sun.
+function weatherIcon(code, text, chance) {
   var icon = code;
   for (var i = 0; i < WORDS.length; i++) {
     if (WORDS[i][0].test(text || '') && WORDS[i][2].test(code || 'unknown')) {
@@ -29,11 +30,26 @@ function weatherIcon(code, text, chance, night) {
       break;
     }
   }
-  if (night && icon === 'sun') icon = 'clear_night';
-  if (night && icon === 'partly_cloudy') icon = 'partly_cloudy_night';
   if (ICONS.indexOf(icon) < 0) return null;
   var rough = ROUGH.indexOf(icon) >= 0 || (chance >= RAIN_LIKELY && ALWAYS_LIGHT.indexOf(icon) < 0);
   return {icon: icon, rough: rough};
 }
 
-module.exports = {ICONS: ICONS, weatherIcon: weatherIcon};
+// The message for the watch from one `weather/location` instance, or null without a temperature.
+// The temperature keeps the units chosen in the Pebble app. Any property can be missing.
+function forWatch(instance) {
+  var p = (instance && instance.properties) || {};
+  var number = function (shape) { return shape && shape.numericValue ? shape.numericValue.value : undefined; };
+  var text = function (shape, kind) { return (shape && shape[kind] && shape[kind].text) || ''; };
+  var degrees = number(p.temperature);
+  if (typeof degrees !== 'number' || isNaN(degrees)) return null;
+  var code = text(p.condition_code, 'longText') || text(p.condition_code, 'shortText');
+  // The long text can be a forecast ("Fog this morning, then sun"); what it says is only used
+  // where the code fits it (WORDS).
+  var words = text(p.condition, 'shortText') + ' ' + text(p.condition, 'longText');
+  var found = weatherIcon(code, words, number(p.precipitation));
+  return {TEMPERATURE: Math.round(degrees), WEATHER_ICON: found ? ICONS.indexOf(found.icon) : -1,
+          WEATHER_ROUGH: found && found.rough ? 1 : 0};
+}
+
+module.exports = {ICONS: ICONS, weatherIcon: weatherIcon, forWatch: forWatch};

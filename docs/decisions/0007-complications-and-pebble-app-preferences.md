@@ -70,10 +70,14 @@ proposed.
    the phone looks there first (`src/pkjs/weather.js`), adds night versions of the clear and
    partly cloudy icons, and shows none for an unknown condition. In a language without those
    words the code alone decides.
-7. **Settings format.** The settings block moves to version 2: a source byte per slot, the
-   complication color per theme (C7) and the text size.
-8. **Permissions.** `usesPermissions` keeps Location (sun times, weather) and adds Calendar as
-   optional, with reasons; other favourites ask when first read.
+7. **Settings format.** The settings block is version 2: a source byte per slot, the date on one
+   or two lines, the text size, and the Quiet Time and low-battery styles. Favorites as a source
+   come later, as new source values; the complication color per theme (C7) needs a version 3.
+   What the slots show is composed in `src/c/core/readings.c`, shared with the settings page's
+   preview.
+8. **Permissions.** `usesPermissions` lists Location (sun times, weather) and Health (steps,
+   heart rate, light level), both optional and with reasons. Calendar and others are added when a
+   reading needs them.
 
 ## Consequences
 - Weather (M7) shrinks to reading `weather/location`, caching and stale marking.

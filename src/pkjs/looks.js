@@ -66,7 +66,7 @@ function fromBase64(text) {
 // settings block (settings.encode), so the two cannot disagree.
 // APPEARANCE lists them in that order, from font (byte 6) to seconds (byte 16).
 var FIELD_OFFSET = 6;
-var COLOR_OFFSET = 22;
+var COLOR_OFFSET = settings.encode({}).length - settings.THEMES.length * settings.ELEMENTS.length;
 
 function toCode(look) {
   var bytes = settings.encode(apply(settings.defaults(), look));

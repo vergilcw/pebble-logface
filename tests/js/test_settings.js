@@ -12,16 +12,16 @@ function expectEqual(actual, expected, what) {
   }
 }
 
-var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'settings_v1.json'), 'utf8'));
+var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'settings_v2.json'), 'utf8'));
 expectEqual(settings.encode(fixture.settings), fixture.bytes, 'fixture bytes');
 
 var d = settings.encode(settings.defaults());
-expectEqual(d.length, 58, 'length');
-expectEqual(d.slice(0, 4), [76, 1, 0, 5], 'header and theme');
+expectEqual(d.length, 67, 'length');
+expectEqual(d.slice(0, 4), [76, 2, 0, 5], 'header and theme');
 expectEqual(d[9], 1, 'default shape: paddle');
 // Missing and unknown values fall back to defaults; colors must be opaque palette values.
 var odd = settings.encode({handShape: 'trident', colors: {night: {dial: 12, pin: 0xC3}}});
-var night = 22 + 2 * settings.ELEMENTS.length;
+var night = 31 + 2 * settings.ELEMENTS.length;
 expectEqual(odd[9], 1, 'unknown shape');
 expectEqual(odd[night], 0, 'non-palette color dropped');
 expectEqual(odd[night + settings.ELEMENTS.indexOf('pin')], 0xC3, 'palette color kept');

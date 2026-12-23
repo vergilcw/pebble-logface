@@ -143,6 +143,21 @@
       <div class="row" data-numerals><label for="weight">Weight</label><select id="weight"></select></div>
       <div class="row" data-numerals data-round><label for="size">Size<span class="hint">Pebble Round 2</span></label>
         <select id="size"><option value="0">Small</option><option value="1">Medium</option><option value="2">Large</option></select></div>
+      <div class="row" data-rect><label for="track">Minute ticks around the edge<span class="hint">Pebble Time 2</span></label>
+        <span class="switch"><input type="checkbox" id="track"><span></span></span></div>
+    </section>
+
+    <section>
+      <h2>Readings</h2>
+      <div class="row"><label for="top">Top</label><select id="top" class="source"></select></div>
+      <div class="row"><label for="right">Right</label><select id="right" class="source"></select></div>
+      <div class="row"><label for="bottom">Bottom</label><select id="bottom" class="source"></select></div>
+      <div class="row"><label for="left">Left</label><select id="left" class="source"></select></div>
+      <div class="row"><label for="dateStacked">Date on two lines<span class="hint">Weekday above the day</span></label>
+        <span class="switch"><input type="checkbox" id="dateStacked"><span></span></span></div>
+      <div class="row"><label for="largeText">Larger text</label>
+        <span class="switch"><input type="checkbox" id="largeText"><span></span></span></div>
+      <p class="hint">The weather comes from the Pebble app, for the first place in its weather settings.</p>
     </section>
 
     <section>
@@ -167,7 +182,7 @@
         <span class="switch"><input type="checkbox" id="halo"><span></span></span></div>
       <div class="row"><label for="seconds">Second hand</label>
         <select id="seconds"><option value="off">Off</option><option value="straight">Straight</option><option value="diamond">Diamond tip</option><option value="circle">Set-back circle</option></select></div>
-      <p class="hint">A second hand uses more battery.</p>
+      <p class="hint">A second hand uses more battery. It moves every 2 seconds from 20% battery, and every 4 from 10%.</p>
     </section>
 
     <section>
@@ -179,8 +194,11 @@
       <div class="row" data-hourly><span>Between</span>
         <span class="pair"><select id="hourlyFrom" aria-label="Hourly from"></select><span>–</span>
           <select id="hourlyTo" aria-label="Hourly until"></select></span></div>
-      <div class="row"><label for="quietIcon">Quiet Time icon</label>
-        <span class="switch"><input type="checkbox" id="quietIcon"><span></span></span></div>
+      <div class="row"><label for="quietMode">Quiet Time icon</label>
+        <select id="quietMode"><option value="off">Off</option><option value="zz">Zz</option><option value="mute">Muted speaker</option></select></div>
+      <div class="row"><label for="batteryStyle">Low battery<span class="hint">At 30% or less</span></label>
+        <select id="batteryStyle"><option value="upright">Small battery</option><option value="dots">Three dots</option>
+          <option value="ticks">Last ticks disappear</option></select></div>
       <p class="hint">No vibration while Quiet Time is on.</p>
     </section>
 
@@ -292,12 +310,28 @@
                   '<option value="hollow">See-through</option>';
   });
 
+  // What each slot can show. Heart rate is for the left slot, on watches that measure it.
+  var SOURCES = [['off', 'Nothing'], ['temperature', 'Weather'], ['date', 'Date'], ['steps', 'Steps'],
+                 ['heart', 'Heart rate'], ['battery', 'Battery %']];
+  function renderSources() {
+    Array.prototype.forEach.call(document.querySelectorAll('select.source'), function (select) {
+      var value = state.settings[select.id];
+      select.innerHTML = SOURCES.filter(function (o) {
+        return o[0] !== 'heart' || (select.id === 'left' && state.platform !== 'gabbro');
+      }).map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
+      select.value = value;
+      if (select.selectedIndex < 0) select.value = 'off';
+    });
+  }
+
   // Settings -> form.
   function render() {
     var s = state.settings;
-    ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds'].forEach(function (k) { $(k).value = s[k]; });
+    ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle'].forEach(function (k) { $(k).value = s[k]; });
     ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
-    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'quietIcon'].forEach(function (k) { $(k).checked = !!s[k]; });
+    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'largeText'].forEach(function (k) { $(k).checked = !!s[k]; });
+    $('quietMode').value = s.quietIcon ? s.quietStyle : 'off';
+    renderSources();
     $('nightFrom').value = s.nightFrom;
     $('nightTo').value = s.nightTo;
     $('family').value = String(familyOf(s.font));
@@ -327,6 +361,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-round]'), function (el) {
       if (!round) el.hidden = true;
     });
+    toggle('[data-rect]', state.platform !== 'gabbro');
   }
   function toggle(selector, show) {
     Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) { el.hidden = !show; });
@@ -387,7 +422,9 @@
     var image;
     try {
       image = preview.render(LF_SETTINGS.encode(state.settings), {platform: state.watch, theme: state.look,
-                             hour: 10, minute: 9, second: 30, connected: true});
+                             hour: 10, minute: 9, second: 30, connected: true,
+                             quiet: state.demo === 'quietMode', battery: state.demo === 'batteryStyle' ? 15 : 80,
+                             night: state.look === 'night'});
     } catch (e) {
       return;
     }
@@ -430,7 +467,12 @@
   function read(e) {
     var s = state.settings, id = e.target.id;
     if (!id || e.target.closest('#looks')) return;
-    if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'quietIcon'].indexOf(id) >= 0) s[id] = e.target.checked;
+    // The preview lights the Quiet Time or low-battery sign while its style is being picked.
+    state.demo = id;
+    if (id === 'quietMode') {
+      s.quietIcon = e.target.value !== 'off';
+      if (s.quietIcon) s.quietStyle = e.target.value;
+    } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'largeText'].indexOf(id) >= 0) s[id] = e.target.checked;
     else if (['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
     else if (id === 'family' || id === 'weight' || id === 'size') {
       s.roundSize = +$('size').value;

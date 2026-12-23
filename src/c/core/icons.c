@@ -34,42 +34,14 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "...##.......",
     "....#.......",
   }},
-  // An outline 13 x 7 with a nub, one to three segments inside.
-  [LF_ICON_BATTERY_1] = {14, 7, {
-    "#############.",
-    "#...........#.",
-    "#.##........##",
-    "#.##........##",
-    "#.##........##",
-    "#...........#.",
-    "#############.",
-  }},
-  [LF_ICON_BATTERY_2] = {14, 7, {
-    "#############.",
-    "#...........#.",
-    "#.##.##.....##",
-    "#.##.##.....##",
-    "#.##.##.....##",
-    "#...........#.",
-    "#############.",
-  }},
-  [LF_ICON_BATTERY_3] = {14, 7, {
-    "#############.",
-    "#...........#.",
-    "#.##.##.##..##",
-    "#.##.##.##..##",
-    "#.##.##.##..##",
-    "#...........#.",
-    "#############.",
-  }},
   // Upright and small: an outline 5 x 9 with a nub, filled from the bottom.
-  [LF_ICON_MINI_1] = {5, 9, {
+  [LF_ICON_BATTERY_1] = {5, 9, {
     ".###.", "#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#####", "#####",
   }},
-  [LF_ICON_MINI_2] = {5, 9, {
+  [LF_ICON_BATTERY_2] = {5, 9, {
     ".###.", "#####", "#...#", "#...#", "#...#", "#...#", "#####", "#####", "#####",
   }},
-  [LF_ICON_MINI_3] = {5, 9, {
+  [LF_ICON_BATTERY_3] = {5, 9, {
     ".###.", "#####", "#...#", "#...#", "#...#", "#####", "#####", "#####", "#####",
   }},
   // Lit dots are 3 px across, spent ones a single pixel.
@@ -87,22 +59,6 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     ".#....#....#.",
     "###..###..###",
     ".#....#....#.",
-  }},
-  // What is left as a thick line on a hairline 15 px long.
-  [LF_ICON_BAR_1] = {15, 3, {
-    "##.............",
-    "###############",
-    "##.............",
-  }},
-  [LF_ICON_BAR_2] = {15, 3, {
-    "#####..........",
-    "###############",
-    "#####..........",
-  }},
-  [LF_ICON_BAR_3] = {15, 3, {
-    "########.......",
-    "###############",
-    "########.......",
   }},
   // Weather, in two tones: '#' outline, 'o' filling (light, or dark for rough
   // weather), 'w' always light: the sun or moon behind a cloud.
@@ -287,9 +243,22 @@ char lf_icon_pixel(const LfIconBitmap *bitmap, int x, int y) {
   return bitmap->rows[y][x];
 }
 
-LfIcon lf_battery_icon(LfIcon first, int percent, int threshold) {
-  if (percent > threshold) {
+LfIcon lf_battery_icon(LfBatteryStyle style, int percent) {
+  if (percent > LF_BATTERY_LOW || style == LF_BATTERY_TICKS) {
     return LF_ICON_NONE;
   }
+  const LfIcon first = style == LF_BATTERY_DOTS ? LF_ICON_DOTS_1 : LF_ICON_BATTERY_1;
   return (LfIcon)(first + (percent > 20 ? 2 : percent > 10 ? 1 : 0));
+}
+
+int lf_battery_ticks(int percent) {
+  if (percent > LF_BATTERY_LOW) {
+    return 0;
+  }
+  const int gone = (LF_BATTERY_LOW - percent) * LF_BATTERY_TICK_COUNT / LF_BATTERY_LOW + 1;
+  return gone < LF_BATTERY_TICK_COUNT ? gone : LF_BATTERY_TICK_COUNT;
+}
+
+int lf_second_step(int percent) {
+  return percent > 20 ? 1 : percent > 10 ? 2 : 4;
 }

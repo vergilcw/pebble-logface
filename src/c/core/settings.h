@@ -2,11 +2,11 @@
 // User settings and their wire and storage format: no Pebble UI calls, so it can be unit-tested
 // on the host. The phone's settings page sends all settings as one byte array (AppMessage key
 // SETTINGS); the watch keeps the same bytes in persistent storage. The phone-side encoder
-// (src/pkjs/settings.js) writes exactly this layout; tests/fixtures/settings_v1.json pins it.
+// (src/pkjs/settings.js) writes exactly this layout; tests/fixtures/settings_v2.json pins it.
 //
-// Layout, version 1 (one byte each unless noted):
+// Layout, version 2 (one byte each unless noted):
 //    0 'L'                 magic
-//    1 1                   version
+//    1 2                   version
 //    2 theme mode          LfThemeMode
 //    3 sun minutes         minutes of full sun before the Dark theme (1-60)
 //    4 night from          fallback night start, in quarter hours (0-95), when sun times are unknown
@@ -27,7 +27,13 @@
 //   19 hourly from         hour 0-23
 //   20 hourly to           hour 0-23
 //   21 Quiet Time icon     0/1
-//   22..57 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
+//   22 minute track       0/1, Pebble Time 2 (D13)
+//   23..26 sources        LfSource of the top, right, bottom and left slots
+//   27 stacked date       0/1: the weekday over the day
+//   28 large readings     0/1
+//   29 Quiet Time style   0 Zz, 1 muted speaker
+//   30 low battery style  LfBatteryStyle
+//   31..66 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
 //                         color, else a palette value (argb). Overrides are per theme, so a change
 //                         to the Light look leaves the Dark and Night looks as they are.
 #include <stdbool.h>
@@ -35,9 +41,15 @@
 #include "theme.h"
 
 #define LF_SETTINGS_MAGIC 'L'
-#define LF_SETTINGS_VERSION 1
-#define LF_SETTINGS_FIELDS 20
+#define LF_SETTINGS_VERSION 2
+#define LF_SETTINGS_FIELDS 29
 #define LF_SETTINGS_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
+
+// What a complication slot shows (C3). The status icons join the left slot whatever it shows.
+typedef enum {
+  LF_SOURCE_OFF, LF_SOURCE_TEMPERATURE, LF_SOURCE_DATE, LF_SOURCE_STEPS, LF_SOURCE_HEART, LF_SOURCE_BATTERY,
+  LF_SOURCE_COUNT
+} LfSource;
 
 typedef struct {
   uint8_t theme_mode;
@@ -60,6 +72,12 @@ typedef struct {
   uint8_t hourly_from;
   uint8_t hourly_to;
   uint8_t quiet_icon;
+  uint8_t track;
+  uint8_t source[4];        // LfSource by LfSlot: top, right, bottom, left
+  uint8_t date_stacked;
+  uint8_t large_text;
+  uint8_t quiet_style;
+  uint8_t battery_style;    // LfBatteryStyle
   uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color
 } LfSettings;
 

@@ -10,8 +10,8 @@
 static int32_t test_sin(int32_t angle) { return (int32_t)lround(sin(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 static int32_t test_cos(int32_t angle) { return (int32_t)lround(cos(angle * LF_TAU / LF_ANGLE_MAX) * LF_TRIG_RATIO); }
 
-static const LfScreen k_rect = {200, 228, false, test_sin, test_cos, false};
-static const LfScreen k_round = {260, 260, true, test_sin, test_cos, false};
+static const LfScreen k_rect = {200, 228, false, test_sin, test_cos};
+static const LfScreen k_round = {260, 260, true, test_sin, test_cos};
 static LfGlyphInk s_digits[10];
 static LfFaceLayout s_layout;
 static LfDisplayList s_list;
@@ -123,9 +123,7 @@ static void test_complications(void) {
 static void test_track(void) {
   LfSettings s;
   lf_settings_defaults(&s);
-  LfScreen screen = k_rect;
-  screen.track = true;
-  draw(&screen, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
   EXPECT_EQ(count_kind(LF_OP_LINE), 60);
   int heavy = 0;
   for (int i = 0; i < s_list.op_count; i++) {
@@ -145,17 +143,40 @@ static void test_track(void) {
   // Every tick is short with the numerals, and longer without them.
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 2);
   s.numerals = false;
-  draw(&screen, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 8);
 }
 
+// Low battery takes the ticks away from 4 minutes before 12, up to 12's own, on both watches.
+static void test_missing_ticks(void) {
+  LfSettings s;
+  lf_settings_defaults(&s);
+  static LfComplications c;
+  for (int gone = 0; gone <= 5; gone++) {
+    c = (LfComplications){.missing_ticks = (uint8_t)gone};
+    draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+    EXPECT_EQ(count_kind(LF_OP_LINE), 60 - gone);
+    draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+    EXPECT_EQ(count_kind(LF_OP_LINE), 60 - gone);
+  }
+}
+
 static void test_battery_icon(void) {
-  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 31, 30), LF_ICON_NONE);
-  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 30, 30), LF_ICON_BATTERY_3);
-  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 21, 30), LF_ICON_BATTERY_3);
-  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 20, 30), LF_ICON_BATTERY_2);
-  EXPECT_EQ(lf_battery_icon(LF_ICON_BATTERY_1, 10, 30), LF_ICON_BATTERY_1);
-  EXPECT_EQ(lf_battery_icon(LF_ICON_DOTS_1, 25, 30), LF_ICON_DOTS_3);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_UPRIGHT, 31), LF_ICON_NONE);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_UPRIGHT, 30), LF_ICON_BATTERY_3);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_UPRIGHT, 21), LF_ICON_BATTERY_3);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_UPRIGHT, 20), LF_ICON_BATTERY_2);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_UPRIGHT, 10), LF_ICON_BATTERY_1);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_DOTS, 25), LF_ICON_DOTS_3);
+  EXPECT_EQ(lf_battery_icon(LF_BATTERY_TICKS, 5), LF_ICON_NONE);
+  // The last ticks go one by one.
+  static const int percent[] = {31, 30, 25, 24, 18, 12, 7, 6, 0}, gone[] = {0, 1, 1, 2, 3, 4, 4, 5, 5};
+  for (int i = 0; i < 9; i++) {
+    EXPECT_EQ(lf_battery_ticks(percent[i]), gone[i]);
+  }
+  EXPECT_EQ(lf_second_step(21), 1);
+  EXPECT_EQ(lf_second_step(20), 2);
+  EXPECT_EQ(lf_second_step(10), 4);
   // Every icon's picture is its stated size.
   for (int i = LF_ICON_NONE + 1; i < LF_ICON_COUNT; i++) {
     const LfIconBitmap *b = lf_icon((LfIcon)i);
@@ -173,8 +194,8 @@ static void test_default_rect(void) {
   EXPECT_EQ(s_list.ops[0].kind, LF_OP_RECT);
   EXPECT_EQ(s_list.ops[0].color, LF_ARGB_WHITE);
   EXPECT_EQ(s_list.points[s_list.ops[0].first + 1].x, 200);
-  // Pebble Time 2: no ticks or markers; 15 digits for 1-12; no Quiet Time icon.
-  EXPECT_EQ(count_kind(LF_OP_LINE), 0);
+  // Pebble Time 2: the minute track; 15 digits for 1-12; no Quiet Time icon.
+  EXPECT_EQ(count_kind(LF_OP_LINE), 60);
   EXPECT_EQ(count_kind(LF_OP_DIGIT), 15);
   // The pin last: contrast ring, then the filled disc.
   const LfOp *last = &s_list.ops[s_list.op_count - 1];
@@ -238,5 +259,6 @@ int main(void) {
   test_complications();
   test_battery_icon();
   test_track();
+  test_missing_ticks();
   return test_report("face");
 }

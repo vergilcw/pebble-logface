@@ -13,7 +13,7 @@ function expectEqual(actual, expected, what) {
   }
 }
 
-var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'settings_v1.json'), 'utf8'));
+var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'settings_v2.json'), 'utf8'));
 var s = settings.complete(fixture.settings);
 
 // A look carries the appearance only.

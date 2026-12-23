@@ -38,6 +38,18 @@ page.load().then(function (preview) {
   var rgba = LogFacePreview.toRGBA(round);
   expectEqual(rgba[3], 0, 'outside the round screen is transparent');
 
+  // Complications, and the low battery: ticks gone, or an icon in the left slot.
+  var ops = function (s, o) {
+    o.platform = 'emery';
+    return preview.displayList(settings.encode(s), o).ops;
+  };
+  var count = function (list, kind) { return list.filter(function (o) { return o.kind === kind; }).length; };
+  expectEqual(count(ops({}, {}), 6), 4, 'texts: temperature, weekday, day, steps');
+  expectEqual(count(ops({dateStacked: false}, {}), 6), 3, 'texts with the date on one line');
+  expectEqual(count(ops({}, {}), 7), 1, 'icons: the weather');
+  expectEqual(count(ops({}, {battery: 15, quiet: true}), 7), 3, 'icons: weather, Quiet Time, battery');
+  expectEqual(count(ops({}, {}), 1) - count(ops({batteryStyle: 'ticks'}, {battery: 5}), 1), 5, 'ticks gone');
+
   // Every font has digits at every size, and each digit's bitmap is the size of its box.
   parts.glyphs.fonts.forEach(function (font, i) {
     [font.rect].concat(font.round).forEach(function (digits) {

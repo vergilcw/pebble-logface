@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "hands.h"
+#include "icons.h"
 
 void lf_settings_defaults(LfSettings *s) {
   *s = (LfSettings){
@@ -23,6 +24,12 @@ void lf_settings_defaults(LfSettings *s) {
     .hourly_from = 8,
     .hourly_to = 22,
     .quiet_icon = 1,
+    .track = 1,
+    .source = {LF_SOURCE_TEMPERATURE, LF_SOURCE_DATE, LF_SOURCE_STEPS, LF_SOURCE_OFF},
+    .date_stacked = 1,
+    .large_text = 0,
+    .quiet_style = 0,
+    .battery_style = LF_BATTERY_UPRIGHT,
   };
 }
 
@@ -60,6 +67,13 @@ bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSett
     .hourly_from = prv_pick(f[17], 24, d.hourly_from),
     .hourly_to = prv_pick(f[18], 24, d.hourly_to),
     .quiet_icon = prv_pick(f[19], 2, d.quiet_icon),
+    .track = prv_pick(f[20], 2, d.track),
+    .source = {prv_pick(f[21], LF_SOURCE_COUNT, d.source[0]), prv_pick(f[22], LF_SOURCE_COUNT, d.source[1]),
+               prv_pick(f[23], LF_SOURCE_COUNT, d.source[2]), prv_pick(f[24], LF_SOURCE_COUNT, d.source[3])},
+    .date_stacked = prv_pick(f[25], 2, d.date_stacked),
+    .large_text = prv_pick(f[26], 2, d.large_text),
+    .quiet_style = prv_pick(f[27], 2, d.quiet_style),
+    .battery_style = prv_pick(f[28], LF_BATTERY_STYLE_COUNT, d.battery_style),
   };
   if (out.window_from >= out.window_to) {
     out.window_from = d.window_from;
@@ -80,7 +94,8 @@ int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]) {
     s->theme_mode, s->sun_minutes, s->night_from, s->night_to, s->font, s->round_size,
     s->numerals, s->hand_shape, s->hour_fill, s->minute_fill, s->hand_width, s->window_from,
     s->window_to, s->halo, s->seconds, s->vibe_disconnect, s->vibe_hourly, s->hourly_from,
-    s->hourly_to, s->quiet_icon,
+    s->hourly_to, s->quiet_icon, s->track, s->source[0], s->source[1], s->source[2], s->source[3],
+    s->date_stacked, s->large_text, s->quiet_style, s->battery_style,
   };
   bytes[0] = LF_SETTINGS_MAGIC;
   bytes[1] = LF_SETTINGS_VERSION;

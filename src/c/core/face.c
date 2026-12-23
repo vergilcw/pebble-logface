@@ -64,7 +64,7 @@ void lf_face_layout(const LfScreen *screen, const LfSettings *settings, const Lf
     inset += style->marker_length + 6;
   } else if (style->minute_ticks) {
     inset += style->tick_length + 3;
-  } else if (screen->track) {
+  } else if (settings->track) {
     inset = LF_TRACK_INSET;
   }
 
@@ -180,38 +180,44 @@ static LfPoint prv_track_point(const LfScreen *screen, int32_t angle, int depth)
   return p;
 }
 
+// Whether a low battery has taken this minute's tick: `missing` of them, from 4 minutes before 12
+// up to 12 itself.
+static bool prv_tick_missing(int minute, int missing) {
+  return (minute + 4) % 60 < missing;
+}
+
 // The minute track around a rectangular screen.
-static void prv_track(LfBuild *b, int low_from) {
+static void prv_track(LfBuild *b, int missing) {
   const int depth = b->settings->numerals ? LF_TRACK_SHORT : LF_TRACK_NORMAL;
   for (int minute = 0; minute < 60; minute++) {
+    if (prv_tick_missing(minute, missing)) {
+      continue;
+    }
     const int32_t angle = prv_clock_angle(minute, 60);
-    const uint8_t color = prv_color(b, minute >= low_from ? LF_EL_SECOND : LF_EL_TICKS);
-    prv_line(b, color, minute % 5 == 0 ? LF_TRACK_HOUR_WIDTH : 1, prv_track_point(b->screen, angle, -2),
+    prv_line(b, prv_color(b, LF_EL_TICKS), minute % 5 == 0 ? LF_TRACK_HOUR_WIDTH : 1, prv_track_point(b->screen, angle, -2),
              prv_track_point(b->screen, angle, depth));
   }
 }
 
-static void prv_ticks(LfBuild *b, int low_ticks) {
+static void prv_ticks(LfBuild *b, int missing) {
   const LfDialStyle *style = prv_style(b->screen);
-  const uint8_t base_color = prv_color(b, LF_EL_TICKS);
-  const int low_from = 60 - low_ticks;     // the ticks before 12 show a low battery
-  if (!b->screen->round && b->screen->track) {
-    prv_track(b, low_from);
+  const uint8_t tick_color = prv_color(b, LF_EL_TICKS);
+  if (!b->screen->round && b->settings->track) {
+    prv_track(b, missing);
     return;
   }
   for (int minute = 0; minute < 60; minute++) {
     const bool on_hour = minute % 5 == 0;
-    if ((on_hour && style->hour_markers) || !style->minute_ticks) {
+    if ((on_hour && style->hour_markers) || !style->minute_ticks || prv_tick_missing(minute, missing)) {
       continue;  // hours are drawn as markers
     }
     const int32_t angle = prv_clock_angle(minute, 60);
-    const uint8_t tick_color = minute >= low_from ? prv_color(b, LF_EL_SECOND) : base_color;
     prv_line(b, tick_color, on_hour ? 3 : 1, prv_edge_point(b->screen, angle, style->edge_margin),
              prv_edge_point(b->screen, angle, style->edge_margin + style->tick_length));
   }
   if (style->hour_markers) {
     const uint8_t marker_color = prv_color(b, LF_EL_MARKERS);
-    for (int hour = 0; hour < 12; hour++) {
+    for (int hour = prv_tick_missing(0, missing) ? 1 : 0; hour < 12; hour++) {
       const int32_t angle = prv_clock_angle(hour, 12);
       prv_line(b, marker_color, style->marker_width, prv_edge_point(b->screen, angle, style->edge_margin),
                prv_edge_point(b->screen, angle, style->edge_margin + style->marker_length));
@@ -257,7 +263,7 @@ static int prv_chars(const char *text) {
 #define LF_ICON_GAP 2           // between an icon and its text
 #define LF_BADGE_GAP 0          // between a text's box and its icons' box
 #define LF_BADGE_SPACING 4      // between two icons in a row
-#define LF_CORNER_INSET 4       // the Pebble Time 2 corner icon from the screen's edges
+#define LF_LINE_GAP 4            // between a stacked text's two lines
 
 static LfRect prv_union(LfRect a, LfRect b) {
   const int16_t x0 = a.x < b.x ? a.x : b.x, y0 = a.y < b.y ? a.y : b.y;
@@ -301,6 +307,9 @@ static LfPoint prv_slot_home(const LfScreen *screen, const LfFaceLayout *layout,
 static int16_t prv_line_width(const LfComplications *comps, int slot) {
   const LfIconBitmap *icon = lf_icon((LfIcon)comps->icon[slot]);
   int16_t w = comps->text[slot][0] ? comps->size[slot].x : 0;
+  if (comps->below[slot][0] && comps->below_size[slot].x > w) {
+    w = comps->below_size[slot].x;
+  }
   if (icon) {
     w = (int16_t)(w + icon->w + (w ? LF_ICON_GAP : 0));
   }
@@ -316,7 +325,9 @@ static LfRect prv_line_box(const LfScreen *screen, const LfFaceLayout *layout, c
   if (!lw) {
     return (LfRect){c.x, c.y, 0, 0};
   }
-  const int16_t w = lw + 2 * LF_COMP_MARGIN, h = comps->ink_height + 2 * LF_COMP_MARGIN;
+  const int16_t w = lw + 2 * LF_COMP_MARGIN;
+  const int16_t h = comps->ink_height + 2 * LF_COMP_MARGIN +
+                    (comps->below[slot][0] ? comps->ink_height + LF_LINE_GAP : 0);
   return (LfRect){c.x - w / 2, c.y - h / 2, w, h};
 }
 
@@ -409,13 +420,19 @@ static void prv_complications(LfBuild *b, const LfFaceLayout *layout, const LfCo
                (LfPoint){x, line.y + LF_COMP_MARGIN + (comps->ink_height - icon->h) / 2});
       x = (int16_t)(x + icon->w + LF_ICON_GAP);
     }
-    if (line.w && comps->text[slot][0]) {
-      // The font's text box around the ink.
+    // The font's text box around the ink of each line.
+    for (int row = 0; row < 2; row++) {
+      const LfPoint size = row ? comps->below_size[slot] : comps->size[slot];
+      if (!line.w || !(row ? comps->below[slot][0] : comps->text[slot][0])) {
+        continue;
+      }
       LfOp *op = prv_op(b, LF_OP_TEXT, color, 0, 2);
       if (op) {
-        op->value = (int16_t)slot;
-        prv_points(b, op)[0] = (LfPoint){x, line.y + LF_COMP_MARGIN - comps->ink_top};
-        prv_points(b, op)[1] = comps->size[slot];
+        op->value = (int16_t)(slot + row * LF_SLOT_COUNT);
+        const int16_t left = comps->below[slot][0] ? line.x + (line.w - size.x) / 2 : x;
+        prv_points(b, op)[0] = (LfPoint){left, line.y + LF_COMP_MARGIN - comps->ink_top +
+                                               row * (comps->ink_height + LF_LINE_GAP)};
+        prv_points(b, op)[1] = size;
       }
     }
     const LfPoint badges = prv_badges(comps, slot);
@@ -431,11 +448,6 @@ static void prv_complications(LfBuild *b, const LfFaceLayout *layout, const LfCo
         x = (int16_t)(x + badge->w + LF_BADGE_SPACING);
       }
     }
-  }
-  const LfIconBitmap *corner = lf_icon((LfIcon)comps->corner);
-  if (corner && !b->screen->round) {
-    const int16_t inset = LF_CORNER_INSET + (b->screen->track ? LF_TRACK_SHORT + 1 : 0);
-    prv_icon(b, color, (LfIcon)comps->corner, false, (LfPoint){b->screen->w - inset - corner->w, inset});
   }
 }
 
@@ -503,18 +515,12 @@ static void prv_second(LfBuild *b, const LfFaceLayout *layout, int second, bool 
 // the phone is connected and an open ring when not; the ring's inside is the dial color, so it
 // reads as open even over the hands' roots. With a second hand it takes the second hand's color,
 // as the hub the second hand turns on.
-static void prv_pin(LfBuild *b, bool connected, bool low_dot) {
+static void prv_pin(LfBuild *b, bool connected) {
   const LfPoint center = prv_center(b->screen);
   prv_circle(b, prv_color(b, LF_EL_CONTRAST), center, LF_PIN_RADIUS + 1);
   prv_circle(b, prv_color(b, b->settings->seconds ? LF_EL_SECOND : LF_EL_PIN), center, LF_PIN_RADIUS);
   if (!connected) {
     prv_circle(b, prv_color(b, LF_EL_DIAL), center, LF_PIN_RADIUS - 2);
-  }
-  if (low_dot) {
-    // Low battery: a dot in the accent color, or the dial's where the pin already has it.
-    const uint8_t pin = prv_color(b, b->settings->seconds ? LF_EL_SECOND : LF_EL_PIN);
-    const uint8_t accent = prv_color(b, LF_EL_SECOND);
-    prv_circle(b, accent == pin && connected ? prv_color(b, LF_EL_DIAL) : accent, center, 2);
   }
 }
 
@@ -526,7 +532,7 @@ void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId 
   LfBuild b = {screen, settings, theme, out};
 
   prv_rect(&b, prv_color(&b, LF_EL_DIAL), (LfPoint){0, 0}, (LfPoint){screen->w, screen->h});
-  prv_ticks(&b, comps ? comps->low_ticks : 0);
+  prv_ticks(&b, comps ? comps->missing_ticks : 0);
   if (settings->numerals) {
     prv_numerals(&b, digits, layout);
   }
@@ -538,5 +544,5 @@ void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId 
   if (settings->seconds) {
     prv_second(&b, layout, state->second, state->antialias);
   }
-  prv_pin(&b, state->connected, comps && comps->low_dot);
+  prv_pin(&b, state->connected);
 }

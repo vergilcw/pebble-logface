@@ -14,11 +14,11 @@ mkdir -p build/preview
 
 exports=""
 for f in lf_preview_settings_buffer lf_preview_settings_size lf_preview_digits_buffer \
-         lf_preview_glyph_size lf_preview_clear_comps lf_preview_text_buffer lf_preview_set_slot \
-         lf_preview_set_dial lf_preview_icon_size lf_preview_icon_pixel lf_preview_draw lf_preview_ops lf_preview_points lf_preview_op_size; do
+         lf_preview_glyph_size lf_preview_compose lf_preview_text lf_preview_set_text_size \
+         lf_preview_set_ink lf_preview_icon_size lf_preview_icon_pixel lf_preview_draw lf_preview_ops lf_preview_points lf_preview_op_size; do
   exports="$exports -Wl,--export=$f"
 done
-core="src/c/core/face.c src/c/core/complications.c src/c/core/icons.c src/c/core/hands.c src/c/core/dial_layout.c src/c/core/numeral_layout.c
+core="src/c/core/face.c src/c/core/complications.c src/c/core/icons.c src/c/core/readings.c src/c/core/hands.c src/c/core/dial_layout.c src/c/core/numeral_layout.c
       src/c/core/settings.c src/c/core/theme.c src/c/core/clock_math.c"
 # shellcheck disable=SC2086
 "${CLANG:-clang}" --target=wasm32 -std=c99 -O2 -nostdlib -Wall -Wextra -Werror \

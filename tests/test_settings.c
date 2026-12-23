@@ -3,8 +3,9 @@
 #include "../src/c/core/hands.h"
 #include "test_util.h"
 
-// The bytes of tests/fixtures/settings_v1.json.
-static const uint8_t k_fixture[] = {76, 1, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
+// The bytes of tests/fixtures/settings_v2.json.
+static const uint8_t k_fixture[] = {76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
+                                    0, 3, 5, 0, 4, 0, 1, 1, 2,                        // complications
                                     0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192,       // Light
                                     198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Dark
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};              // Night
@@ -30,6 +31,11 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.hourly_from, 9);
   EXPECT_EQ(s.hourly_to, 21);
   EXPECT_EQ(s.quiet_icon, 0);
+  EXPECT_EQ(s.source[0], LF_SOURCE_STEPS);
+  EXPECT_EQ(s.source[3], LF_SOURCE_HEART);
+  EXPECT_EQ(s.date_stacked, 0);
+  EXPECT_EQ(s.large_text, 1);
+  EXPECT_EQ(s.battery_style, 2);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_HOUR], 240);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_DIAL], 0);
   EXPECT_EQ(s.colors[LF_THEME_DARK][LF_EL_DIAL], 198);
@@ -63,10 +69,10 @@ static void test_rejects_and_repairs(void) {
   lf_settings_defaults(&s);
   uint8_t bytes[LF_SETTINGS_SIZE];
   lf_settings_encode(&s, bytes);
-  bytes[1] = 2;                                      // unknown version
+  bytes[1] = 1;                                      // unknown version
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), false);
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE - 1, 23, &s), false);   // too short
-  bytes[1] = 1;
+  bytes[1] = LF_SETTINGS_VERSION;
   bytes[2 + 4] = 99;                                 // no such font
   bytes[2 + 7] = 42;                                 // no such hand shape
   bytes[2 + 11] = 90;                                // window from after window to

@@ -68,7 +68,10 @@ static LfRect prv_shift(LfSlot slot, LfRect box, int16_t offset) {
 }
 
 int16_t lf_slot_offset(LfSlot slot, LfRect home, const LfHandPart *outlines, int count, int16_t previous) {
-  const int16_t reach = slot == LF_SLOT_TOP ? LF_SLOT_MAX_OFFSET_TOP : LF_SLOT_MAX_OFFSET;
+  int16_t reach = slot == LF_SLOT_TOP ? LF_SLOT_MAX_OFFSET_TOP : LF_SLOT_MAX_OFFSET;
+  if (slot != LF_SLOT_TOP && home.h / 2 + LF_SLOT_CLEARANCE > reach) {
+    reach = home.h / 2 + LF_SLOT_CLEARANCE;   // a stacked text has farther to go
+  }
   const int at_home = lf_box_cover(home, outlines, count);
   if (at_home <= LF_SLOT_HOME_PERMILLE) {
     return 0;

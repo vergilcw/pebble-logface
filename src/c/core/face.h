@@ -22,7 +22,6 @@ typedef struct {
   int16_t w, h;
   bool round;
   LfTrigFn sin_fn, cos_fn;
-  bool track;             // a minute track around a rectangular screen (D13)
 } LfScreen;
 
 // What a redraw depends on besides the settings.
@@ -45,21 +44,21 @@ void lf_face_layout(const LfScreen *screen, const LfSettings *settings, const Lf
                     LfFaceLayout *out);
 
 // What the complication slots show (C1, C2, C8): per slot a text (with an optional icon before
-// it, such as the heart before a heart rate) and a row of up to two small icons below it, or in
+// it, such as the heart before a heart rate) and a row of small icons below it, or in
 // its place when there is no text: the current weather under the top slot, the Quiet Time and
 // low-battery icons in the left one. A slot with nothing to show stays empty.
 #define LF_COMP_TEXT 16
-#define LF_BADGES 2
+#define LF_BADGES 3
 #define LF_COMP_MAX_CHARS 6                 // complications stay short (C12)
 typedef struct {
   char text[LF_SLOT_COUNT][LF_COMP_TEXT];   // UTF-8; empty: no text
+  char below[LF_SLOT_COUNT][LF_COMP_TEXT];  // a second line under the text: a stacked date's day
   LfPoint size[LF_SLOT_COUNT];              // the text's box, w x h, as the app measured it
+  LfPoint below_size[LF_SLOT_COUNT];
   uint8_t icon[LF_SLOT_COUNT];              // LfIcon before the text
   uint8_t badge[LF_SLOT_COUNT][LF_BADGES];  // LfIcons in a row centred below the text
   bool rough_weather;                       // the weather icon's filling: dark, else light
-  uint8_t corner;                           // LfIcon in the top-right corner (Pebble Time 2)
-  uint8_t low_ticks;                        // low battery: this many minute ticks before 12 lit
-  bool low_dot;                             // low battery: a dot in the center pin
+  uint8_t missing_ticks;                    // low battery: ticks gone, from 4 minutes before 12
   int16_t offset[LF_SLOT_COUNT];            // from home, along the slot's axis; kept between minutes
   int16_t badge_offset[LF_SLOT_COUNT];      // a badge's own offset, while its text stays put
   int16_t ink_top, ink_height;              // the font's capitals and digits within its text box
@@ -79,7 +78,8 @@ typedef enum {
   LF_OP_CIRCLE,     // fill a disc at points[0] of radius `value`
   LF_OP_DIGIT,      // the digit `value` in the numeral font, its text box at points[0] (x, y) and
                     // points[1] (w, h)
-  LF_OP_TEXT,       // complication `value`'s text, centred in the box points[0] (x, y), points[1] (w, h)
+  LF_OP_TEXT,       // complication `value`'s text (its second line for `value` - LF_SLOT_COUNT),
+                    // centred in the box points[0] (x, y), points[1] (w, h)
   LF_OP_ICON,       // the LfIcon `value`, its top-left pixel at points[0]; points[1].x is
                     // the color of its filling, points[1].y of its always-light parts
 } LfOpKind;

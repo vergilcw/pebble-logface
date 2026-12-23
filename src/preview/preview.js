@@ -18,7 +18,7 @@
   };
   var THEMES = {light: 0, dark: 1, night: 2};
   var OP = {RECT: 0, LINE: 1, POLYGON: 2, OUTLINE: 3, CIRCLE: 4, DIGIT: 5, TEXT: 6, ICON: 7};
-  var SLOTS = ['top', 'right', 'bottom', 'left'];
+  var LARGE_TEXT_BYTE = 28;   // in the settings bytes (src/c/core/settings.h)
   var TRIG_MAX_ANGLE = 0x10000, TRIG_MAX_RATIO = 0xffff;
   // How each of the 64 colors looks on the watch's reflective display: pebble-tool's screenshot
   // color correction (github.com/coredevices/pebble-tool, MIT licence), as RRGGBB by palette index.
@@ -49,6 +49,7 @@
   function Preview(exports, glyphData) {
     this.x = exports;
     this.fonts = glyphData.fonts;
+    this.textFonts = glyphData.text;
     this.glyphCache = {};
   }
 
@@ -68,10 +69,9 @@
 
   // The face's display list for settings bytes (src/pkjs/settings.js encode()) and a moment.
   // options: platform ('emery'|'gabbro'), theme ('light'|'dark'|'night'), hour, minute, second,
-  // connected, antialias; track (Pebble Time 2's minute track); comps: {font: {inkTop,
-  // inkHeight, height, glyphs: {character: metrics and bits as for digits}}, and per slot (top,
-  // right, bottom, left) {text, icon, badges: [LfIcon, LfIcon]}, corner, lowTicks, lowDot, roughWeather};
-  // warmup: minutes to play before the moment, so hand avoidance is where it would be on a watch.
+  // connected, antialias; the sample readings' battery (percent), quiet, weather (LfIcon), rough
+  // and night; warmup: minutes to play before the moment, so hand avoidance is where it would be
+  // on a watch.
   Preview.prototype.displayList = function (bytes, options) {
     var o = options || {}, x = this.x;
     var screen = PLATFORMS[o.platform] || PLATFORMS.emery;
@@ -90,9 +90,9 @@
       view.setInt8(gp + i * gs + 3, g.top);
       view.setUint8(gp + i * gs + 4, g.height);
     });
-    this.setComplications(o.comps, o.track || 0);
+    this.setComplications(bytes, screen, o);
     var hour = o.hour === undefined ? 10 : o.hour, minute = o.minute === undefined ? 9 : o.minute;
-    var count = 0, warmup = o.comps ? o.warmup || 0 : 0;
+    var count = 0, warmup = o.warmup || 0;
     for (var back = warmup; back >= 0; back--) {
       var t = (hour * 60 + minute - back + 1440) % 1440;
       count = x.lf_preview_draw(screen.w, screen.h, screen.round ? 1 : 0, THEMES[o.theme] || 0, this.fonts.length,
@@ -116,32 +116,21 @@
     return {width: screen.w, height: screen.h, round: screen.round, ops: ops, glyphs: glyphs};
   };
 
-  // Hands the complications to the face code: texts, their measured sizes, and icons.
-  Preview.prototype.setComplications = function (comps, track) {
-    var x = this.x;
-    x.lf_preview_clear_comps();
+  // Composes the complications and measures their texts, as the watch does.
+  Preview.prototype.setComplications = function (bytes, screen, o) {
+    var x = this.x, font = this.textFonts[bytes[LARGE_TEXT_BYTE] ? 'large' : 'small'];
+    x.lf_preview_compose(screen.round ? 1 : 0, this.fonts.length, o.battery === undefined ? 80 : o.battery,
+                         o.quiet ? 1 : 0, o.weather || 0, o.rough ? 1 : 0, o.night ? 1 : 0);
+    x.lf_preview_set_ink(font.inkTop, font.inkHeight);
     this.texts = [];
-    var font = comps && comps.font;
-    x.lf_preview_set_dial(font ? font.inkTop : 0, font ? font.inkHeight : 0, (comps && comps.corner) || 0,
-                          (comps && comps.lowTicks) || 0, comps && comps.lowDot ? 1 : 0, track ? 1 : 0, comps && comps.roughWeather ? 1 : 0);
-    if (!comps) return;
-    var self = this;
-    SLOTS.forEach(function (name, slot) {
-      var c = comps[name] || {}, text = c.text || '', width = 0;
-      var bytes = new TextEncoder().encode(text);
-      var mem = new Uint8Array(x.memory.buffer);
-      var at = x.lf_preview_text_buffer(slot);
-      mem.set(bytes.slice(0, 15), at);
-      mem[at + Math.min(bytes.length, 15)] = 0;
-      // Ink width: from the first glyph's left edge to the last one's right edge.
-      Array.from(text).forEach(function (ch, i, all) {
-        var g = font.glyphs[ch] || font.glyphs['?'];
-        if (g) width += i === all.length - 1 ? g.left + (g.width || g.advance) : g.advance;
-      });
-      var badges = c.badges || [];
-      x.lf_preview_set_slot(slot, width, font ? font.height : 0, c.icon || 0, badges[0] || 0, badges[1] || 0);
-      self.texts[slot] = {text: text, font: font};
-    });
+    for (var value = 0; value < 8; value++) {
+      var mem = new Uint8Array(x.memory.buffer), at = x.lf_preview_text(value), end = at;
+      while (mem[end]) end++;
+      var text = new TextDecoder().decode(mem.slice(at, end));
+      var width = Array.from(text).reduce(function (w, ch) { return w + (font.glyphs[ch] ? font.glyphs[ch].advance : 0); }, 0);
+      x.lf_preview_set_text_size(value, text ? width + 2 : 0, text ? font.height : 0);
+      this.texts[value] = {text: text, font: font};
+    }
   };
 
   Preview.prototype.icon = function (id) {
@@ -273,12 +262,12 @@
         case OP.CIRCLE: disc(canvas, p[0], op.value, op.color, aa); break;
         case OP.ICON: icon(canvas, self.icon(op.value), p[0], {'#': op.color, o: p[1][0], w: p[1][1]}); break;
         case OP.TEXT:
-          var pen = p[0][0], run = self.texts[op.value];
+          var pen = p[0][0] + 1, run = self.texts[op.value];
           Array.from(run.text).forEach(function (ch) {
-            var g = run.font.glyphs[ch] || run.font.glyphs['?'];
+            var g = run.font.glyphs[ch];
             if (!g) return;
-            if (typeof g.bits === 'string') g.bits = decodeBits(g.bits, g.width * g.height);
-            digit(canvas, g, [pen, p[0][1]], op.color);
+            if (!g.pixels) g.pixels = decodeBits(g.bits, g.width * g.height);
+            digit(canvas, {left: g.left, top: g.top, width: g.width, height: g.height, bits: g.pixels}, [pen, p[0][1]], op.color);
             pen += g.advance;
           });
           break;
