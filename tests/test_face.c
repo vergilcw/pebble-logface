@@ -119,12 +119,15 @@ static void test_complications(void) {
   EXPECT_EQ(c.badge_offset[LF_SLOT_TOP] != 0, 1);
 }
 
+// 60 ticks, the 4 minute ticks nearest each corner drawn as two lines.
+#define RECT_TICK_LINES (60 + 16)
+
 // Pebble Time 2's minute track: 60 ticks, none touching a numeral, the hour ones heavier.
 static void test_track(void) {
   LfSettings s;
   lf_settings_defaults(&s);
   draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
-  EXPECT_EQ(count_kind(LF_OP_LINE), 60);
+  EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES);
   int heavy = 0;
   for (int i = 0; i < s_list.op_count; i++) {
     const LfOp *op = &s_list.ops[i];
@@ -143,9 +146,13 @@ static void test_track(void) {
   EXPECT_EQ(heavy, 12);
   // Every tick is short with the numerals, and longer without them.
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 2);
-  // Slanted ticks reach further in towards the corners, so that they look as long.
-  EXPECT_EQ(s_list.points[s_list.ops[5].first + 1].y, 3);
-  EXPECT_EQ(s_list.points[s_list.ops[7].first + 1].y, 4);
+  // Slanted ticks reach further in, and near the corners are two lines side by side.
+  const LfPoint *four = &s_list.points[s_list.ops[5].first];
+  EXPECT_EQ(four[1].y, 3);
+  const LfPoint *six = &s_list.points[s_list.ops[7].first], *six_more = &s_list.points[s_list.ops[8].first];
+  EXPECT_EQ(six[1].y, 3);
+  EXPECT_EQ(six_more[1].y, six[1].y);
+  EXPECT_EQ(six_more[1].x, six[1].x - 1);
   s.numerals = false;
   draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 8);
@@ -159,7 +166,7 @@ static void test_missing_ticks(void) {
   for (int gone = 0; gone <= 5; gone++) {
     c = (LfComplications){.missing_ticks = (uint8_t)gone};
     draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
-    EXPECT_EQ(count_kind(LF_OP_LINE), 60 - gone);
+    EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES - gone);
     draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
     EXPECT_EQ(count_kind(LF_OP_LINE), 60 - gone);
   }
@@ -199,7 +206,7 @@ static void test_default_rect(void) {
   EXPECT_EQ(s_list.ops[0].color, LF_ARGB_WHITE);
   EXPECT_EQ(s_list.points[s_list.ops[0].first + 1].x, 200);
   // Pebble Time 2: the minute track; 15 digits for 1-12; no Quiet Time icon.
-  EXPECT_EQ(count_kind(LF_OP_LINE), 60);
+  EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES);
   EXPECT_EQ(count_kind(LF_OP_DIGIT), 15);
   // The pin last: contrast ring, then the filled disc.
   const LfOp *last = &s_list.ops[s_list.op_count - 1];
@@ -224,6 +231,9 @@ static void test_round_busiest(void) {
   s.seconds = LF_SECOND_CIRCLE;
   s.hour_fill = LF_FILL_LUME;
   s.minute_fill = LF_FILL_HOLLOW;
+  draw(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false, true});
+  EXPECT_EQ(s_list.op_count < LF_FACE_MAX_OPS, 1);
+  EXPECT_EQ(s_list.point_count < LF_FACE_MAX_POINTS, 1);
   draw(&k_round, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false, true});
   EXPECT_EQ(count_kind(LF_OP_LINE), 60);                  // 48 ticks and 12 markers
   EXPECT_EQ(count_kind(LF_OP_CIRCLE), 3);                 // pin ring, pin, open center

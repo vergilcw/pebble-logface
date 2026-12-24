@@ -180,9 +180,9 @@ static LfPoint prv_track_point(const LfScreen *screen, int32_t angle, int depth)
   return p;
 }
 
-// How much further a tick reaches in for its slant: thin slanted lines are partly gray, so towards
-// the corners equally deep ticks look shorter than the upright ones. Up to 2 px.
-static int prv_slant_reach(const LfScreen *screen, int32_t angle) {
+// How far a tick leans from its side's upright: 0 hardly, 1 somewhat, 2 strongly, as towards the
+// corners.
+static int prv_slant(const LfScreen *screen, int32_t angle) {
   int32_t s = screen->sin_fn(angle), c = screen->cos_fn(angle);
   s = s < 0 ? -s : s;
   c = c < 0 ? -c : c;
@@ -197,16 +197,38 @@ static bool prv_tick_missing(int minute, int missing) {
   return (minute + 4) % 60 < missing;
 }
 
-// The minute track around a rectangular screen.
+// The minute track around a rectangular screen. The watch inks a 1 px line with one pixel per row
+// whatever its slant, so near the corners it is thinner and mostly gray. To keep the visual weight
+// of the upright ticks, slanted ones reach 1 px deeper and strongly slanted ones are two lines
+// side by side. The 3 px hour ticks only need the depth.
 static void prv_track(LfBuild *b, int missing) {
   const int depth = b->settings->numerals ? LF_TRACK_SHORT : LF_TRACK_NORMAL;
+  const uint8_t color = prv_color(b, LF_EL_TICKS);
+  const LfPoint center = prv_center(b->screen);
   for (int minute = 0; minute < 60; minute++) {
     if (prv_tick_missing(minute, missing)) {
       continue;
     }
     const int32_t angle = prv_clock_angle(minute, 60);
-    prv_line(b, prv_color(b, LF_EL_TICKS), minute % 5 == 0 ? LF_TRACK_HOUR_WIDTH : 1, prv_track_point(b->screen, angle, -2),
-             prv_track_point(b->screen, angle, depth + prv_slant_reach(b->screen, angle)));
+    const bool on_hour = minute % 5 == 0;
+    const int slant = prv_slant(b->screen, angle);
+    LfPoint from = prv_track_point(b->screen, angle, -2);
+    LfPoint to = prv_track_point(b->screen, angle, depth + (slant > 0));
+    prv_line(b, color, on_hour ? LF_TRACK_HOUR_WIDTH : 1, from, to);
+    if (slant < 2 || on_hour) {
+      continue;
+    }
+    // The second line lies along the edge from the first, on the side away from the corner.
+    if (from.x < 0 || from.x >= b->screen->w) {
+      const int step = from.y > center.y ? -1 : 1;
+      from.y += step;
+      to.y += step;
+    } else {
+      const int step = from.x > center.x ? -1 : 1;
+      from.x += step;
+      to.x += step;
+    }
+    prv_line(b, color, 1, from, to);
   }
 }
 
