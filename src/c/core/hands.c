@@ -299,12 +299,19 @@ static void prv_full(const LfFrame *f, const LfSide *s, LfHandPart *out) {
 // One half of a frame (sign -1: left of the axis, +1: right): out along the outer edge, back
 // along the window's edge. The outer edge's points on the axis lean a pixel into the other half,
 // so the halves overlap where the frame is solid; the window's stay on the axis, so its edges
-// never cross over.
+// never cross over. At a sharp tip leaning halves would cross and stick out as two ears: there
+// they meet on the axis, and lean only from the tip down to the window.
 static void prv_half_frame(const LfFrame *f, const LfSide *outer, const LfSide *window, int sign,
-                           LfHandPart *out) {
+                           bool round_tip, LfHandPart *out) {
   out->count = 0;
-  for (int i = 0; i < outer->n; i++) {
-    prv_add(out, prv_point(f, outer->u[i], outer->v[i] ? sign * outer->v[i] : -sign * 2));
+  const int tip = outer->n - 1;
+  const bool sharp = outer->u[tip - 1] != outer->u[tip] && !round_tip;
+  for (int i = 0; i <= tip; i++) {
+    const int32_t on_axis = i == tip && sharp ? 0 : -sign * 2;
+    prv_add(out, prv_point(f, outer->u[i], outer->v[i] ? sign * outer->v[i] : on_axis));
+  }
+  if (sharp) {
+    prv_add(out, prv_point(f, window->u[window->n - 1], -sign * 2));
   }
   for (int i = window->n - 1; i >= 0; i--) {
     prv_add(out, prv_point(f, window->u[i], sign * window->v[i]));
@@ -378,8 +385,9 @@ void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, L
   }
   const bool has_window = prv_window_side(&f, &def->body, def->round_window, scale, t, u_lo, u_hi, &window);
   if (fill == LF_FILL_HOLLOW && has_window) {
-    prv_half_frame(&f, &outer, &window, -1, prv_part(out, LF_PAINT_OUTLINE));
-    prv_half_frame(&f, &outer, &window, 1, prv_part(out, LF_PAINT_OUTLINE));
+    const bool round_tip = def->body.type == PART_CAPSULE;
+    prv_half_frame(&f, &outer, &window, -1, round_tip, prv_part(out, LF_PAINT_OUTLINE));
+    prv_half_frame(&f, &outer, &window, 1, round_tip, prv_part(out, LF_PAINT_OUTLINE));
     return;
   }
   prv_full(&f, &outer, prv_part(out, LF_PAINT_OUTLINE));

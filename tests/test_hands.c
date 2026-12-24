@@ -228,6 +228,26 @@ static void test_every_shape_has_the_same_reach(void) {
   }
 }
 
+// The halves of a hollow pointed hand meet on the axis at the tip, without crossing into two ears.
+static void test_sharp_tips(void) {
+  static const LfHandShape k_pointed[] = {LF_SHAPE_SWORD, LF_SHAPE_ALPHA, LF_SHAPE_DAUPHINE, LF_SHAPE_PENCIL};
+  for (int i = 0; i < 4; i++) {
+    for (int end = 50; end <= 100; end += 25) {
+      LfHand h;
+      lf_hand_build_window(k_pointed[i], LF_HAND_HOUR, LF_FILL_HOLLOW, LF_WIDTH_MEDIUM, 10, (uint8_t)end,
+                           (LfPoint){100, 100}, 0, R, 60, &h);
+      EXPECT_EQ(h.count, 2);
+      for (int half = 0; half < 2; half++) {
+        for (int j = 0; j < h.parts[half].count; j++) {
+          if (h.parts[half].points[j].y <= 100 - 59) {
+            EXPECT_EQ(h.parts[half].points[j].x, 100);
+          }
+        }
+      }
+    }
+  }
+}
+
 static void test_round_reach(void) {
   const LfRect boxes[] = {{90, 20, 20, 21}, {160, 90, 20, 21}};   // above and to the right
   // Nearest box point: (100, 40), 60 px above the centre (100, 100); 3 px gap.
@@ -275,6 +295,7 @@ int main(void) {
   test_widths();
   test_every_shape_has_the_same_reach();
   test_oval_caps_corners();
+  test_sharp_tips();
   test_round_reach();
   test_rect_clearance();
   test_ray_rect_length();
