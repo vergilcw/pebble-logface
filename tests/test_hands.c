@@ -178,6 +178,30 @@ static void test_widths(void) {
     bounds_of(&h.parts[0], &x0, &y0, &x1, &y1);
     w[i] = x1 - x0;
   }
+  // Only the widest part grows: a hollow hand's frame and a tapered hand's root keep their size.
+  int frame[LF_WIDTH_COUNT], root[LF_WIDTH_COUNT];
+  for (int i = 0; i < LF_WIDTH_COUNT; i++) {
+    LfHand h;
+    lf_hand_build(LF_SHAPE_BATON, LF_HAND_HOUR, LF_FILL_HOLLOW, (LfHandWidth)i, (LfPoint){100, 100}, 0, R, 60, &h);
+    int outer = 0, inner = 1000;
+    const LfHandPart *half = &h.parts[1];
+    for (int j = 0; j < half->count; j++) {
+      const int x = half->points[j].x - 100;
+      outer = x > outer ? x : outer;
+      inner = x > 1 && x < inner ? x : inner;
+    }
+    frame[i] = outer - inner;
+    lf_hand_build(LF_SHAPE_SWORD, LF_HAND_HOUR, LF_FILL_SOLID, (LfHandWidth)i, (LfPoint){100, 100}, 0, R, 60, &h);
+    root[i] = 0;
+    for (int j = 0; j < h.parts[0].count; j++) {
+      if (h.parts[0].points[j].y > 100 && h.parts[0].points[j].x - 100 > root[i]) {
+        root[i] = h.parts[0].points[j].x - 100;
+      }
+    }
+  }
+  EXPECT_NEAR(frame[LF_WIDTH_SMALL], 2, 1);
+  EXPECT_NEAR(frame[LF_WIDTH_LARGE], 2, 1);
+  EXPECT_EQ(root[LF_WIDTH_SMALL], root[LF_WIDTH_LARGE]);
   EXPECT_EQ(w[LF_WIDTH_SMALL] < w[LF_WIDTH_MEDIUM], 1);
   EXPECT_EQ(w[LF_WIDTH_MEDIUM] < w[LF_WIDTH_LARGE], 1);
 }

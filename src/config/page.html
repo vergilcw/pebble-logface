@@ -149,14 +149,20 @@
 
     <section>
       <h2>Readings</h2>
-      <div class="row"><label for="top">Top</label><select id="top" class="source"></select></div>
-      <div class="row"><label for="right">Right</label><select id="right" class="source"></select></div>
-      <div class="row"><label for="bottom">Bottom</label><select id="bottom" class="source"></select></div>
-      <div class="row"><label for="left">Left</label><select id="left" class="source"></select></div>
+      <div class="row"><label for="top">Top</label>
+        <span class="pair"><select id="top" class="source"></select>
+          <select id="topSize" class="size" aria-label="Top text size"></select></span></div>
+      <div class="row"><label for="right">Right</label>
+        <span class="pair"><select id="right" class="source"></select>
+          <select id="rightSize" class="size" aria-label="Right text size"></select></span></div>
+      <div class="row"><label for="bottom">Bottom</label>
+        <span class="pair"><select id="bottom" class="source"></select>
+          <select id="bottomSize" class="size" aria-label="Bottom text size"></select></span></div>
+      <div class="row"><label for="left">Left</label>
+        <span class="pair"><select id="left" class="source"></select>
+          <select id="leftSize" class="size" aria-label="Left text size"></select></span></div>
       <div class="row"><label for="dateStacked">Date on two lines<span class="hint">Weekday above the day</span></label>
         <span class="switch"><input type="checkbox" id="dateStacked"><span></span></span></div>
-      <div class="row"><label for="largeText">Larger date<span class="hint">As large as the other readings</span></label>
-        <span class="switch"><input type="checkbox" id="largeText"><span></span></span></div>
       <p class="hint">The weather comes from the Pebble app, for the first place in its weather settings.</p>
     </section>
 
@@ -310,6 +316,10 @@
                   '<option value="hollow">See-through</option>';
   });
 
+  Array.prototype.forEach.call(document.querySelectorAll('select.size'), function (s) {
+    s.innerHTML = '<option value="small">Small</option><option value="medium">Medium</option>';
+  });
+
   // What each slot can show. Heart rate is for the left slot, on watches that measure it.
   var SOURCES = [['off', 'Nothing'], ['temperature', 'Weather'], ['date', 'Date'], ['steps', 'Steps'],
                  ['heart', 'Heart rate'], ['battery', 'Battery %']];
@@ -321,6 +331,7 @@
       }).map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
       select.value = value;
       if (select.selectedIndex < 0) select.value = 'off';
+      $(select.id + 'Size').value = state.settings[select.id + 'Size'];
     });
   }
 
@@ -329,7 +340,7 @@
     var s = state.settings;
     ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle'].forEach(function (k) { $(k).value = s[k]; });
     ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
-    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'largeText'].forEach(function (k) { $(k).checked = !!s[k]; });
+    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].forEach(function (k) { $(k).checked = !!s[k]; });
     $('quietMode').value = s.quietIcon ? s.quietStyle : 'off';
     renderSources();
     $('nightFrom').value = s.nightFrom;
@@ -356,6 +367,7 @@
     toggle('[data-auto]', s.themeMode === 'auto');
     toggle('[data-numerals]', s.numerals);
     toggle('[data-hourly]', s.vibeHourly);
+    ['top', 'right', 'bottom', 'left'].forEach(function (slot) { $(slot + 'Size').hidden = $(slot).value === 'off'; });
     $('windowRow').hidden = s.hourFill === 'solid' && s.minuteFill === 'solid';
     var round = state.platform === 'gabbro' || state.platform === 'unknown' || !state.platform;
     Array.prototype.forEach.call(document.querySelectorAll('[data-round]'), function (el) {
@@ -472,7 +484,7 @@
     if (id === 'quietMode') {
       s.quietIcon = e.target.value !== 'off';
       if (s.quietIcon) s.quietStyle = e.target.value;
-    } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'largeText'].indexOf(id) >= 0) s[id] = e.target.checked;
+    } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].indexOf(id) >= 0) s[id] = e.target.checked;
     else if (['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
     else if (id === 'family' || id === 'weight' || id === 'size') {
       s.roundSize = +$('size').value;

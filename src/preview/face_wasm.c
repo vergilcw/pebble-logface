@@ -27,7 +27,7 @@ int lf_preview_glyph_size(void) { return (int)sizeof(LfGlyphInk); }
 
 // Complications: sample readings with the given battery level, Quiet Time state and weather
 // (LfIcon; 0 keeps the sample's), composed for the settings in the buffer. The page then measures
-// each text in the font lf_preview_text_large tells and hands back its size.
+// each text in the font lf_preview_text_medium tells and hands back its size.
 void lf_preview_compose(int round, int font_count, int battery, int quiet, int weather, int rough, int night) {
   LfReadings r = lf_sample_readings();
   r.battery = (uint8_t)battery;
@@ -55,7 +55,7 @@ void lf_preview_set_text_size(int value, int w, int h) {
   }
 }
 
-int lf_preview_text_large(int value) { return s_comps.large[value % LF_SLOT_COUNT]; }
+int lf_preview_text_medium(int value) { return s_comps.medium[value % LF_SLOT_COUNT]; }
 
 int lf_preview_icon_size(int icon) {
   const LfIconBitmap *b = lf_icon((LfIcon)icon);

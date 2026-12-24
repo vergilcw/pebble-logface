@@ -82,7 +82,7 @@ static void test_complications(void) {
   EXPECT_EQ(zz != NULL && battery != NULL, 1);
   if (zz && battery) {
     EXPECT_EQ(zz->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
-    EXPECT_EQ(at(battery).x, at(zz).x + 12 + 4);         // side by side
+    EXPECT_EQ(at(battery).x, at(zz).x + 16 + 4);         // side by side
     EXPECT_EQ(at(zz).y > at(left).y + 7 + 11, 1);       // below the left text
   }
   // Rough weather fills dark, and fair weather light, on a dark dial too.
@@ -101,7 +101,7 @@ static void test_complications(void) {
   zz = find(LF_OP_ICON, LF_ICON_QUIET_ZZ);
   EXPECT_EQ(zz != NULL, 1);
   if (zz) {
-    EXPECT_NEAR(at(zz).y + 4, 130, 1);
+    EXPECT_NEAR(at(zz).y + 6, 130, 1);
   }
   c.badge[LF_SLOT_LEFT][0] = c.badge[LF_SLOT_LEFT][1] = LF_ICON_NONE;
   draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);

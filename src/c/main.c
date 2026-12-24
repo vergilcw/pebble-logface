@@ -31,7 +31,7 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // LF_SECONDS (0-3), LF_WINDOW_FROM / LF_WINDOW_TO (percent), LF_VIBE_DISCONNECT, LF_VIBE_HOURLY,
 // LF_VIBE_FROM / LF_VIBE_TO (hours), LF_QUIET_ICON; and LF_SHOW_QUIET=1, LF_SHOW_DISCONNECTED=1
 // to draw the Quiet Time icon and the open pin, which the emulator cannot produce.
-// LF_TRACK (0/1), LF_STACKED (0/1), LF_LARGE_TEXT (0/1), LF_LEFT (the left slot's LfSource),
+// LF_TRACK (0/1), LF_STACKED (0/1), LF_TEXT_SIZES (a bit per slot, 1 medium), LF_LEFT (the left slot's LfSource),
 // LF_QUIET_STYLE and LF_BATTERY_STYLE. LF_COMP_SAMPLE=1 shows fixed readings (core/readings.c),
 // and LF_SHOW_BATTERY=<percent> a battery level.
 #ifndef LF_SHOW_QUIET
@@ -77,7 +77,7 @@ typedef struct {
   uint8_t rough;
 } LfWeather;
 static LfWeather s_weather = {.temperature = LF_NO_READING};
-static GFont s_comp_fonts[2];   // Gothic Bold 18 and 24, by LfComplications.large
+static GFont s_comp_fonts[2];   // Gothic Bold 18 and 24, by LfComplications.medium
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
@@ -137,7 +137,7 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         break;
       case LF_OP_TEXT:
         graphics_context_set_text_color(ctx, color);
-        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_fonts[s_comps.large[op->value % LF_SLOT_COUNT]],
+        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_fonts[s_comps.medium[op->value % LF_SLOT_COUNT]],
                            GRect(p[0].x, p[0].y, p[1].x, p[1].y),
                            GTextOverflowModeFill, GTextAlignmentCenter, NULL);
         break;
@@ -218,11 +218,11 @@ static LfReadings prv_readings(void) {
   return r;
 }
 
-static LfPoint prv_measure(const char *text, bool large) {
+static LfPoint prv_measure(const char *text, bool medium) {
   if (!text[0]) {
     return (LfPoint){0, 0};
   }
-  const GSize size = graphics_text_layout_get_content_size(text, s_comp_fonts[large], GRect(0, 0, 120, 40),
+  const GSize size = graphics_text_layout_get_content_size(text, s_comp_fonts[medium], GRect(0, 0, 120, 40),
                                                            GTextOverflowModeFill, GTextAlignmentCenter);
   return (LfPoint){size.w + 2, size.h};
 }
@@ -234,8 +234,8 @@ static void prv_comp_texts(void) {
   s_comp_fonts[1] = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   lf_compose(&s_settings, s_screen.round, &readings, &s_comps);
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    s_comps.size[slot] = prv_measure(s_comps.text[slot], s_comps.large[slot]);
-    s_comps.below_size[slot] = prv_measure(s_comps.below[slot], s_comps.large[slot]);
+    s_comps.size[slot] = prv_measure(s_comps.text[slot], s_comps.medium[slot]);
+    s_comps.below_size[slot] = prv_measure(s_comps.below[slot], s_comps.medium[slot]);
   }
 }
 
@@ -419,8 +419,10 @@ static void prv_apply_preview_switches(LfSettings *s) {
 #ifdef LF_STACKED
   s->date_stacked = LF_STACKED;
 #endif
-#ifdef LF_LARGE_TEXT
-  s->large_text = LF_LARGE_TEXT;
+#ifdef LF_TEXT_SIZES
+  for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
+    s->medium[slot] = (LF_TEXT_SIZES >> slot) & 1;
+  }
 #endif
 #ifdef LF_LEFT
   s->source[LF_SLOT_LEFT] = LF_LEFT;

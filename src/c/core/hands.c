@@ -91,9 +91,10 @@ static const LfOutlineDef s_second_diamond = PROFILE(3, P(720, 0, 0), P(850, 0, 
 // past it.
 #define LF_SECOND_DISC_AT 800
 
-// Body widths at each width setting, in thousandths of medium, and frame thickness in pixels.
+// The width setting: the body's widest part, in thousandths of medium. The frame's thickness and
+// the narrow root of a tapered hand stay the same, so a wider hand is not a heavier line.
 static const int16_t s_width_permille[LF_WIDTH_COUNT] = {750, 1000, 1330};
-static const uint8_t s_frame_px[LF_WIDTH_COUNT] = {2, 2, 3};
+#define LF_FRAME_PX 2
 
 static int32_t prv_abs(int32_t v) { return v < 0 ? -v : v; }
 
@@ -161,16 +162,21 @@ static void prv_capsule_side(int32_t a, int32_t b, int32_t r, LfSide *s) {
   prv_side_add(s, cb + r, 0);
 }
 
-// The outer side of an outline at a width scale (thousandths).
+// The outer side of an outline, its widest part at a width scale (thousandths).
 static void prv_outer_side(const LfFrame *f, const LfOutlineDef *d, int32_t scale, LfSide *s) {
   if (d->type == PART_CAPSULE) {
     prv_capsule_side(prv_u2(f, d->u0), prv_u2(f, d->u1), prv_div((int64_t)d->w2 * scale, 2000), s);
     return;
   }
   s->n = 0;
+  int8_t widest = 0;
+  for (int i = 0; i < d->count; i++) {
+    widest = d->profile[i].w2 > widest ? d->profile[i].w2 : widest;
+  }
   for (int i = 0; i < d->count; i++) {
     const int32_t u = prv_u2(f, d->profile[i].u);
-    const int32_t v = prv_div((int64_t)d->profile[i].w2 * scale, 2000);
+    const int8_t w2 = d->profile[i].w2;
+    const int32_t v = prv_div((int64_t)w2 * (w2 == widest ? scale : 1000), 2000);
     if (i == 0 && v > 0) {
       prv_side_add(s, u, 0);
     }
@@ -356,7 +362,7 @@ void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, L
   LfSide outer, window;
   prv_outer_side(&f, &def->body, scale, &outer);
   prv_halo(out, &f, &outer);
-  const int32_t t = 2 * s_frame_px[width];
+  const int32_t t = 2 * LF_FRAME_PX;
   // A solid hand's "window" is all of it, inside the frame; hollow and lume windows span the
   // range set in percent of the hand's length, from the pivot out.
   int32_t u_lo = -2 * (int32_t)length, u_hi = 4 * (int32_t)length;

@@ -5,7 +5,7 @@
 
 // The bytes of tests/fixtures/settings_v2.json.
 static const uint8_t k_fixture[] = {76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
-                                    0, 3, 5, 0, 4, 0, 1, 1, 2,                        // complications
+                                    0, 3, 5, 0, 4, 0, 26, 1, 2,                       // complications
                                     0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192,       // Light
                                     198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Dark
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};              // Night
@@ -34,7 +34,7 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.source[0], LF_SOURCE_STEPS);
   EXPECT_EQ(s.source[3], LF_SOURCE_HEART);
   EXPECT_EQ(s.date_stacked, 0);
-  EXPECT_EQ(s.large_text, 1);
+  EXPECT_EQ(s.medium[0] == 0 && s.medium[1] == 1 && s.medium[2] == 0 && s.medium[3] == 1, 1);
   EXPECT_EQ(s.battery_style, 2);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_HOUR], 240);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_DIAL], 0);
@@ -76,11 +76,13 @@ static void test_rejects_and_repairs(void) {
   bytes[2 + 4] = 99;                                 // no such font
   bytes[2 + 7] = 42;                                 // no such hand shape
   bytes[2 + 11] = 90;                                // window from after window to
+  bytes[2 + 26] = 0;                                 // from before each slot had a size
   bytes[2 + 20] = 0x3F;                              // not an opaque palette value
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), true);
   EXPECT_EQ(s.font, 0);
   EXPECT_EQ(s.hand_shape, LF_SHAPE_PADDLE);
   EXPECT_EQ(s.window_from, LF_WINDOW_START);
+  EXPECT_EQ(s.medium[0] == 1 && s.medium[1] == 0 && s.medium[2] == 1 && s.medium[3] == 1, 1);
   EXPECT_EQ(s.colors[0][0], 0);
 }
 

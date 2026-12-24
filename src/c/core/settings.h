@@ -30,7 +30,8 @@
 //   22 minute track       0/1, Pebble Time 2 (D13)
 //   23..26 sources        LfSource of the top, right, bottom and left slots
 //   27 stacked date       0/1: the weekday over the day
-//   28 large readings     0/1
+//   28 text sizes         16 + a bit for each slot whose text is medium, else small (1 top, 2 right,
+//                         4 bottom, 8 left); any other value: the default sizes
 //   29 Quiet Time style   0 Zz, 1 muted speaker
 //   30 low battery style  LfBatteryStyle
 //   31..66 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
@@ -43,6 +44,7 @@
 #define LF_SETTINGS_MAGIC 'L'
 #define LF_SETTINGS_VERSION 2
 #define LF_SETTINGS_FIELDS 29
+#define LF_SETTINGS_SIZES 16      // marks the text sizes byte
 #define LF_SETTINGS_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
 
 // What a complication slot shows (C3). The status icons join the left slot whatever it shows.
@@ -75,7 +77,7 @@ typedef struct {
   uint8_t track;
   uint8_t source[4];        // LfSource by LfSlot: top, right, bottom, left
   uint8_t date_stacked;
-  uint8_t large_text;       // the date as large as the other readings
+  uint8_t medium[4];        // by LfSlot: the text in the medium size, else small
   uint8_t quiet_style;
   uint8_t battery_style;    // LfBatteryStyle
   uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color

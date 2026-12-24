@@ -33,7 +33,8 @@ function defaults() {
     windowFrom: 10, windowTo: 75, halo: false, seconds: 'off',
     vibeDisconnect: false, vibeHourly: false, hourlyFrom: 8, hourlyTo: 22, quietIcon: true,
     track: true, top: 'temperature', right: 'date', bottom: 'steps', left: 'off',
-    dateStacked: true, largeText: false, quietStyle: 'zz', batteryStyle: 'upright',
+    topSize: 'medium', rightSize: 'small', bottomSize: 'medium', leftSize: 'medium',
+    dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright',
     colors: {light: {}, dark: {}, night: {}}   // per theme: element name -> palette argb
   };
 }
@@ -67,6 +68,13 @@ function clamp(value, lo, hi) {
   return isNaN(value) ? lo : Math.max(lo, Math.min(hi, value));
 }
 
+// Each slot's text size, a bit for the medium ones; 16 marks the byte.
+function sizes(s) {
+  return ['topSize', 'rightSize', 'bottomSize', 'leftSize'].reduce(function (byte, key, slot) {
+    return byte | (s[key] === 'medium' ? 1 << slot : 0);
+  }, 16);
+}
+
 function encode(settings) {
   var s = complete(settings);
   var d = defaults();
@@ -80,7 +88,7 @@ function encode(settings) {
     clamp(s.hourlyFrom, 0, 23), clamp(s.hourlyTo, 0, 23), s.quietIcon ? 1 : 0,
     s.track ? 1 : 0, index(SOURCES, s.top, d.top), index(SOURCES, s.right, d.right),
     index(SOURCES, s.bottom, d.bottom), index(SOURCES, s.left, d.left), s.dateStacked ? 1 : 0,
-    s.largeText ? 1 : 0, index(QUIET_STYLES, s.quietStyle, d.quietStyle),
+    sizes(s), index(QUIET_STYLES, s.quietStyle, d.quietStyle),
     index(BATTERY_STYLES, s.batteryStyle, d.batteryStyle)];
   THEMES.forEach(function (theme) {
     ELEMENTS.forEach(function (name) {

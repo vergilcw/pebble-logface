@@ -125,7 +125,7 @@
       var mem = new Uint8Array(x.memory.buffer), at = x.lf_preview_text(value), end = at;
       while (mem[end]) end++;
       var text = new TextDecoder().decode(mem.slice(at, end));
-      var font = this.textFonts[x.lf_preview_text_large(value) ? 'large' : 'small'];
+      var font = this.textFonts[x.lf_preview_text_medium(value) ? 'large' : 'small'];
       var width = Array.from(text).reduce(function (w, ch) { return w + (font.glyphs[ch] ? font.glyphs[ch].advance : 0); }, 0);
       x.lf_preview_set_text_size(value, text ? width + 2 : 0, text ? font.height : 0);
       this.texts[value] = {text: text, font: font};

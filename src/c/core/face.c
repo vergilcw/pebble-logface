@@ -302,7 +302,7 @@ static int prv_chars(const char *text) {
 // (src/preview/text_glyphs.json).
 typedef struct { int16_t top, height; } LfInk;
 static LfInk prv_ink(const LfComplications *comps, int slot) {
-  return comps->large[slot] ? (LfInk){10, 14} : (LfInk){7, 11};
+  return comps->medium[slot] ? (LfInk){10, 14} : (LfInk){7, 11};
 }
 
 static LfRect prv_union(LfRect a, LfRect b) {
