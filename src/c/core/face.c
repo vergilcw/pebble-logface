@@ -180,6 +180,17 @@ static LfPoint prv_track_point(const LfScreen *screen, int32_t angle, int depth)
   return p;
 }
 
+// How much further a tick reaches in for its slant: thin slanted lines are partly gray, so towards
+// the corners equally deep ticks look shorter than the upright ones. Up to 2 px.
+static int prv_slant_reach(const LfScreen *screen, int32_t angle) {
+  int32_t s = screen->sin_fn(angle), c = screen->cos_fn(angle);
+  s = s < 0 ? -s : s;
+  c = c < 0 ? -c : c;
+  const bool on_side = (int64_t)s * screen->h > (int64_t)c * screen->w;
+  const int32_t in = on_side ? s : c, along = on_side ? c : s;
+  return (along * 10LL > in * 3LL) + (along * 10LL > in * 6LL);
+}
+
 // Whether a low battery has taken this minute's tick: `missing` of them, from 4 minutes before 12
 // up to 12 itself.
 static bool prv_tick_missing(int minute, int missing) {
@@ -195,7 +206,7 @@ static void prv_track(LfBuild *b, int missing) {
     }
     const int32_t angle = prv_clock_angle(minute, 60);
     prv_line(b, prv_color(b, LF_EL_TICKS), minute % 5 == 0 ? LF_TRACK_HOUR_WIDTH : 1, prv_track_point(b->screen, angle, -2),
-             prv_track_point(b->screen, angle, depth));
+             prv_track_point(b->screen, angle, depth + prv_slant_reach(b->screen, angle)));
   }
 }
 

@@ -61,7 +61,8 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     ".#....#....#.",
   }},
   // Weather, in two tones: '#' outline, 'o' filling (light, or dark for rough
-  // weather), 'w' always light: the sun or moon behind a cloud.
+  // weather), 'w' always light: the sun or moon behind a cloud. Raindrops are 3 px strokes:
+  // single-pixel ones can't be seen on the wrist.
   [LF_ICON_SUN] = {13, 13, {
     "......#......",
     "..#...#...#..",
@@ -151,7 +152,7 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "..........#..#.",
     "...........##..",
   }},
-  [LF_ICON_LIGHT_RAIN] = {15, 9, {
+  [LF_ICON_LIGHT_RAIN] = {15, 11, {
     ".....####......",
     "..###oooo#.....",
     ".#oooooooo###..",
@@ -159,10 +160,12 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "#ooooooooooooo#",
     ".#############.",
     "...............",
-    "....#.....#....",
-    "...#.....#.....",
+    "....##.....##..",
+    "...###....###..",
+    "..###....###...",
+    "..##.....##....",
   }},
-  [LF_ICON_HEAVY_RAIN] = {15, 11, {
+  [LF_ICON_HEAVY_RAIN] = {15, 12, {
     ".....####......",
     "..###oooo#.....",
     ".#oooooooo###..",
@@ -170,10 +173,11 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "#ooooooooooooo#",
     ".#############.",
     "...............",
-    ".....#...#...#.",
-    "....#...#...#..",
-    "...#...#...#...",
-    "..#...#...#....",
+    "...##...##...##",
+    "..###..###..###",
+    "..##...##...##.",
+    ".###..###..###.",
+    ".##...##...##..",
   }},
   [LF_ICON_THUNDERSTORM] = {15, 12, {
     ".....####......",
@@ -215,7 +219,7 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "....###.....#..",
     ".....#.........",
   }},
-  [LF_ICON_RAIN_AND_SNOW] = {15, 10, {
+  [LF_ICON_RAIN_AND_SNOW] = {15, 11, {
     ".....####......",
     "..###oooo#.....",
     ".#oooooooo###..",
@@ -223,9 +227,10 @@ static const LfIconBitmap s_icons[LF_ICON_COUNT] = {
     "#ooooooooooooo#",
     ".#############.",
     "...............",
-    "....#.....#....",
-    "...#.....###...",
-    "...#......#....",
+    "....##.........",
+    "...###.....#...",
+    "..###.....###..",
+    "..##.......#...",
   }},
 };
 

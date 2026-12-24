@@ -135,13 +135,17 @@ static void test_track(void) {
     const LfPoint in = s_list.points[op->first + 1];
     for (int n = 0; n < 12; n++) {
       const LfPoint o = s_layout.origin[n];
-      EXPECT_EQ(in.x >= o.x && in.x < o.x + s_layout.ink[n].width && in.y >= o.y &&
-                in.y < o.y + s_layout.ink[n].height, 0);
+      const int half = op->width / 2;   // the heavy ticks' ink
+      EXPECT_EQ(in.x + half >= o.x && in.x - half < o.x + s_layout.ink[n].width && in.y + half >= o.y &&
+                in.y - half < o.y + s_layout.ink[n].height, 0);
     }
   }
   EXPECT_EQ(heavy, 12);
   // Every tick is short with the numerals, and longer without them.
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 2);
+  // Slanted ticks reach further in towards the corners, so that they look as long.
+  EXPECT_EQ(s_list.points[s_list.ops[5].first + 1].y, 3);
+  EXPECT_EQ(s_list.points[s_list.ops[7].first + 1].y, 4);
   s.numerals = false;
   draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 8);

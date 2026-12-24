@@ -39,7 +39,7 @@ does not copy any other watch face's code, artwork, name or font files.
 | D11 | Second hand can be limited to a daily time window. On a low battery it **jumps every 2 seconds** from 20% and **every 4 seconds** from 10%, with a redraw only at each jump | Should |
 | D14 | **Hour marker styles, Pebble Round 2 only** (pilot and diver dial vocabulary, in LogFace's own drawing): baton (bar), **lume rectangle** (an outlined bar filled with the lume color), round lume dot, **triangle**, double baton, none | Should |
 | D15 | **Noon marker** (Pebble Round 2 only) distinct from the others: same as the rest · larger · inverted triangle · triangle with two dots (pilot) · double baton; optionally emphasized cardinals (3, 6, 9) | Should |
-| D13 | Pebble Time 2: optional **minute track** around the whole edge, the hour ticks heavier: all ticks short while the numerals show (they move in 4 px to make room), all of normal length without numerals | Should |
+| D13 | Pebble Time 2: optional **minute track** around the whole edge, the hour ticks heavier: all ticks short while the numerals show (they move in 4 px to make room), all of normal length without numerals; slanted ticks reach up to 2 px further in towards the corners, so that all look equally long | Should |
 
 ### 3.2 Center & status
 | ID | Requirement | Priority |
