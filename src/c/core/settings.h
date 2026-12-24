@@ -37,6 +37,8 @@
 //   31..66 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
 //                         color, else a palette value (argb). Overrides are per theme, so a change
 //                         to the Light look leaves the Dark and Night looks as they are.
+//   67 center pin         0 filled while the phone is connected and open when not, 1 the reverse.
+//                         Added later: without this byte it is 0.
 #include <stdbool.h>
 #include <stdint.h>
 #include "theme.h"
@@ -45,7 +47,8 @@
 #define LF_SETTINGS_VERSION 2
 #define LF_SETTINGS_FIELDS 29
 #define LF_SETTINGS_SIZES 16      // marks the text sizes byte
-#define LF_SETTINGS_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
+#define LF_SETTINGS_MIN_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
+#define LF_SETTINGS_SIZE (LF_SETTINGS_MIN_SIZE + 1)
 
 // What a complication slot shows (C3). The status icons join the left slot whatever it shows.
 typedef enum {
@@ -80,6 +83,7 @@ typedef struct {
   uint8_t medium[4];        // by LfSlot: the text in the medium size, else small
   uint8_t quiet_style;
   uint8_t battery_style;    // LfBatteryStyle
+  uint8_t open_pin;         // the center pin is open while connected, filled when not
   uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color
 } LfSettings;
 

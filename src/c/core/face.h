@@ -27,7 +27,7 @@ typedef struct {
 // What a redraw depends on besides the settings.
 typedef struct {
   uint8_t hour, minute, second;
-  bool connected;         // the phone: a filled pin, else an open ring
+  bool connected;         // the phone: the center pin filled or open (settings.open_pin)
   bool antialias;         // the drawing context smooths strokes; then fills get a soft edge stroke
 } LfFaceState;
 

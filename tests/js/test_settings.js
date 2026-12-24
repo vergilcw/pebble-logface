@@ -16,12 +16,13 @@ var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 
 expectEqual(settings.encode(fixture.settings), fixture.bytes, 'fixture bytes');
 
 var d = settings.encode(settings.defaults());
-expectEqual(d.length, 67, 'length');
+expectEqual(d.length, 68, 'length');
+expectEqual(settings.VERSION, require('../../package.json').version, 'version');
 expectEqual(d.slice(0, 4), [76, 2, 0, 5], 'header and theme');
 expectEqual(d[9], 1, 'default shape: paddle');
 // Missing and unknown values fall back to defaults; colors must be opaque palette values.
 var odd = settings.encode({handShape: 'trident', colors: {night: {dial: 12, pin: 0xC3}}});
-var night = 31 + 2 * settings.ELEMENTS.length;
+var night = settings.COLOR_OFFSET + 2 * settings.ELEMENTS.length;
 expectEqual(odd[9], 1, 'unknown shape');
 expectEqual(odd[night], 0, 'non-palette color dropped');
 expectEqual(odd[night + settings.ELEMENTS.indexOf('pin')], 0xC3, 'palette color kept');

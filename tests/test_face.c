@@ -223,6 +223,19 @@ static void test_default_rect(void) {
   }
 }
 
+// The center pin is open without the phone, or, with open_pin, while connected.
+static void test_open_pin(void) {
+  LfSettings s;
+  lf_settings_defaults(&s);
+  for (int open_pin = 0; open_pin < 2; open_pin++) {
+    for (int connected = 0; connected < 2; connected++) {
+      s.open_pin = (uint8_t)open_pin;
+      draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, connected != 0, true});
+      EXPECT_EQ(count_kind(LF_OP_CIRCLE), open_pin == connected ? 3 : 2);
+    }
+  }
+}
+
 static void test_round_busiest(void) {
   // The most ops: Round 2 ticks and markers, halo, a second hand, Quiet Time and a disconnect.
   LfSettings s;
@@ -268,6 +281,7 @@ int main(void) {
     s_digits[d] = (LfGlyphInk){1, 14, 17, 9, 24};
   }
   test_default_rect();
+  test_open_pin();
   test_round_busiest();
   test_options();
   test_complications();

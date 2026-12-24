@@ -441,9 +441,9 @@ static void prv_apply_preview_switches(LfSettings *s) {
 static void prv_load_settings(void) {
   lf_settings_defaults(&s_settings);
   uint8_t bytes[LF_SETTINGS_SIZE];
-  if (persist_exists(LF_PERSIST_SETTINGS) &&
-      persist_read_data(LF_PERSIST_SETTINGS, bytes, sizeof(bytes)) == (int)sizeof(bytes)) {
-    lf_settings_decode(bytes, sizeof(bytes), LF_FONT_COUNT, &s_settings);
+  if (persist_exists(LF_PERSIST_SETTINGS)) {
+    const int length = persist_read_data(LF_PERSIST_SETTINGS, bytes, sizeof(bytes));
+    lf_settings_decode(bytes, length, LF_FONT_COUNT, &s_settings);
   }
   prv_apply_preview_switches(&s_settings);
   if (persist_exists(LF_PERSIST_SUN)) {
@@ -532,6 +532,7 @@ static void prv_window_unload(Window *window) {
 static void prv_init(void) {
   time_t now = time(NULL);
   s_now = *localtime(&now);
+  APP_LOG(APP_LOG_LEVEL_INFO, "LogFace " LF_VERSION " on the watch");
   prv_load_settings();
   prv_update_theme();
 

@@ -44,7 +44,7 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.2 Center & status
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| S1 | **Bluetooth status as the center cap:** filled dot = connected, hollow ring = disconnected | Must |
+| S1 | **Bluetooth status as the center cap:** filled dot = connected, hollow ring = disconnected (default), or the reverse | Must |
 | S2 | Optional vibration on disconnect (three quick pulses; respects Quiet Time) | Should |
 | S4 | Optional hourly vibration within a configurable time window; the pattern encodes the hour (one long pulse per three hours, then one short pulse per remaining hour: 7 is long, long, short) | Could |
 | S6 | **Quiet Time indicator:** a small icon (a crescent moon) shown only while Quiet Time (Do Not Disturb) is on; on/off, own color, subject to hand avoidance | Must |

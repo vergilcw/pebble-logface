@@ -31,6 +31,7 @@ void lf_settings_defaults(LfSettings *s) {
     .medium = {1, 0, 1, 1},
     .quiet_style = 0,
     .battery_style = LF_BATTERY_UPRIGHT,
+    .open_pin = 0,
   };
 }
 
@@ -40,7 +41,7 @@ static uint8_t prv_pick(uint8_t value, uint8_t limit, uint8_t fallback) {
 }
 
 bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSettings *s) {
-  if (bytes == 0 || length < LF_SETTINGS_SIZE || bytes[0] != LF_SETTINGS_MAGIC ||
+  if (bytes == 0 || length < LF_SETTINGS_MIN_SIZE || bytes[0] != LF_SETTINGS_MAGIC ||
       bytes[1] != LF_SETTINGS_VERSION) {
     return false;
   }
@@ -74,6 +75,7 @@ bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSett
     .date_stacked = prv_pick(f[25], 2, d.date_stacked),
     .quiet_style = prv_pick(f[27], 2, d.quiet_style),
     .battery_style = prv_pick(f[28], LF_BATTERY_STYLE_COUNT, d.battery_style),
+    .open_pin = length > LF_SETTINGS_MIN_SIZE ? prv_pick(bytes[LF_SETTINGS_MIN_SIZE], 2, d.open_pin) : d.open_pin,
   };
   for (int slot = 0; slot < 4; slot++) {
     out.medium[slot] = (f[26] & ~15) == LF_SETTINGS_SIZES ? (f[26] >> slot) & 1 : d.medium[slot];
@@ -112,6 +114,7 @@ int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]) {
       bytes[2 + LF_SETTINGS_FIELDS + t * LF_EL_COUNT + i] = s->colors[t][i];
     }
   }
+  bytes[LF_SETTINGS_MIN_SIZE] = s->open_pin;
   return LF_SETTINGS_SIZE;
 }
 

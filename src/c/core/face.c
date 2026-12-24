@@ -553,14 +553,14 @@ static void prv_second(LfBuild *b, const LfFaceLayout *layout, int second, bool 
 }
 
 // Center pin: a fixed disc the hands run into, ringed in the contrast color. It is filled while
-// the phone is connected and an open ring when not; the ring's inside is the dial color, so it
+// the phone is connected and an open ring when not, or the reverse (open_pin); the ring's inside is the dial color, so it
 // reads as open even over the hands' roots. With a second hand it takes the second hand's color,
 // as the hub the second hand turns on.
 static void prv_pin(LfBuild *b, bool connected) {
   const LfPoint center = prv_center(b->screen);
   prv_circle(b, prv_color(b, LF_EL_CONTRAST), center, LF_PIN_RADIUS + 1);
   prv_circle(b, prv_color(b, b->settings->seconds ? LF_EL_SECOND : LF_EL_PIN), center, LF_PIN_RADIUS);
-  if (!connected) {
+  if (connected == (b->settings->open_pin != 0)) {
     prv_circle(b, prv_color(b, LF_EL_DIAL), center, LF_PIN_RADIUS - 2);
   }
 }

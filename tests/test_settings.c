@@ -8,7 +8,8 @@ static const uint8_t k_fixture[] = {76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20
                                     0, 3, 5, 0, 4, 0, 26, 1, 2,                       // complications
                                     0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192,       // Light
                                     198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Dark
-                                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};              // Night
+                                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Night
+                                    1};                                               // center pin
 
 static void test_fixture_decodes(void) {
   EXPECT_EQ(sizeof(k_fixture), LF_SETTINGS_SIZE);
@@ -36,6 +37,7 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.date_stacked, 0);
   EXPECT_EQ(s.medium[0] == 0 && s.medium[1] == 1 && s.medium[2] == 0 && s.medium[3] == 1, 1);
   EXPECT_EQ(s.battery_style, 2);
+  EXPECT_EQ(s.open_pin, 1);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_HOUR], 240);
   EXPECT_EQ(s.colors[LF_THEME_LIGHT][LF_EL_DIAL], 0);
   EXPECT_EQ(s.colors[LF_THEME_DARK][LF_EL_DIAL], 198);
@@ -71,8 +73,11 @@ static void test_rejects_and_repairs(void) {
   lf_settings_encode(&s, bytes);
   bytes[1] = 1;                                      // unknown version
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), false);
-  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE - 1, 23, &s), false);   // too short
   bytes[1] = LF_SETTINGS_VERSION;
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_MIN_SIZE - 1, 23, &s), false);   // too short
+  s.open_pin = 1;
+  EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_MIN_SIZE, 23, &s), true);        // from before the center pin
+  EXPECT_EQ(s.open_pin, 0);
   bytes[2 + 4] = 99;                                 // no such font
   bytes[2 + 7] = 42;                                 // no such hand shape
   bytes[2 + 11] = 90;                                // window from after window to

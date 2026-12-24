@@ -3,6 +3,7 @@
 #
 # Feel free to customize this to your needs.
 #
+import json
 import os.path
 
 top = '.'
@@ -44,6 +45,8 @@ def build(ctx):
                     'LF_BATTERY_STYLE'):
             if os.environ.get(key):
                 ctx.env.append_unique('DEFINES', '{}={}'.format(key, int(os.environ[key])))
+        with open('package.json') as package:
+            ctx.env.append_unique('DEFINES', 'LF_VERSION="{}"'.format(json.load(package)['version']))
         # LF_DEBUG_INK=1 pebble build: frame each numeral's computed ink box in red.
         if os.environ.get('LF_DEBUG_INK'):
             ctx.env.append_unique('DEFINES', 'LF_DEBUG_INK=1')

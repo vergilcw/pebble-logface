@@ -193,6 +193,8 @@
 
     <section>
       <h2>Signals</h2>
+      <div class="row"><label for="openPin">Center dot<span class="hint">While the phone is connected; the opposite when it isn't</span></label>
+        <select id="openPin"><option value="filled">Filled</option><option value="open">Open</option></select></div>
       <div class="row"><label for="vibeDisconnect">Vibrate on disconnect</label>
         <span class="switch"><input type="checkbox" id="vibeDisconnect"><span></span></span></div>
       <div class="row"><label for="vibeHourly">Vibrate every hour</label>
@@ -237,6 +239,7 @@
         <button type="button" class="link" id="resetAll">Reset all settings</button></div>
     </section>
   </form>
+  <p class="hint" id="version"></p>
 </main>
 <div class="bar"><div><output id="status" aria-live="polite"></output><button type="button" id="save" disabled>Save</button></div></div>
 
@@ -341,6 +344,7 @@
     ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle'].forEach(function (k) { $(k).value = s[k]; });
     ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
     ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].forEach(function (k) { $(k).checked = !!s[k]; });
+    $('openPin').value = s.openPin ? 'open' : 'filled';
     $('quietMode').value = s.quietIcon ? s.quietStyle : 'off';
     renderSources();
     $('nightFrom').value = s.nightFrom;
@@ -478,10 +482,11 @@
   });
   function read(e) {
     var s = state.settings, id = e.target.id;
-    if (!id || e.target.closest('#looks')) return;
+    if (!s || !id || e.target.closest('#looks')) return;
     // The preview lights the Quiet Time or low-battery sign while its style is being picked.
     state.demo = id;
-    if (id === 'quietMode') {
+    if (id === 'openPin') s.openPin = e.target.value === 'open';
+    else if (id === 'quietMode') {
       s.quietIcon = e.target.value !== 'off';
       if (s.quietIcon) s.quietStyle = e.target.value;
     } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].indexOf(id) >= 0) s[id] = e.target.checked;
@@ -699,6 +704,9 @@
       state.watch = reply.platform === 'gabbro' ? 'gabbro' : 'emery';
       if (reply.settings.themeMode !== 'auto') state.look = reply.settings.themeMode;
       state.looks = reply.looks || [];
+      // The page and the phone's script come in one file; if they differ, one of them is out of date.
+      $('version').textContent = 'LogFace ' + LF_SETTINGS.VERSION +
+        (reply.version === LF_SETTINGS.VERSION ? '' : ' (phone script: ' + (reply.version || 'older') + ')');
       render();
       renderLooks();
       status('');

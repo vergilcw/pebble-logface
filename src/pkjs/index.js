@@ -101,10 +101,16 @@ function watchWeather() {
 }
 
 Pebble.addEventListener('ready', function () {
+  console.log('LogFace ' + settings.VERSION + ' on the phone');
+  // Saved settings again, in case the watch missed them or has just got a new version.
+  if (localStorage.getItem(SETTINGS_KEY)) sendSettings(loadSettings(), start); else start();
+});
+
+function start() {
   updateSun();
   setInterval(updateSun, SUN_REFRESH_MS);
   watchWeather();
-});
+}
 
 function platform() {
   try {
@@ -132,7 +138,7 @@ function changeLooks(result) {
 }
 
 // The settings page:
-//   {type: 'get'} -> {settings, defaults, themes, platform, looks}
+//   {type: 'get'} -> {settings, defaults, themes, platform, looks, version}
 //   {type: 'save', settings} -> {ok}               (ok: the watch got them)
 //   {type: 'saveLook', name, look} / {type: 'renameLook', from, to} / {type: 'deleteLook', name}
 //     -> {looks}, or {error} with a message for the person
@@ -141,7 +147,7 @@ Pebble.addEventListener('configmessage', function (e) {
   var m = e.data || {};
   if (m.type === 'get') {
     e.respond({settings: loadSettings(), defaults: settings.defaults(), themes: settings.THEME_COLORS,
-               platform: platform(), looks: loadLooks()});
+               platform: platform(), looks: loadLooks(), version: settings.VERSION});
   } else if (m.type === 'saveLook') {
     e.respond(changeLooks(looks.saveLook(loadLooks(), m.name, m.look)));
   } else if (m.type === 'renameLook') {
