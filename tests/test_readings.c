@@ -21,6 +21,12 @@ static void test_defaults(void) {
   EXPECT_TEXT(s_out.below[LF_SLOT_RIGHT], "23");
   EXPECT_TEXT(s_out.text[LF_SLOT_BOTTOM], "4,512");
   EXPECT_TEXT(s_out.text[LF_SLOT_LEFT], "");
+  // The numbers are large, the date only if asked for.
+  EXPECT_EQ(s_out.large[LF_SLOT_TOP] && s_out.large[LF_SLOT_BOTTOM] && !s_out.large[LF_SLOT_RIGHT], 1);
+  s_set.large_text = 1;
+  compose(&r);
+  EXPECT_EQ(s_out.large[LF_SLOT_RIGHT], 1);
+  s_set.large_text = 0;
   EXPECT_EQ(s_out.badge[LF_SLOT_LEFT][1] | s_out.badge[LF_SLOT_LEFT][2], LF_ICON_NONE);
   r.night = true;
   compose(&r);

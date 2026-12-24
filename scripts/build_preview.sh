@@ -15,7 +15,7 @@ mkdir -p build/preview
 exports=""
 for f in lf_preview_settings_buffer lf_preview_settings_size lf_preview_digits_buffer \
          lf_preview_glyph_size lf_preview_compose lf_preview_text lf_preview_set_text_size \
-         lf_preview_set_ink lf_preview_icon_size lf_preview_icon_pixel lf_preview_draw lf_preview_ops lf_preview_points lf_preview_op_size; do
+         lf_preview_text_large lf_preview_icon_size lf_preview_icon_pixel lf_preview_draw lf_preview_ops lf_preview_points lf_preview_op_size; do
   exports="$exports -Wl,--export=$f"
 done
 core="src/c/core/face.c src/c/core/complications.c src/c/core/icons.c src/c/core/readings.c src/c/core/hands.c src/c/core/dial_layout.c src/c/core/numeral_layout.c

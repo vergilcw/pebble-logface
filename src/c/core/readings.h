@@ -23,7 +23,7 @@ typedef struct {
   bool quiet_time;
 } LfReadings;
 
-// Fills in the texts, icons and low-battery signs of `out`; its sizes, font and offsets are left
+// Fills in the texts, icons and low-battery signs of `out`; its sizes and offsets are left
 // as they are. A slot whose reading isn't available is empty.
 void lf_compose(const LfSettings *settings, bool round, const LfReadings *readings, LfComplications *out);
 

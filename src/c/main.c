@@ -77,7 +77,7 @@ typedef struct {
   uint8_t rough;
 } LfWeather;
 static LfWeather s_weather = {.temperature = LF_NO_READING};
-static GFont s_comp_font;
+static GFont s_comp_fonts[2];   // Gothic Bold 18 and 24, by LfComplications.large
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
@@ -137,7 +137,8 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         break;
       case LF_OP_TEXT:
         graphics_context_set_text_color(ctx, color);
-        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_font, GRect(p[0].x, p[0].y, p[1].x, p[1].y),
+        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_fonts[s_comps.large[op->value % LF_SLOT_COUNT]],
+                           GRect(p[0].x, p[0].y, p[1].x, p[1].y),
                            GTextOverflowModeFill, GTextAlignmentCenter, NULL);
         break;
       case LF_OP_ICON: {
@@ -217,31 +218,24 @@ static LfReadings prv_readings(void) {
   return r;
 }
 
-static LfPoint prv_measure(const char *text) {
+static LfPoint prv_measure(const char *text, bool large) {
   if (!text[0]) {
     return (LfPoint){0, 0};
   }
-  const GSize size = graphics_text_layout_get_content_size(text, s_comp_font, GRect(0, 0, 120, 40),
+  const GSize size = graphics_text_layout_get_content_size(text, s_comp_fonts[large], GRect(0, 0, 120, 40),
                                                            GTextOverflowModeFill, GTextAlignmentCenter);
   return (LfPoint){size.w + 2, size.h};
 }
 
-// The complications' font: Pebble's own Gothic Bold, drawn for these pixels. Its capitals and
-// digits start ink_top px below the top of the text box (src/preview/text_glyphs.json).
-static void prv_comp_font(void) {
-  const bool large = s_settings.large_text;
-  s_comp_font = fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
-  s_comps.ink_top = large ? 10 : 7;
-  s_comps.ink_height = large ? 14 : 11;
-}
-
 static void prv_comp_texts(void) {
   const LfReadings readings = prv_readings();
-  prv_comp_font();
+  // Pebble's own Gothic Bold, drawn for these pixels.
+  s_comp_fonts[0] = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  s_comp_fonts[1] = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
   lf_compose(&s_settings, s_screen.round, &readings, &s_comps);
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    s_comps.size[slot] = prv_measure(s_comps.text[slot]);
-    s_comps.below_size[slot] = prv_measure(s_comps.below[slot]);
+    s_comps.size[slot] = prv_measure(s_comps.text[slot], s_comps.large[slot]);
+    s_comps.below_size[slot] = prv_measure(s_comps.below[slot], s_comps.large[slot]);
   }
 }
 

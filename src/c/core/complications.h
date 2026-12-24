@@ -20,9 +20,9 @@ typedef enum { LF_SLOT_TOP, LF_SLOT_RIGHT, LF_SLOT_BOTTOM, LF_SLOT_LEFT, LF_SLOT
 #define LF_SLOT_TOP_MOVE_CHARS 4
 // The farthest a slot moves from home, in pixels: up or down for the side slots, which clears a
 // hand across the text's height; sideways for the top slot, about half a short word, which
-// clears a hand through the middle of four characters.
+// clears a hand through the middle of four characters in the larger size.
 #define LF_SLOT_MAX_OFFSET 16
-#define LF_SLOT_MAX_OFFSET_TOP 24
+#define LF_SLOT_MAX_OFFSET_TOP 28
 // A text taller than one line may go as far as clears a hand through its middle: half its
 // height and this much.
 #define LF_SLOT_CLEARANCE 9

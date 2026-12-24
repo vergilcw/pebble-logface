@@ -74,6 +74,8 @@ void lf_compose(const LfSettings *s, bool round, const LfReadings *r, LfComplica
     char *text = out->text[slot];
     text[0] = out->below[slot][0] = '\0';
     out->icon[slot] = LF_ICON_NONE;
+    // Digits are narrow and need the larger size; the date's capitals read well without it.
+    out->large[slot] = s->source[slot] != LF_SOURCE_DATE || s->large_text;
     for (int i = 0; i < LF_BADGES; i++) {
       out->badge[slot][i] = LF_ICON_NONE;
     }

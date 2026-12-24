@@ -298,6 +298,13 @@ static int prv_chars(const char *text) {
 #define LF_BADGE_SPACING 4      // between two icons in a row
 #define LF_LINE_GAP 4            // between a stacked text's two lines
 
+// The capitals and digits of Pebble's Gothic Bold 18 and 24 within the font's text box
+// (src/preview/text_glyphs.json).
+typedef struct { int16_t top, height; } LfInk;
+static LfInk prv_ink(const LfComplications *comps, int slot) {
+  return comps->large[slot] ? (LfInk){10, 14} : (LfInk){7, 11};
+}
+
 static LfRect prv_union(LfRect a, LfRect b) {
   const int16_t x0 = a.x < b.x ? a.x : b.x, y0 = a.y < b.y ? a.y : b.y;
   const int16_t x1 = a.x + a.w > b.x + b.w ? a.x + a.w : b.x + b.w;
@@ -359,8 +366,8 @@ static LfRect prv_line_box(const LfScreen *screen, const LfFaceLayout *layout, c
     return (LfRect){c.x, c.y, 0, 0};
   }
   const int16_t w = lw + 2 * LF_COMP_MARGIN;
-  const int16_t h = comps->ink_height + 2 * LF_COMP_MARGIN +
-                    (comps->below[slot][0] ? comps->ink_height + LF_LINE_GAP : 0);
+  const int16_t ink = prv_ink(comps, slot).height;
+  const int16_t h = ink + 2 * LF_COMP_MARGIN + (comps->below[slot][0] ? ink + LF_LINE_GAP : 0);
   return (LfRect){c.x - w / 2, c.y - h / 2, w, h};
 }
 
@@ -445,12 +452,13 @@ static void prv_complications(LfBuild *b, const LfFaceLayout *layout, const LfCo
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
     const LfRect line = prv_shift((LfSlot)slot, prv_line_box(b->screen, layout, comps, (LfSlot)slot),
                                   comps->offset[slot]);
+    const LfInk ink = prv_ink(comps, slot);
     int16_t x = line.x + LF_COMP_MARGIN;
     const LfIconBitmap *icon = lf_icon((LfIcon)comps->icon[slot]);
     if (line.w && icon) {
       // Centred on the capitals.
       prv_icon(b, color, (LfIcon)comps->icon[slot], false,
-               (LfPoint){x, line.y + LF_COMP_MARGIN + (comps->ink_height - icon->h) / 2});
+               (LfPoint){x, line.y + LF_COMP_MARGIN + (ink.height - icon->h) / 2});
       x = (int16_t)(x + icon->w + LF_ICON_GAP);
     }
     // The font's text box around the ink of each line.
@@ -463,8 +471,8 @@ static void prv_complications(LfBuild *b, const LfFaceLayout *layout, const LfCo
       if (op) {
         op->value = (int16_t)(slot + row * LF_SLOT_COUNT);
         const int16_t left = comps->below[slot][0] ? line.x + (line.w - size.x) / 2 : x;
-        prv_points(b, op)[0] = (LfPoint){left, line.y + LF_COMP_MARGIN - comps->ink_top +
-                                               row * (comps->ink_height + LF_LINE_GAP)};
+        prv_points(b, op)[0] = (LfPoint){left, line.y + LF_COMP_MARGIN - ink.top +
+                                               row * (ink.height + LF_LINE_GAP)};
         prv_points(b, op)[1] = size;
       }
     }

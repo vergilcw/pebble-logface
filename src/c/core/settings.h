@@ -75,7 +75,7 @@ typedef struct {
   uint8_t track;
   uint8_t source[4];        // LfSource by LfSlot: top, right, bottom, left
   uint8_t date_stacked;
-  uint8_t large_text;
+  uint8_t large_text;       // the date as large as the other readings
   uint8_t quiet_style;
   uint8_t battery_style;    // LfBatteryStyle
   uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color

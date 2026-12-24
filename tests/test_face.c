@@ -54,7 +54,7 @@ static void test_complications(void) {
   LfSettings s;
   lf_settings_defaults(&s);
   static LfComplications c;
-  c = (LfComplications){.ink_top = 9, .ink_height = 11};
+  c = (LfComplications){.offset = {0}};
   snprintf(c.text[LF_SLOT_LEFT], LF_COMP_TEXT, "68");
   c.size[LF_SLOT_LEFT] = (LfPoint){18, 22};
   c.icon[LF_SLOT_LEFT] = LF_ICON_HEART;
@@ -69,12 +69,12 @@ static void test_complications(void) {
   EXPECT_EQ(heart != NULL && left != NULL, 1);
   if (heart && left) {
     EXPECT_EQ(at(heart).x + 9 + 2, at(left).x);           // the heart, a gap, then the number
-    EXPECT_EQ(at(heart).y, at(left).y + 9 + 1);           // centred on the capitals
+    EXPECT_EQ(at(heart).y, at(left).y + 7 + 1);           // centred on the capitals
   }
   const LfOp *sun = find(LF_OP_ICON, LF_ICON_SUN), *top = find(LF_OP_TEXT, LF_SLOT_TOP);
   EXPECT_EQ(sun != NULL && top != NULL, 1);
   if (sun && top) {
-    EXPECT_EQ(at(sun).y > at(top).y + 9 + 11, 1);         // the weather below the temperature
+    EXPECT_EQ(at(sun).y > at(top).y + 7 + 11, 1);         // the weather below the temperature
     EXPECT_EQ(at(sun).y < 114, 1);                        // and above the center
     EXPECT_EQ(fill(sun), LF_ARGB_WHITE);                 // fair: a light filling
   }
@@ -83,7 +83,7 @@ static void test_complications(void) {
   if (zz && battery) {
     EXPECT_EQ(zz->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
     EXPECT_EQ(at(battery).x, at(zz).x + 12 + 4);         // side by side
-    EXPECT_EQ(at(zz).y > at(left).y + 9 + 11, 1);       // below the left text
+    EXPECT_EQ(at(zz).y > at(left).y + 7 + 11, 1);       // below the left text
   }
   // Rough weather fills dark, and fair weather light, on a dark dial too.
   c.rough_weather = true;

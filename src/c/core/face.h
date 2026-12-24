@@ -61,7 +61,7 @@ typedef struct {
   uint8_t missing_ticks;                    // low battery: ticks gone, from 4 minutes before 12
   int16_t offset[LF_SLOT_COUNT];            // from home, along the slot's axis; kept between minutes
   int16_t badge_offset[LF_SLOT_COUNT];      // a badge's own offset, while its text stays put
-  int16_t ink_top, ink_height;              // the font's capitals and digits within its text box
+  bool large[LF_SLOT_COUNT];                // Gothic 24 Bold instead of 18: see lf_compose
 } LfComplications;
 
 // Works out where each complication goes for the hands at `hour`:`minute`: once a minute, and

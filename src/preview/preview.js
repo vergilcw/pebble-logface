@@ -18,7 +18,6 @@
   };
   var THEMES = {light: 0, dark: 1, night: 2};
   var OP = {RECT: 0, LINE: 1, POLYGON: 2, OUTLINE: 3, CIRCLE: 4, DIGIT: 5, TEXT: 6, ICON: 7};
-  var LARGE_TEXT_BYTE = 28;   // in the settings bytes (src/c/core/settings.h)
   var TRIG_MAX_ANGLE = 0x10000, TRIG_MAX_RATIO = 0xffff;
   // How each of the 64 colors looks on the watch's reflective display: pebble-tool's screenshot
   // color correction (github.com/coredevices/pebble-tool, MIT licence), as RRGGBB by palette index.
@@ -118,15 +117,15 @@
 
   // Composes the complications and measures their texts, as the watch does.
   Preview.prototype.setComplications = function (bytes, screen, o) {
-    var x = this.x, font = this.textFonts[bytes[LARGE_TEXT_BYTE] ? 'large' : 'small'];
+    var x = this.x;
     x.lf_preview_compose(screen.round ? 1 : 0, this.fonts.length, o.battery === undefined ? 80 : o.battery,
                          o.quiet ? 1 : 0, o.weather || 0, o.rough ? 1 : 0, o.night ? 1 : 0);
-    x.lf_preview_set_ink(font.inkTop, font.inkHeight);
     this.texts = [];
     for (var value = 0; value < 8; value++) {
       var mem = new Uint8Array(x.memory.buffer), at = x.lf_preview_text(value), end = at;
       while (mem[end]) end++;
       var text = new TextDecoder().decode(mem.slice(at, end));
+      var font = this.textFonts[x.lf_preview_text_large(value) ? 'large' : 'small'];
       var width = Array.from(text).reduce(function (w, ch) { return w + (font.glyphs[ch] ? font.glyphs[ch].advance : 0); }, 0);
       x.lf_preview_set_text_size(value, text ? width + 2 : 0, text ? font.height : 0);
       this.texts[value] = {text: text, font: font};
