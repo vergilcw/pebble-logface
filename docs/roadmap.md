@@ -19,7 +19,7 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 
 ## To do (not yet in a milestone)
 - **Dark in real sun (T6):** check on a real watch that the Dark look comes on only in full sun and not in a brightly lit room (the Health service's brightest ambient level), and tune the default of 5 minutes if needed.
-- **Paddle stems (D12):** keep the stems of the Paddle hands black whatever the color of the rest of the hand, and make them thinner. To settle when building it: the stem color on the Dark and Night looks, where black would not show against a black dial.
+- **Paddle stems (D12):** the stems of the Paddle hands take their color from the dial, not from the rest of the hand: black on a light dial, white on a dark one. Make them thinner as well.
 - **Numerals along an inscribed shape:** align the numerals to a circle or rectangle inscribed in the dial, instead of placing each on its own.
 - **Weather icon under the temperature's visual center:** the degree sign is small and high, so an icon centered on the whole text looks off to the right.
 - **Pebble app favorites (C10):** let slots follow the readings ranked in the Pebble app (ADR 0007).
