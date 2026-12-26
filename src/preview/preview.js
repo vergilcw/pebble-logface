@@ -17,7 +17,7 @@
     gabbro: {w: 260, h: 260, round: true}
   };
   var THEMES = {light: 0, dark: 1, night: 2};
-  var OP = {RECT: 0, LINE: 1, POLYGON: 2, OUTLINE: 3, CIRCLE: 4, DIGIT: 5, TEXT: 6, ICON: 7};
+  var OP = {RECT: 0, LINE: 1, BLADE: 2, HALO: 3, DIGIT: 4, TEXT: 5, ICON: 6};
   var TRIG_MAX_ANGLE = 0x10000, TRIG_MAX_RATIO = 0xffff;
   // How each of the 64 colors looks on the watch's reflective display: pebble-tool's screenshot
   // color correction (github.com/coredevices/pebble-tool, MIT licence), as RRGGBB by palette index.
@@ -68,7 +68,7 @@
 
   // The face's display list for settings bytes (src/pkjs/settings.js encode()) and a moment.
   // options: platform ('emery'|'gabbro'), theme ('light'|'dark'|'night'), hour, minute, second,
-  // connected, antialias; the sample readings' battery (percent), quiet, weather (LfIcon), rough
+  // connected; the sample readings' battery (percent), quiet, weather (LfIcon), rough
   // and night; warmup: minutes to play before the moment, so hand avoidance is where it would be
   // on a watch.
   Preview.prototype.displayList = function (bytes, options) {
@@ -95,8 +95,7 @@
     for (var back = warmup; back >= 0; back--) {
       var t = (hour * 60 + minute - back + 1440) % 1440;
       count = x.lf_preview_draw(screen.w, screen.h, screen.round ? 1 : 0, THEMES[o.theme] || 0, this.fonts.length,
-                                Math.floor(t / 60), t % 60, o.second || 0, o.connected === false ? 0 : 1,
-                                o.antialias === false ? 0 : 1);
+                                Math.floor(t / 60), t % 60, o.second || 0, o.connected === false ? 0 : 1);
     }
     if (count < 0) throw new Error('settings bytes not accepted');
     view = new DataView(x.memory.buffer);
@@ -168,9 +167,9 @@
   };
 
   // Coverage of each pixel in a bounding box by a shape given as an inside(x, y) test, sampled
-  // 4 x 4 per pixel; anti-aliased edges blend, otherwise half covered or more is painted.
+  // 4 x 4 per pixel, blended as the watch smooths its lines.
   var SUB = [-0.375, -0.125, 0.125, 0.375];
-  function cover(canvas, box, inside, color, antialias) {
+  function cover(canvas, box, inside, color) {
     var x0 = Math.max(0, Math.floor(box[0])), y0 = Math.max(0, Math.floor(box[1]));
     var x1 = Math.min(canvas.w - 1, Math.ceil(box[2])), y1 = Math.min(canvas.h - 1, Math.ceil(box[3]));
     for (var y = y0; y <= y1; y++) {
@@ -178,8 +177,7 @@
         var hits = 0;
         for (var sy = 0; sy < 4; sy++) for (var sx = 0; sx < 4; sx++) if (inside(x + SUB[sx], y + SUB[sy])) hits++;
         if (!hits) continue;
-        if (antialias) canvas.blend(x, y, color, hits / 16);
-        else if (hits >= 8) canvas.set(x, y, color);
+        canvas.blend(x, y, color, hits / 16);
       }
     }
   }
@@ -192,35 +190,22 @@
   }
 
   // A line `width` px wide with round ends.
-  function line(canvas, a, b, width, color, antialias) {
+  function line(canvas, a, b, width, color) {
     var r = width / 2, r2 = r * r;
     cover(canvas, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r],
-          function (x, y) { return segmentDistance2(x, y, a[0], a[1], b[0], b[1]) <= r2; }, color, antialias);
+          function (x, y) { return segmentDistance2(x, y, a[0], a[1], b[0], b[1]) <= r2; }, color);
   }
 
-  // A filled polygon, as gpath_draw_filled: never anti-aliased; pixels whose centers are inside.
-  function polygon(canvas, pts, color) {
-    var y0 = Infinity, y1 = -Infinity;
-    pts.forEach(function (p) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
-    for (var y = Math.max(0, Math.ceil(y0)); y <= Math.min(canvas.h - 1, Math.floor(y1)); y++) {
-      var xs = [];
-      for (var i = 0; i < pts.length; i++) {
-        var a = pts[i], b = pts[(i + 1) % pts.length];
-        if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) {
-          xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
-        }
-      }
-      xs.sort(function (p, q) { return p - q; });
-      for (var k = 0; k + 1 < xs.length; k += 2) {
-        for (var x = Math.ceil(xs[k]); x <= Math.floor(xs[k + 1]); x++) canvas.set(x, y, color);
+  // A blade or its halo: the watch's own code decides each pixel.
+  function blade(canvas, x, op) {
+    var p = op.points, x0 = Math.max(0, p[0][0]), y0 = Math.max(0, p[0][1]);
+    var x1 = Math.min(canvas.w, p[0][0] + p[1][0]), y1 = Math.min(canvas.h, p[0][1] + p[1][1]);
+    for (var py = y0; py < y1; py++) {
+      for (var px = x0; px < x1; px++) {
+        var i = py * canvas.w + px;
+        canvas.px[i] = x.lf_preview_shade(op.value, op.kind === OP.HALO ? 1 : 0, px, py, op.width, op.color, p[2][0], canvas.px[i]);
       }
     }
-  }
-
-  function disc(canvas, c, r, color, antialias) {
-    var r2 = r * r;
-    cover(canvas, [c[0] - r - 1, c[1] - r - 1, c[0] + r + 1, c[1] + r + 1],
-          function (x, y) { var dx = x - c[0], dy = y - c[1]; return dx * dx + dy * dy <= r2; }, color, antialias);
   }
 
   // An icon's picture, each of its characters in its color.
@@ -243,7 +228,6 @@
   // The face as pixels: {width, height, round, pixels (argb per pixel)}.
   Preview.prototype.render = function (bytes, options) {
     var list = this.displayList(bytes, options);
-    var aa = !(options && options.antialias === false);
     var canvas = new Canvas(list.width, list.height), self = this;
     list.ops.forEach(function (op) {
       var p = op.points;
@@ -253,12 +237,8 @@
             for (var x = p[0][0]; x < p[0][0] + p[1][0]; x++) canvas.set(x, y, op.color);
           }
           break;
-        case OP.LINE: line(canvas, p[0], p[1], op.width, op.color, aa); break;
-        case OP.POLYGON: polygon(canvas, p, op.color); break;
-        case OP.OUTLINE:
-          for (var i = 0; i < p.length; i++) line(canvas, p[i], p[(i + 1) % p.length], op.width, op.color, aa);
-          break;
-        case OP.CIRCLE: disc(canvas, p[0], op.value, op.color, aa); break;
+        case OP.LINE: line(canvas, p[0], p[1], op.width, op.color); break;
+        case OP.BLADE: case OP.HALO: blade(canvas, self.x, op); break;
         case OP.ICON: icon(canvas, self.icon(op.value), p[0], {'#': op.color, o: p[1][0], w: p[1][1]}); break;
         case OP.TEXT:
           var pen = p[0][0] + 1, run = self.texts[op.value];

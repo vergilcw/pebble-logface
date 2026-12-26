@@ -1,6 +1,6 @@
 # ADR 0006 — Live preview from the watch's own face code
 
-Status: **Accepted** (M6)
+Status: **Accepted** (M6); the hands are drawn by shared code since ADR 0008
 
 ## Context
 Requirement G4 asks for a live preview of the face in the settings page, and ADR 0003 planned

@@ -1,6 +1,6 @@
 # ADR 0005 — Hands: styles, reach and the center pin
 
-Status: **Proposed**
+Status: **Accepted**; how hands are drawn, frame and stem widths: replaced by ADR 0008
 
 ## Context
 Requirements D1, D2, D12 and S1 ask for hour and minute hands with independent colors and a choice of styles (solid, outlined with a hollow center, optional stems), an optional second hand, and the Bluetooth connection shown as the center cap. The face is aviator-style, and Pebble Time 2's rectangular screen leaves more room towards its corners than towards its sides.

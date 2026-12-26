@@ -44,11 +44,6 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // Weather older than this is not shown. The phone sends it again every half hour.
 #define LF_WEATHER_MAX_AGE (3 * SECONDS_PER_HOUR)
 
-// Anti-aliasing (blended edge pixels) for every drawing pass; LF_ANTIALIAS=0 draws crisp edges.
-#ifndef LF_ANTIALIAS
-#define LF_ANTIALIAS 1
-#endif
-
 // Dial, numerals, hands and pin come from src/c/core/face.c as a display list; this file runs it
 // with the SDK's drawing calls, and the settings page's preview runs the same list (ADR 0006).
 
@@ -88,11 +83,26 @@ static void prv_layout(GRect bounds) {
   lf_face_layout(&s_screen, &s_settings, s_font->digits, &s_layout);
 }
 
-// Round-capped strokes from point to point make smooth joins.
-static void prv_outline(GContext *ctx, const LfPoint *points, int count) {
-  for (int j = 0; j < count; j++) {
-    graphics_draw_line(ctx, prv_gp(points[j]), prv_gp(points[(j + 1) % count]));
+// Draws a blade (part of a hand, or the pin) or its halo straight into the frame buffer, each pixel
+// as src/c/core/hands.c shades it (ADR 0008).
+static void prv_blade(GContext *ctx, const LfDisplayList *list, const LfOp *op) {
+  const LfPoint *p = &list->points[op->first];
+  const LfBlade *blade = &list->blades[op->value];
+  GBitmap *frame = graphics_capture_frame_buffer(ctx);
+  if (!frame) {
+    return;
   }
+  for (int y = p[0].y < 0 ? 0 : p[0].y; y < p[0].y + p[1].y && y < s_screen.h; y++) {
+    const GBitmapDataRowInfo row = gbitmap_get_data_row_info(frame, y);
+    const int from = p[0].x > row.min_x ? p[0].x : row.min_x;
+    const int to = p[0].x + p[1].x - 1 < row.max_x ? p[0].x + p[1].x - 1 : row.max_x;
+    for (int x = from; x <= to; x++) {
+      row.data[x] = op->kind == LF_OP_HALO
+          ? lf_blade_halo(blade, x, y, op->width, op->color, row.data[x])
+          : lf_blade_shade(blade, x, y, op->width, op->color, (uint8_t)p[2].x, row.data[x]);
+    }
+  }
+  graphics_release_frame_buffer(ctx, frame);
 }
 
 // The complication text an LF_OP_TEXT names: a slot's first line, then the slots' second lines.
@@ -101,7 +111,6 @@ static const char *prv_comp_text(int value) {
 }
 
 static void prv_run(GContext *ctx, const LfDisplayList *list) {
-  GPoint path_points[LF_HAND_MAX_POINTS];
   for (int i = 0; i < list->op_count; i++) {
     const LfOp *op = &list->ops[i];
     const LfPoint *p = &list->points[op->first];
@@ -116,24 +125,9 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         graphics_context_set_stroke_width(ctx, op->width);
         graphics_draw_line(ctx, prv_gp(p[0]), prv_gp(p[1]));
         break;
-      case LF_OP_POLYGON: {
-        const int n = op->count < LF_HAND_MAX_POINTS ? op->count : LF_HAND_MAX_POINTS;
-        for (int j = 0; j < n; j++) {
-          path_points[j] = prv_gp(p[j]);
-        }
-        GPath path = {.num_points = n, .points = path_points};
-        graphics_context_set_fill_color(ctx, color);
-        gpath_draw_filled(ctx, &path);
-        break;
-      }
-      case LF_OP_OUTLINE:
-        graphics_context_set_stroke_color(ctx, color);
-        graphics_context_set_stroke_width(ctx, op->width);
-        prv_outline(ctx, p, op->count);
-        break;
-      case LF_OP_CIRCLE:
-        graphics_context_set_fill_color(ctx, color);
-        graphics_fill_circle(ctx, prv_gp(p[0]), op->value);
+      case LF_OP_BLADE:
+      case LF_OP_HALO:
+        prv_blade(ctx, list, op);
         break;
       case LF_OP_TEXT:
         graphics_context_set_text_color(ctx, color);
@@ -251,16 +245,28 @@ static int prv_second_step(void) {
   return battery.is_plugged ? 1 : lf_second_step(battery.charge_percent);
 }
 
+static int64_t prv_ms(void) {
+  time_t s;
+  uint16_t ms;
+  time_ms(&s, &ms);
+  return (int64_t)s * 1000 + ms;
+}
+
 static void prv_dial_update_proc(Layer *layer, GContext *ctx) {
   (void)layer;
-  graphics_context_set_antialiased(ctx, LF_ANTIALIAS);
+  const int64_t started = prv_ms();
+  graphics_context_set_antialiased(ctx, true);
   const LfFaceState state = {
     .hour = s_now.tm_hour, .minute = s_now.tm_min, .second = s_now.tm_sec - s_now.tm_sec % prv_second_step(),
     .connected = s_bt_connected && !LF_SHOW_DISCONNECTED,
-    .antialias = LF_ANTIALIAS,
   };
   lf_face_draw(&s_screen, &s_settings, s_theme, s_font->digits, &s_layout, &state, &s_comps, &s_list);
   prv_run(ctx, &s_list);
+  static bool s_timed;
+  if (!s_timed) {
+    s_timed = true;
+    APP_LOG(APP_LOG_LEVEL_INFO, "LogFace drew the face in %d ms", (int)(prv_ms() - started));
+  }
 #ifdef LF_DEBUG_INK
   graphics_context_set_stroke_color(ctx, GColorRed);
   graphics_context_set_stroke_width(ctx, 1);
@@ -432,6 +438,9 @@ static void prv_apply_preview_switches(LfSettings *s) {
 #endif
 #ifdef LF_BATTERY_STYLE
   s->battery_style = LF_BATTERY_STYLE;
+#endif
+#ifdef LF_EDGES
+  s->edges = LF_EDGES;
 #endif
 #ifdef LF_QUIET_ICON
   s->quiet_icon = LF_QUIET_ICON;

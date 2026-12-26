@@ -21,10 +21,8 @@ limits are those of Pebble Time 2 (`emery`) and Pebble Round 2 (`gabbro`).
 
 ## Hands and layout
 - Each redraw builds the face as a display list (`src/c/core/face.c`, ADR 0006): up to 200 drawing
-  operations and 1000 points, about 5.6 KB of static memory, plus one static `LfHand` per hand
-  kind (6 parts of up to 16 points and 3 halo outlines, about 1.1 KB each). The list is the price
-  of drawing the same face in the settings page's preview; the busiest face (Round 2 with ticks,
-  markers, halo, second hand and Quiet Time icon) uses about 110 operations and 410 points.
+  operations, 420 points and 12 blades (parts of hands and the center pin, ADR 0008), about 4 KB
+  of static memory. The list is the price of drawing the same face in the settings page's preview.
 - Numeral layout (12 ink boxes) and the hands' clearance are computed once per layout change, not
   per redraw. The face redraws once a minute (once a second only with the second hand on).
 

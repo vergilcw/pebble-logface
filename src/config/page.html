@@ -186,6 +186,8 @@
           <select id="windowTo" aria-label="Window ends at"></select></span></div>
       <div class="row"><label for="halo">Contrast outline</label>
         <span class="switch"><input type="checkbox" id="halo"><span></span></span></div>
+      <div class="row"><label for="edges">Edges<span class="hint">How soft slanted edges are</span></label>
+        <select id="edges"><option value="sharp">Sharp</option><option value="light">Slightly soft</option><option value="smooth">Smooth</option></select></div>
       <div class="row"><label for="seconds">Second hand</label>
         <select id="seconds"><option value="off">Off</option><option value="straight">Straight</option><option value="diamond">Diamond tip</option><option value="circle">Set-back circle</option></select></div>
       <p class="hint">A second hand uses more battery. It moves every 2 seconds from 20% battery, and every 4 from 10%.</p>
@@ -341,7 +343,7 @@
   // Settings -> form.
   function render() {
     var s = state.settings;
-    ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle'].forEach(function (k) { $(k).value = s[k]; });
+    ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle', 'edges'].forEach(function (k) { $(k).value = s[k]; });
     ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
     ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].forEach(function (k) { $(k).checked = !!s[k]; });
     $('openPin').value = s.openPin ? 'open' : 'filled';

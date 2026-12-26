@@ -41,8 +41,8 @@ bool lf_slot_moves(LfSlot slot, int chars);
 LfPoint lf_slot_home(LfPoint center, int16_t inner, int16_t outer, LfSlot slot);
 
 // How much of a box the hands cover, in per mille: pixels whose centres lie inside any of the
-// outlines (the hands' outer outlines, LfHand.halos).
-int lf_box_cover(LfRect box, const LfHandPart *outlines, int count);
+// hands' blades, windows included.
+int lf_box_cover(LfRect box, const LfBlade *blades, int count);
 
 // The text box's offset from home (along y for left and right, x for top) that keeps it
 // legible: home while it is covered by little; else the smallest offset within the slot's
@@ -52,4 +52,4 @@ int lf_box_cover(LfRect box, const LfHandPart *outlines, int count);
 // it doesn't flicker, and when it must move again it takes the nearest clear spot on the same
 // side, stepping along. Only when no spot on its side is clear does it cross to the other side
 // (a hand catching up with it): readable first, then still.
-int16_t lf_slot_offset(LfSlot slot, LfRect home, const LfHandPart *outlines, int count, int16_t previous);
+int16_t lf_slot_offset(LfSlot slot, LfRect home, const LfBlade *blades, int count, int16_t previous);

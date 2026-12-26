@@ -28,7 +28,6 @@ typedef struct {
 typedef struct {
   uint8_t hour, minute, second;
   bool connected;         // the phone: the center pin filled or open (settings.open_pin)
-  bool antialias;         // the drawing context smooths strokes; then fills get a soft edge stroke
 } LfFaceState;
 
 // The numerals' layout and the hands' room, worked out when the settings, font or screen change.
@@ -73,9 +72,10 @@ void lf_face_place_complications(const LfScreen *screen, const LfSettings *setti
 typedef enum {
   LF_OP_RECT,       // fill the rectangle points[0] (x, y) and points[1] (w, h)
   LF_OP_LINE,       // a line from points[0] to points[1], `width` px wide with round ends
-  LF_OP_POLYGON,    // fill the polygon points[0..count)
-  LF_OP_OUTLINE,    // stroke the closed polygon points[0..count), `width` px wide
-  LF_OP_CIRCLE,     // fill a disc at points[0] of radius `value`
+  LF_OP_BLADE,      // part of a hand or the center pin, blades[value]: lf_blade_shade for every pixel
+                    // of the rectangle points[0] (x, y), points[1] (w, h), with `width` as LfEdges
+                    // and points[2].x as the window's color (0: see-through)
+  LF_OP_HALO,       // its contrast line: the same with lf_blade_halo
   LF_OP_DIGIT,      // the digit `value` in the numeral font, its text box at points[0] (x, y) and
                     // points[1] (w, h)
   LF_OP_TEXT,       // complication `value`'s text (its second line for `value` - LF_SLOT_COUNT),
@@ -94,12 +94,14 @@ typedef struct {
 } LfOp;
 
 #define LF_FACE_MAX_OPS 200
-#define LF_FACE_MAX_POINTS 1000
+#define LF_FACE_MAX_POINTS 420
+#define LF_FACE_MAX_BLADES 12
 
 typedef struct {
   LfOp ops[LF_FACE_MAX_OPS];
   LfPoint points[LF_FACE_MAX_POINTS];
-  uint16_t op_count, point_count;
+  LfBlade blades[LF_FACE_MAX_BLADES];
+  uint16_t op_count, point_count, blade_count;
 } LfDisplayList;
 
 // The face for `theme` and `state` as a display list, in drawing order. `comps` may be NULL.

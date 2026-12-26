@@ -2,7 +2,7 @@
 // version-2 bytes for the watch (src/c/core/settings.h has the layout; the two must agree, and
 // tests/fixtures/settings_v2.json pins them together).
 
-var VERSION = '0.3.0';   // as in package.json (tests/js/test_settings.js)
+var VERSION = '0.4.0';   // as in package.json (tests/js/test_settings.js)
 
 var THEME_MODES = ['auto', 'light', 'dark', 'night'];
 var SHAPES = ['standard', 'paddle', 'sword', 'baton', 'alpha', 'dauphine', 'pencil'];
@@ -11,6 +11,7 @@ var WIDTHS = ['small', 'medium', 'large'];
 var SECONDS = ['off', 'straight', 'diamond', 'circle'];
 var SOURCES = ['off', 'temperature', 'date', 'steps', 'heart', 'battery'];
 var QUIET_STYLES = ['zz', 'mute'];
+var EDGES = ['sharp', 'light', 'smooth'];
 var BATTERY_STYLES = ['upright', 'dots', 'ticks'];
 var THEMES = ['light', 'dark', 'night'];
 var ELEMENTS = ['dial', 'numerals', 'markers', 'ticks', 'hour', 'hourInterior', 'minute',
@@ -36,7 +37,7 @@ function defaults() {
     vibeDisconnect: false, vibeHourly: false, hourlyFrom: 8, hourlyTo: 22, quietIcon: true,
     track: true, top: 'temperature', right: 'date', bottom: 'steps', left: 'off',
     topSize: 'medium', rightSize: 'small', bottomSize: 'medium', leftSize: 'medium',
-    dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright', openPin: false,
+    dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright', openPin: false, edges: 'light',
     colors: {light: {}, dark: {}, night: {}}   // per theme: element name -> palette argb
   };
 }
@@ -98,7 +99,7 @@ function encode(settings) {
       bytes.push(typeof c === 'number' && c >= 0xC0 && c <= 0xFF ? c : 0);
     });
   });
-  bytes.push(s.openPin ? 1 : 0);
+  bytes.push(s.openPin ? 1 : 0, index(EDGES, s.edges, d.edges));
   return bytes;
 }
 
@@ -108,6 +109,6 @@ var COLOR_OFFSET = 31;
 module.exports = {
   VERSION: VERSION, COLOR_OFFSET: COLOR_OFFSET,
   THEME_MODES: THEME_MODES, SHAPES: SHAPES, FILLS: FILLS, WIDTHS: WIDTHS, SECONDS: SECONDS, SOURCES: SOURCES,
-  QUIET_STYLES: QUIET_STYLES, BATTERY_STYLES: BATTERY_STYLES,
+  QUIET_STYLES: QUIET_STYLES, BATTERY_STYLES: BATTERY_STYLES, EDGES: EDGES,
   THEMES: THEMES, THEME_COLORS: THEME_COLORS, ELEMENTS: ELEMENTS, defaults: defaults, complete: complete, encode: encode
 };

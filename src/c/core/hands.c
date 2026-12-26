@@ -1,16 +1,8 @@
 #include "hands.h"
 
-// Hands are described along their own axis: u runs from the pivot to the tip and v across it.
-// Positions along the hand are a fraction of its length plus a pixel offset, so one description
-// serves every length; widths are in pixels, scaled by the width setting. Everything is kept in
-// half pixels until the final rounding, so odd widths stay centred on the hand's axis.
-//
-// Each shape is symmetric about its axis, so it is held as one side: points from the tail on the
-// axis, out along the edge, to the tip on the axis (v >= 0 is the half-width). A body has an
-// outer side and a window side inside it. Solid and lume hands fill the outer shape with the
-// outline paint and the window over it; a hollow hand is the frame between the two, drawn as two
-// halves (one either side of the axis) because a polygon cannot have a hole. The halves overlap
-// by a pixel along the axis where the frame is solid, so no seam shows.
+// Shapes are described along the hand's own axis: u runs from the pivot to the tip, and v away
+// from the axis, the same on either side. Positions along the hand are a fraction of its length
+// plus a pixel offset, so one description serves every length; widths are in pixels.
 
 typedef struct {
   int16_t permille;   // of the hand's length
@@ -19,82 +11,49 @@ typedef struct {
 
 typedef struct {
   LfAlong u;
-  int8_t w2;          // full width at this point, in half pixels
+  uint8_t w;          // full width here, in pixels
 } LfProfilePoint;
 
-enum { PART_CAPSULE, PART_PROFILE };
-
 typedef struct {
-  uint8_t type;       // PART_CAPSULE: a bar with round ends from u0 to u1 (ends included)
-  LfAlong u0, u1;     // capsule extent
-  int8_t w2;          // capsule width, in half pixels
-  uint8_t count;      // PART_PROFILE: one side, from tail to tip
-  LfProfilePoint profile[4];
-} LfOutlineDef;
-
-typedef struct {
-  uint8_t stem_count;               // thin stems: always solid in the hand color, fixed width
-  LfOutlineDef stems[2];
-  LfOutlineDef body;                // takes the fill and the width setting
-  bool round_window;                // a pill-shaped window (round-tipped hands); else straight ends
+  uint8_t count;                    // points of the profile; 0: a bar with round ends
+  LfProfilePoint profile[4];        // from tail to tip; a bar's ends and width in the first two
+  bool stem;                        // a thin stem up to the body, in its own color
 } LfHandDef;
 
 #define T (-LF_HAND_TAIL)
-#define AT(pm, px) {(pm), (px)}
-#define CAPSULE(u0, u1, width) {PART_CAPSULE, u0, u1, 2 * (width), 0, {{AT(0, 0), 0}}}
-#define PROFILE(n, ...) {PART_PROFILE, AT(0, 0), AT(0, 0), 0, (n), {__VA_ARGS__}}
-#define P(pm, px, width2) {AT(pm, px), (width2)}   // width2: full width in half pixels
-#define NO_STEMS 0, {CAPSULE(AT(0, 0), AT(0, 0), 0), CAPSULE(AT(0, 0), AT(0, 0), 0)}
+#define P(pm, px, width) {{(pm), (px)}, (width)}
+#define ROUND(pm, px, width) 0, {P(pm, px, width), P(1000, 0, width)}
 
-// [shape][kind], at medium width. Capsule widths are in pixels; profile widths in half pixels
-// (22 is 11 px). Every body starts LF_HAND_TAIL px behind the pivot (or at its stem) and ends at
-// the full reach.
+// The stem's width. Odd widths are centred on the pivot's pixel, so that upright and level hands
+// have clean edges on both sides.
+#define LF_STEM_PX 3
+
+// [shape][kind], at medium width.
 static const LfHandDef s_hands[LF_SHAPE_COUNT][2] = {
-  [LF_SHAPE_STANDARD] = {
-    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), true},
-    {NO_STEMS, CAPSULE(AT(0, T), AT(1000, 0), 7), true},
-  },
-  [LF_SHAPE_PADDLE] = {
-    {1, {CAPSULE(AT(0, T), AT(300, 1), 3), CAPSULE(AT(0, 0), AT(0, 0), 0)},
-     CAPSULE(AT(300, 0), AT(1000, 0), 12), true},
-    {1, {CAPSULE(AT(0, T), AT(300, 1), 3), CAPSULE(AT(0, 0), AT(0, 0), 0)},
-     CAPSULE(AT(300, 0), AT(1000, 0), 9), true},
-  },
-  [LF_SHAPE_SWORD] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 10), P(720, 0, 22), P(1000, 0, 0)), false},
-    {NO_STEMS, PROFILE(3, P(0, T, 8), P(800, 0, 16), P(1000, 0, 0)), false},
-  },
-  [LF_SHAPE_BATON] = {
-    {NO_STEMS, PROFILE(2, P(0, T, 20), P(1000, 0, 20)), false},
-    {NO_STEMS, PROFILE(2, P(0, T, 16), P(1000, 0, 16)), false},
-  },
-  [LF_SHAPE_ALPHA] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 6), P(450, 0, 24), P(1000, 0, 0)), false},
-    {NO_STEMS, PROFILE(3, P(0, T, 6), P(500, 0, 18), P(1000, 0, 0)), false},
-  },
-  [LF_SHAPE_DAUPHINE] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 16), P(130, 0, 24), P(1000, 0, 0)), false},
-    {NO_STEMS, PROFILE(3, P(0, T, 12), P(130, 0, 18), P(1000, 0, 0)), false},
-  },
-  [LF_SHAPE_PENCIL] = {
-    {NO_STEMS, PROFILE(3, P(0, T, 18), P(840, 0, 18), P(1000, 0, 0)), false},
-    {NO_STEMS, PROFILE(3, P(0, T, 14), P(880, 0, 14), P(1000, 0, 0)), false},
-  },
+  [LF_SHAPE_STANDARD] = {{ROUND(0, T, 9), false}, {ROUND(0, T, 9), false}},
+  [LF_SHAPE_PADDLE] = {{ROUND(300, 0, 13), true}, {ROUND(300, 0, 11), true}},
+  [LF_SHAPE_SWORD] = {{3, {P(0, T, 6), P(720, 0, 12), P(1000, 0, 0)}, false},
+                      {3, {P(0, T, 5), P(800, 0, 9), P(1000, 0, 0)}, false}},
+  [LF_SHAPE_BATON] = {{2, {P(0, T, 11), P(1000, 0, 11)}, false},
+                      {2, {P(0, T, 9), P(1000, 0, 9)}, false}},
+  [LF_SHAPE_ALPHA] = {{3, {P(0, T, 4), P(450, 0, 13), P(1000, 0, 0)}, false},
+                      {3, {P(0, T, 4), P(500, 0, 10), P(1000, 0, 0)}, false}},
+  [LF_SHAPE_DAUPHINE] = {{3, {P(0, T, 9), P(130, 0, 13), P(1000, 0, 0)}, false},
+                         {3, {P(0, T, 7), P(130, 0, 10), P(1000, 0, 0)}, false}},
+  [LF_SHAPE_PENCIL] = {{3, {P(0, T, 9), P(840, 0, 9), P(1000, 0, 0)}, false},
+                       {3, {P(0, T, 9), P(880, 0, 9), P(1000, 0, 0)}, false}},
 };
 
-// Second hands: a 2 px needle with a counterweight, optionally ending in an arrowhead.
-static const LfOutlineDef s_second_shaft = PROFILE(2, P(0, -LF_SECOND_TAIL, 4), P(1000, 0, 4));
-static const LfOutlineDef s_second_shaft_short = PROFILE(2, P(0, -LF_SECOND_TAIL, 4), P(760, 0, 4));
-// Diamond: 10 px wide at its widest, over the outer 28 % of the hand.
-static const LfOutlineDef s_second_diamond = PROFILE(3, P(720, 0, 0), P(850, 0, 20), P(1000, 0, 0));
-// Set-back disc: centered at 80 % of the hand's length, LF_SECOND_DISC px across; the needle runs on
-// past it.
-#define LF_SECOND_DISC_AT 800
-
-// The width setting: the body's widest part, in thousandths of medium. The frame's thickness and
-// the narrow root of a tapered hand stay the same, so a wider hand is not a heavier line.
+// The width setting: the widest part, in thousandths of medium. The frame's thickness and the
+// narrow root of a tapered hand stay the same, so a wider hand is not a heavier line.
 static const int16_t s_width_permille[LF_WIDTH_COUNT] = {750, 1000, 1330};
-#define LF_FRAME_PX 2
+
+// Second hands: a needle with a counterweight, optionally ending in a diamond over the outer 28 %
+// of the hand, or with a disc set back to 80 % of its length.
+#define LF_SECOND_PX 3
+static const LfHandDef s_second_shaft = {2, {P(0, -LF_SECOND_TAIL, LF_SECOND_PX), P(1000, 0, LF_SECOND_PX)}, false};
+static const LfHandDef s_second_diamond = {3, {P(720, 0, 0), P(850, 0, 11), P(1000, 0, 0)}, false};
+#define LF_SECOND_DISC_AT 800
 
 static int32_t prv_abs(int32_t v) { return v < 0 ? -v : v; }
 
@@ -103,236 +62,238 @@ static int32_t prv_div(int64_t num, int64_t den) {
   return (int32_t)(num >= 0 ? (num + den / 2) / den : -((-num + den / 2) / den));
 }
 
+static int32_t prv_sqrt(uint32_t v) {
+  uint32_t root = 0, bit = 1u << 30;
+  while (bit > v) {
+    bit >>= 2;
+  }
+  while (bit) {
+    if (v >= root + bit) {
+      v -= root + bit;
+      root = (root >> 1) + bit;
+    } else {
+      root >>= 1;
+    }
+    bit >>= 2;
+  }
+  return (int32_t)root;
+}
+
+// --- Distances.
+
+// Pixel (x, y) in the blade's own terms.
+static void prv_axes(const LfBlade *b, int x, int y, int32_t *u, int32_t *v) {
+  const int32_t dx = x - b->pivot.x, dy = y - b->pivot.y;
+  *u = prv_div((int64_t)(dx * (int64_t)b->sin_v - dy * (int64_t)b->cos_v) * LF_SUB, LF_TRIG_RATIO);
+  *v = prv_abs(prv_div((int64_t)(dx * (int64_t)b->cos_v + dy * (int64_t)b->sin_v) * LF_SUB, LF_TRIG_RATIO));
+}
+
+// Depth inside a bar with round ends from u0 to u1.
+static int32_t prv_bar_depth(int32_t u0, int32_t u1, int32_t r, int32_t u, int32_t v) {
+  const int32_t a = u0 + r, c = u1 - r;
+  const int32_t past = u < a ? a - u : u > c ? u - c : 0;
+  return r - (past ? prv_sqrt((uint32_t)(past * past + v * v)) : v);
+}
+
+// Depth inside the outline, without the pixel-wide end of a sharp tip.
+static int32_t prv_outline_depth(const LfBlade *b, int32_t u, int32_t v) {
+  if (b->radius) {
+    return prv_bar_depth(b->tail, b->tip, b->radius, u, v);
+  }
+  int32_t d = u - b->tail < b->tip - u ? u - b->tail : b->tip - u;
+  for (int i = 0; i < b->edge_count; i++) {
+    const LfBladeEdge *e = &b->edges[i];
+    const int32_t along = ((u - e->u) * e->nu + (v - e->v) * e->nv) >> 12;
+    d = along < d ? along : d;
+  }
+  return d;
+}
+
+static int32_t prv_depth(const LfBlade *b, int32_t u, int32_t v) {
+  const int32_t d = prv_outline_depth(b, u, v);
+  if (b->radius || u < b->needle || u > b->tip) {
+    return d;
+  }
+  const int32_t needle = LF_SUB / 2 - v;
+  return needle > d ? needle : d;
+}
+
+static int32_t prv_window_depth(const LfBlade *b, int32_t u, int32_t v) {
+  if (!b->window) {
+    return INT16_MIN;
+  }
+  if (b->round_window) {
+    return prv_bar_depth(b->window_lo, b->window_hi, b->radius - LF_FRAME_PX * LF_SUB, u, v);
+  }
+  int32_t d = prv_outline_depth(b, u, v) - LF_FRAME_PX * LF_SUB;
+  d = u - b->window_lo < d ? u - b->window_lo : d;
+  return b->window_hi - u < d ? b->window_hi - u : d;
+}
+
+int32_t lf_blade_depth(const LfBlade *b, int x, int y) {
+  int32_t u, v;
+  prv_axes(b, x, y, &u, &v);
+  return prv_depth(b, u, v);
+}
+
+int32_t lf_blade_window_depth(const LfBlade *b, int x, int y) {
+  int32_t u, v;
+  prv_axes(b, x, y, &u, &v);
+  return prv_window_depth(b, u, v);
+}
+
+LfRect lf_blade_bounds(const LfBlade *b, int grow) {
+  int32_t x0 = INT16_MAX, y0 = INT16_MAX, x1 = INT16_MIN, y1 = INT16_MIN;
+  const int32_t margin = b->reach / LF_SUB + 2 + grow;
+  const int32_t ends[2] = {b->tail, b->tip};
+  for (int i = 0; i < 2; i++) {
+    const int32_t x = b->pivot.x + prv_div((int64_t)ends[i] * b->sin_v, (int64_t)LF_SUB * LF_TRIG_RATIO);
+    const int32_t y = b->pivot.y - prv_div((int64_t)ends[i] * b->cos_v, (int64_t)LF_SUB * LF_TRIG_RATIO);
+    x0 = x < x0 ? x : x0;
+    y0 = y < y0 ? y : y0;
+    x1 = x > x1 ? x : x1;
+    y1 = y > y1 ? y : y1;
+  }
+  return (LfRect){(int16_t)(x0 - margin), (int16_t)(y0 - margin), (int16_t)(x1 - x0 + 2 * margin + 1),
+                  (int16_t)(y1 - y0 + 2 * margin + 1)};
+}
+
+// --- Shading.
+
+// How much of a pixel is covered at a depth, 0 to LF_SUB. A pixel is half covered at the edge.
+static int32_t prv_cover(int32_t depth, LfEdges edges) {
+  if (edges == LF_EDGES_SHARP) {
+    return depth >= 0 ? LF_SUB : 0;
+  }
+  const int32_t c = LF_SUB / 2 + (edges == LF_EDGES_LIGHT ? 2 * depth : depth);
+  return c < 0 ? 0 : c > LF_SUB ? LF_SUB : c;
+}
+
+// `color` over `under`, in the display's 2-bit channels.
+static uint8_t prv_blend(uint8_t color, uint8_t under, int32_t cover) {
+  if (cover <= 0) {
+    return under;
+  }
+  if (cover >= LF_SUB) {
+    return color;
+  }
+  uint8_t out = 0xC0;
+  for (int shift = 0; shift <= 4; shift += 2) {
+    const int32_t f = (color >> shift) & 3, b = (under >> shift) & 3;
+    out |= (uint8_t)(((f * cover + b * (LF_SUB - cover) + LF_SUB / 2) / LF_SUB) << shift);
+  }
+  return out;
+}
+
+uint8_t lf_blade_shade(const LfBlade *b, int x, int y, LfEdges edges, uint8_t color, uint8_t inside,
+                       uint8_t under) {
+  int32_t u, v;
+  prv_axes(b, x, y, &u, &v);
+  if (v > b->reach + LF_SUB) {
+    return under;
+  }
+  const int32_t body = prv_cover(prv_depth(b, u, v), edges);
+  if (!body) {
+    return under;
+  }
+  const int32_t window = b->window ? prv_cover(prv_window_depth(b, u, v), edges) : 0;
+  if (inside) {
+    return prv_blend(inside, prv_blend(color, under, body), window);
+  }
+  return prv_blend(color, under, body < LF_SUB - window ? body : LF_SUB - window);
+}
+
+uint8_t lf_blade_halo(const LfBlade *b, int x, int y, LfEdges edges, uint8_t color, uint8_t under) {
+  const int32_t d = lf_blade_depth(b, x, y);
+  // A pixel under the blade's own edge too, so nothing shows between the two.
+  return d >= LF_SUB ? under : prv_blend(color, under, prv_cover(d + LF_HALO_PX * LF_SUB, edges));
+}
+
+// --- Building.
+
 typedef struct {
   LfPoint pivot;
   int32_t sin_v, cos_v;
   int16_t length;
 } LfFrame;
 
-// Position along the hand, in half pixels.
-static int32_t prv_u2(const LfFrame *f, LfAlong a) {
-  return prv_div(2 * (int64_t)a.permille * f->length, 1000) + 2 * a.px;
+static int16_t prv_u(const LfFrame *f, LfAlong a) {
+  return (int16_t)(prv_div(LF_SUB * (int64_t)a.permille * f->length, 1000) + LF_SUB * a.px);
 }
 
-// Screen point for (u2, v2) in half pixels: u along the hand, v to its right.
-static LfPoint prv_point(const LfFrame *f, int32_t u2, int32_t v2) {
-  const int64_t r2 = 2 * (int64_t)LF_TRIG_RATIO;
-  LfPoint p = {
-    .x = (int16_t)(f->pivot.x + prv_div((int64_t)u2 * f->sin_v + (int64_t)v2 * f->cos_v, r2)),
-    .y = (int16_t)(f->pivot.y + prv_div(-(int64_t)u2 * f->cos_v + (int64_t)v2 * f->sin_v, r2)),
-  };
-  return p;
+// A width in pixels at the width setting, as a half-width. Bars are given a whole, odd number of
+// pixels: centred on the pivot's pixel, both their sides then fall between pixels when upright.
+static int16_t prv_half_width(uint8_t w, int32_t scale, bool bar) {
+  if (bar) {
+    return (int16_t)((2 * prv_div((int64_t)w * scale - 1000, 2000) + 1) * LF_SUB / 2);
+  }
+  return (int16_t)prv_div((int64_t)w * scale * LF_SUB, 2000);
 }
 
-// One side of a symmetric outline, in half pixels: tail on the axis, along the edge, tip on the axis.
-#define LF_SIDE_MAX 8
-typedef struct {
-  int32_t u[LF_SIDE_MAX], v[LF_SIDE_MAX];
-  int n;
-} LfSide;
-
-static void prv_side_add(LfSide *s, int32_t u, int32_t v) {
-  if (s->n > 0 && s->u[s->n - 1] == u && s->v[s->n - 1] == v) {
-    return;
-  }
-  if (s->n < LF_SIDE_MAX) {
-    s->u[s->n] = u;
-    s->v[s->n] = v;
-    s->n++;
-  }
-}
-
-// A capsule from a to b (its ends, half pixels) of half-width r: round ends as quarter circles of
-// two segments each (cos/sin of 0, 45 and 90 degrees).
-static void prv_capsule_side(int32_t a, int32_t b, int32_t r, LfSide *s) {
-  s->n = 0;
-  if (r < 1) {
-    r = 1;
-  }
-  int32_t ca = a + r, cb = b - r;
-  if (cb < ca) {
-    ca = cb = (a + b) / 2;
-  }
-  const int32_t k = prv_div((int64_t)r * 707, 1000);
-  prv_side_add(s, ca - r, 0);
-  prv_side_add(s, ca - k, k);
-  prv_side_add(s, ca, r);
-  prv_side_add(s, cb, r);
-  prv_side_add(s, cb + k, k);
-  prv_side_add(s, cb + r, 0);
-}
-
-// The outer side of an outline, its widest part at a width scale (thousandths).
-static void prv_outer_side(const LfFrame *f, const LfOutlineDef *d, int32_t scale, LfSide *s) {
-  if (d->type == PART_CAPSULE) {
-    prv_capsule_side(prv_u2(f, d->u0), prv_u2(f, d->u1), prv_div((int64_t)d->w2 * scale, 2000), s);
-    return;
-  }
-  s->n = 0;
-  int8_t widest = 0;
-  for (int i = 0; i < d->count; i++) {
-    widest = d->profile[i].w2 > widest ? d->profile[i].w2 : widest;
-  }
-  for (int i = 0; i < d->count; i++) {
-    const int32_t u = prv_u2(f, d->profile[i].u);
-    const int8_t w2 = d->profile[i].w2;
-    const int32_t v = prv_div((int64_t)w2 * (w2 == widest ? scale : 1000), 2000);
-    if (i == 0 && v > 0) {
-      prv_side_add(s, u, 0);
-    }
-    prv_side_add(s, u, v);
-    if (i == d->count - 1 && v > 0) {
-      prv_side_add(s, u, 0);
-    }
-  }
-}
-
-// The window inside an outline, between u_lo and u_hi along the hand (half pixels). Its sides
-// follow the outline's edges, inset by `t` measured square to each edge; at u_lo and u_hi it
-// ends straight across, or (round windows) in half circles inside that range. A window that
-// reaches a pointed tip ends in its own point. Returns false if no window fits.
-static bool prv_window_side(const LfFrame *f, const LfOutlineDef *d, bool round, int32_t scale, int32_t t,
-                            int32_t u_lo, int32_t u_hi, LfSide *s) {
-  LfSide outer;
-  prv_outer_side(f, d, scale, &outer);
-  if (d->type == PART_CAPSULE) {
-    const int32_t r = prv_div((int64_t)d->w2 * scale, 2000) - t;
-    const int32_t a = u_lo > outer.u[0] + t ? u_lo : outer.u[0] + t;
-    const int32_t b = u_hi < outer.u[outer.n - 1] - t ? u_hi : outer.u[outer.n - 1] - t;
-    if (r < 2 || b - a < 2 * r) {
-      return false;
-    }
-    if (round) {
-      prv_capsule_side(a, b, r, s);
-    } else {
-      s->n = 0;
-      prv_side_add(s, a, 0);
-      prv_side_add(s, a, r);
-      prv_side_add(s, b, r);
-      prv_side_add(s, b, 0);
-    }
-    return true;
-  }
-  // The profile's edges, as lines v = v0 + (v1 - v0) (u - u0) / (u1 - u0), each moved in by t
-  // square to itself: by t * length / (u1 - u0) across. Vertical edges bound u instead.
-  int32_t lo = outer.u[0] + t, hi = outer.u[outer.n - 1];
-  const bool pointed = outer.v[outer.n - 2] == 0 || outer.u[outer.n - 2] != hi;
-  if (!pointed) {
-    hi -= t;                          // a square tip
-  }
-  if (u_lo > lo) {
-    lo = u_lo;
-  }
-  if (u_hi < hi) {
-    hi = u_hi;
-  }
-  if (hi - lo < 4) {
-    return false;
-  }
-  // Half-width of the window at u: the least of the inset edge lines there.
-  #define LF_INSET_AT(u_, out_)                                                                    \
-    do {                                                                                           \
-      int64_t best_ = INT32_MAX;                                                                   \
-      for (int e_ = 0; e_ + 1 < outer.n; e_++) {                                                   \
-        const int64_t du_ = outer.u[e_ + 1] - outer.u[e_], dv_ = outer.v[e_ + 1] - outer.v[e_];    \
-        if (du_ <= 0) continue;                                                                    \
-        int64_t len_ = 0;                                                                          \
-        while ((len_ + 1) * (len_ + 1) <= du_ * du_ + dv_ * dv_) len_++;                           \
-        const int64_t v_ = outer.v[e_] + prv_div(dv_ * ((u_) - outer.u[e_]) - (int64_t)t * len_, du_); \
-        if (v_ < best_) best_ = v_;                                                                \
-      }                                                                                            \
-      (out_) = (int32_t)best_;                                                                     \
-    } while (0)
-  int32_t samples[LF_SIDE_MAX], count = 0;
-  samples[count++] = lo;
-  for (int i = 1; i + 1 < outer.n && count < LF_SIDE_MAX - 2; i++) {
-    if (outer.u[i] > lo && outer.u[i] < hi) {
-      samples[count++] = outer.u[i];
-    }
-  }
-  samples[count++] = hi;
-  s->n = 0;
-  prv_side_add(s, lo, 0);
-  int32_t widest = 0, prev_u = lo, prev_v = 0;
+static LfBlade prv_blade(const LfFrame *f, const LfHandDef *def, int32_t scale) {
+  LfBlade b = {.pivot = f->pivot, .sin_v = f->sin_v, .cos_v = f->cos_v, .paint = LF_PAINT_HAND,
+               .needle = INT16_MAX};
+  const LfProfilePoint *p = def->profile;
+  const int count = def->count ? def->count : 2;
+  b.tail = prv_u(f, p[0].u);
+  b.tip = prv_u(f, p[count - 1].u);
+  uint8_t widest = 0;
   for (int i = 0; i < count; i++) {
-    int32_t v;
-    LF_INSET_AT(samples[i], v);
-    if (v <= 0) {
-      if (i > 0 && prev_v > 0) {      // the window closes to a point between samples
-        const int32_t u0 = prev_u + prv_div((int64_t)(samples[i] - prev_u) * prev_v, prev_v - v);
-        prv_side_add(s, u0, 0);
-        return widest >= 2;
-      }
-      v = 0;
+    widest = p[i].w > widest ? p[i].w : widest;
+  }
+  // A bar's sides are parallel at its widest: Standard, Paddle, Baton and Pencil.
+  const bool bar = p[0].w == widest;
+  b.reach = prv_half_width(widest, scale, bar);
+  if (!def->count) {
+    b.radius = b.reach;
+    return b;
+  }
+  int32_t u0 = 0, v0 = 0;
+  for (int i = 0; i < count; i++) {
+    const int32_t u = prv_u(f, p[i].u);
+    const int32_t v = p[i].w == widest ? b.reach : prv_half_width(p[i].w, 1000, false);
+    if (i > 0 && b.edge_count < LF_BLADE_MAX_EDGES && u > u0) {
+      const int32_t du = u - u0, dv = v - v0, len = prv_sqrt((uint32_t)(du * du + dv * dv));
+      b.edges[b.edge_count++] = (LfBladeEdge){(int16_t)u0, (int16_t)v0, (int16_t)(dv * 4096 / len),
+                                              (int16_t)(-du * 4096 / len)};
     }
-    if (v > widest) {
-      widest = v;
+    if (i == count - 1 && v == 0) {
+      b.needle = (int16_t)u0;       // from the widest point to a sharp tip
     }
-    prv_side_add(s, samples[i], v);
-    prev_u = samples[i];
-    prev_v = v;
+    u0 = u;
+    v0 = v;
   }
-  #undef LF_INSET_AT
-  prv_side_add(s, hi, 0);
-  return widest >= 2;
+  return b;
 }
 
-static void prv_add(LfHandPart *part, LfPoint p) {
-  if (part->count < LF_HAND_MAX_POINTS) {
-    part->points[part->count++] = p;
-  }
-}
-
-// The whole outline: down the left side (v negative), back up the right.
-static void prv_full(const LfFrame *f, const LfSide *s, LfHandPart *out) {
-  out->count = 0;
-  for (int i = 0; i < s->n; i++) {
-    prv_add(out, prv_point(f, s->u[i], -s->v[i]));
-  }
-  for (int i = s->n - 1; i >= 0; i--) {
-    if (s->v[i] != 0) {
-      prv_add(out, prv_point(f, s->u[i], s->v[i]));
+// Gives a blade its window between two points along the axis, unless there is no room.
+static void prv_window(LfBlade *b, bool round, int32_t lo, int32_t hi) {
+  const int32_t frame = LF_FRAME_PX * LF_SUB;
+  lo = lo > b->tail + frame ? lo : b->tail + frame;
+  hi = hi < b->tip - frame ? hi : b->tip - frame;
+  if (round) {
+    const int32_t r = b->radius - frame;
+    if (r < LF_SUB / 2 || hi - lo < 2 * r) {
+      return;
+    }
+  } else {
+    // Where the sides close in to less than about a pixel and a half the window ends, straight
+    // across, instead of petering out in single pixels.
+    const int32_t least = b->edge_count == 1 ? LF_SUB / 2 : LF_SUB * 3 / 4;
+    while (lo < hi && prv_outline_depth(b, lo, 0) - frame < least && prv_outline_depth(b, lo + 1, 0) > prv_outline_depth(b, lo, 0)) {
+      lo++;
+    }
+    while (hi > lo && prv_outline_depth(b, hi, 0) - frame < least) {
+      hi--;
+    }
+    if (hi - lo < 3 * LF_SUB || prv_outline_depth(b, (lo + hi) / 2, 0) - frame < LF_SUB / 2) {
+      return;
     }
   }
-}
-
-// One half of a frame (sign -1: left of the axis, +1: right): out along the outer edge, back
-// along the window's edge. The outer edge's points on the axis lean a pixel into the other half,
-// so the halves overlap where the frame is solid; the window's stay on the axis, so its edges
-// never cross over. At a sharp tip leaning halves would cross and stick out as two ears: there
-// they meet on the axis, and lean only from the tip down to the window.
-static void prv_half_frame(const LfFrame *f, const LfSide *outer, const LfSide *window, int sign,
-                           bool round_tip, LfHandPart *out) {
-  out->count = 0;
-  const int tip = outer->n - 1;
-  const bool sharp = outer->u[tip - 1] != outer->u[tip] && !round_tip;
-  for (int i = 0; i <= tip; i++) {
-    const int32_t on_axis = i == tip && sharp ? 0 : -sign * 2;
-    prv_add(out, prv_point(f, outer->u[i], outer->v[i] ? sign * outer->v[i] : on_axis));
-  }
-  if (sharp) {
-    prv_add(out, prv_point(f, window->u[window->n - 1], -sign * 2));
-  }
-  for (int i = window->n - 1; i >= 0; i--) {
-    prv_add(out, prv_point(f, window->u[i], sign * window->v[i]));
-  }
-}
-
-static LfHandPart *prv_part(LfHand *h, uint8_t fill) {
-  LfHandPart *p = &h->parts[h->count++];
-  p->count = 0;
-  p->fill = fill;
-  p->stroke = 1;
-  return p;
-}
-
-static void prv_halo(LfHand *h, const LfFrame *f, const LfSide *s) {
-  if (h->halo_count < LF_HAND_MAX_HALOS) {
-    LfHandPart *p = &h->halos[h->halo_count++];
-    prv_full(f, s, p);
-    p->fill = LF_PAINT_NONE;
-    p->stroke = 0;
-  }
+  b->window = true;
+  b->round_window = round;
+  b->window_lo = (int16_t)lo;
+  b->window_hi = (int16_t)hi;
 }
 
 void lf_hand_build(LfHandShape shape, LfHandKind kind, LfHandFill fill, LfHandWidth width,
@@ -347,96 +308,61 @@ void lf_hand_build_window(LfHandShape shape, LfHandKind kind, LfHandFill fill, L
   if ((unsigned)shape >= LF_SHAPE_COUNT) {
     shape = LF_SHAPE_STANDARD;
   }
-  if ((unsigned)fill >= LF_FILL_COUNT) {
-    fill = LF_FILL_SOLID;
-  }
   if ((unsigned)width >= LF_WIDTH_COUNT) {
     width = LF_WIDTH_MEDIUM;
   }
   const LfHandDef *def = &s_hands[shape][kind == LF_HAND_HOUR ? 0 : 1];
   const LfFrame f = {pivot, sin_v, cos_v, length};
   out->count = 0;
-  out->halo_count = 0;
-  LfSide side;
-
-  for (int i = 0; i < def->stem_count; i++) {     // stems: solid, under the body
-    prv_outer_side(&f, &def->stems[i], 1000, &side);
-    prv_full(&f, &side, prv_part(out, LF_PAINT_HAND));
-    prv_halo(out, &f, &side);
+  out->fill = (unsigned)fill < LF_FILL_COUNT ? fill : LF_FILL_SOLID;
+  if (def->stem) {                  // under the body, and a little into it
+    const LfHandDef stem = {2, {P(0, T, LF_STEM_PX), {{def->profile[0].u.permille, 1}, LF_STEM_PX}}, false};
+    out->blades[out->count] = prv_blade(&f, &stem, 1000);
+    out->blades[out->count++].paint = LF_PAINT_STEM;
   }
-
-  const int32_t scale = s_width_permille[width];
-  LfSide outer, window;
-  prv_outer_side(&f, &def->body, scale, &outer);
-  prv_halo(out, &f, &outer);
-  const int32_t t = 2 * LF_FRAME_PX;
-  // A solid hand's "window" is all of it, inside the frame; hollow and lume windows span the
-  // range set in percent of the hand's length, from the pivot out.
-  int32_t u_lo = -2 * (int32_t)length, u_hi = 4 * (int32_t)length;
-  if (fill != LF_FILL_SOLID) {
-    if (window_end > 100) {
-      window_end = 100;
-    }
-    if (window_start >= window_end) {
-      window_start = window_end > 5 ? window_end - 5 : 0;
-    }
-    u_lo = prv_div(2 * (int64_t)length * window_start, 100);
-    u_hi = prv_div(2 * (int64_t)length * window_end, 100);
-  }
-  const bool has_window = prv_window_side(&f, &def->body, def->round_window, scale, t, u_lo, u_hi, &window);
-  if (fill == LF_FILL_HOLLOW && has_window) {
-    const bool round_tip = def->body.type == PART_CAPSULE;
-    prv_half_frame(&f, &outer, &window, -1, round_tip, prv_part(out, LF_PAINT_OUTLINE));
-    prv_half_frame(&f, &outer, &window, 1, round_tip, prv_part(out, LF_PAINT_OUTLINE));
+  LfBlade *body = &out->blades[out->count++];
+  *body = prv_blade(&f, def, s_width_permille[width]);
+  if (out->fill == LF_FILL_SOLID) {
     return;
   }
-  prv_full(&f, &outer, prv_part(out, LF_PAINT_OUTLINE));
-  if (has_window && fill != LF_FILL_HOLLOW) {
-    prv_full(&f, &window, prv_part(out, fill == LF_FILL_LUME ? LF_PAINT_LUME : LF_PAINT_HAND));
+  // The window spans the range set in percent of the hand's length, from the pivot out.
+  if (window_end > 100) {
+    window_end = 100;
   }
+  if (window_start >= window_end) {
+    window_start = window_end > 5 ? window_end - 5 : 0;
+  }
+  prv_window(body, def->count == 0, prv_div(LF_SUB * (int64_t)length * window_start, 100),
+             prv_div(LF_SUB * (int64_t)length * window_end, 100));
 }
 
-// A disc `diameter` px across centered `at` (half pixels) along the hand: a 16-sided polygon, as
-// round as a polygon this size can look (capsule ends use 8 sides, which shows at this size).
-static void prv_disc(const LfFrame *f, int32_t at, int32_t diameter, LfHandPart *out) {
-  static const int16_t k_cos[16] = {1000, 924, 707, 383, 0, -383, -707, -924,
-                                    -1000, -924, -707, -383, 0, 383, 707, 924};
-  out->count = 0;
-  for (int i = 0; i < 16; i++) {
-    const int32_t u = at + prv_div((int64_t)diameter * k_cos[i], 1000);           // r in half px
-    const int32_t v = prv_div((int64_t)diameter * k_cos[(i + 12) % 16], 1000);    // sin = cos(-90)
-    prv_add(out, prv_point(f, u, v));
-  }
+LfBlade lf_disc(LfPoint center, int16_t diameter) {
+  const int16_t r = diameter * LF_SUB / 2;
+  return (LfBlade){.pivot = center, .sin_v = 0, .cos_v = LF_TRIG_RATIO, .tail = -r, .tip = r, .radius = r,
+                   .reach = r, .needle = INT16_MAX, .paint = LF_PAINT_HAND};
 }
 
 void lf_second_build(LfSecondStyle style, LfPoint pivot, int32_t sin_v, int32_t cos_v, int16_t length,
                      LfHand *out) {
   out->count = 0;
-  out->halo_count = 0;
+  out->fill = LF_FILL_SOLID;
   if (style == LF_SECOND_OFF || (unsigned)style >= LF_SECOND_COUNT) {
     return;
   }
   const LfFrame f = {pivot, sin_v, cos_v, length};
-  LfSide side;
-  // The diamond takes the tip, so the needle stops inside it.
-  prv_outer_side(&f, style == LF_SECOND_DIAMOND ? &s_second_shaft_short : &s_second_shaft, 1000, &side);
-  LfHandPart *shaft = prv_part(out, LF_PAINT_HAND);
-  prv_full(&f, &side, shaft);
-  shaft->stroke = 2;              // a needle this narrow is drawn as a solid 2 px line
-  prv_halo(out, &f, &side);
+  LfBlade *shaft = &out->blades[out->count++];
+  *shaft = prv_blade(&f, &s_second_shaft, 1000);
   if (style == LF_SECOND_DIAMOND) {
-    prv_outer_side(&f, &s_second_diamond, 1000, &side);
-    prv_full(&f, &side, prv_part(out, LF_PAINT_HAND));
-    prv_halo(out, &f, &side);
+    shaft->tip = prv_u(&f, (LfAlong){760, 0});     // the diamond takes the tip
+    out->blades[out->count++] = prv_blade(&f, &s_second_diamond, 1000);
   } else if (style == LF_SECOND_CIRCLE) {
-    const int32_t at = prv_u2(&f, (LfAlong){LF_SECOND_DISC_AT, 0});
-    prv_disc(&f, at, LF_SECOND_DISC, prv_part(out, LF_PAINT_HAND));
-    if (out->halo_count < LF_HAND_MAX_HALOS) {
-      LfHandPart *halo = &out->halos[out->halo_count++];
-      prv_disc(&f, at, LF_SECOND_DISC, halo);
-      halo->fill = LF_PAINT_NONE;
-      halo->stroke = 0;
-    }
+    LfBlade disc = lf_disc(pivot, LF_SECOND_DISC);
+    const int16_t at = prv_u(&f, (LfAlong){LF_SECOND_DISC_AT, 0});
+    disc.sin_v = sin_v;
+    disc.cos_v = cos_v;
+    disc.tail += at;
+    disc.tip += at;
+    out->blades[out->count++] = disc;
   }
 }
 

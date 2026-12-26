@@ -64,7 +64,7 @@ static void test_complications(void) {
   c.badge[LF_SLOT_LEFT][0] = LF_ICON_QUIET_ZZ;
   c.badge[LF_SLOT_LEFT][1] = LF_ICON_BATTERY_2;
   // 10:09: nothing in the way.
-  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
   const LfOp *heart = find(LF_OP_ICON, LF_ICON_HEART), *left = find(LF_OP_TEXT, LF_SLOT_LEFT);
   EXPECT_EQ(heart != NULL && left != NULL, 1);
   if (heart && left) {
@@ -87,34 +87,34 @@ static void test_complications(void) {
   }
   // Rough weather fills dark, and fair weather light, on a dark dial too.
   c.rough_weather = true;
-  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
   EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_BLACK);
-  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true}, &c);
   EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_BLACK);
   c.rough_weather = false;
-  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 0, true}, &c);
   EXPECT_EQ(fill(find(LF_OP_ICON, LF_ICON_SUN)), LF_ARGB_WHITE);
   // Without a text the icons take the slot's own place; with nothing lit it is empty.
   c.text[LF_SLOT_LEFT][0] = '\0';
   c.icon[LF_SLOT_LEFT] = LF_ICON_NONE;
-  draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
   zz = find(LF_OP_ICON, LF_ICON_QUIET_ZZ);
   EXPECT_EQ(zz != NULL, 1);
   if (zz) {
     EXPECT_NEAR(at(zz).y + 6, 130, 1);
   }
   c.badge[LF_SLOT_LEFT][0] = c.badge[LF_SLOT_LEFT][1] = LF_ICON_NONE;
-  draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+  draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
   EXPECT_EQ(find(LF_OP_ICON, LF_ICON_QUIET_ZZ) == NULL && find(LF_OP_TEXT, LF_SLOT_LEFT) == NULL, 1);
   // 12:00: the hands over the top slot. "72" and its weather icon step aside together.
-  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true}, &c);
   EXPECT_EQ(c.offset[LF_SLOT_TOP] != 0, 1);
   EXPECT_EQ(c.badge_offset[LF_SLOT_TOP], 0);
   // A long top text stays put; its weather icon moves on its own.
   snprintf(c.text[LF_SLOT_TOP], LF_COMP_TEXT, "-10.5C");
   c.size[LF_SLOT_TOP] = (LfPoint){40, 22};
   c.offset[LF_SLOT_TOP] = 0;
-  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true, true}, &c);
+  draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){12, 0, 0, true}, &c);
   EXPECT_EQ(c.offset[LF_SLOT_TOP], 0);
   EXPECT_EQ(c.badge_offset[LF_SLOT_TOP] != 0, 1);
 }
@@ -126,7 +126,7 @@ static void test_complications(void) {
 static void test_track(void) {
   LfSettings s;
   lf_settings_defaults(&s);
-  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true});
   EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES);
   int heavy = 0;
   for (int i = 0; i < s_list.op_count; i++) {
@@ -154,7 +154,7 @@ static void test_track(void) {
   EXPECT_EQ(six_more[1].y, six[1].y);
   EXPECT_EQ(six_more[1].x, six[1].x - 1);
   s.numerals = false;
-  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true});
+  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true});
   EXPECT_EQ(s_list.points[s_list.ops[1].first + 1].y, 8);
 }
 
@@ -165,9 +165,9 @@ static void test_missing_ticks(void) {
   static LfComplications c;
   for (int gone = 0; gone <= 5; gone++) {
     c = (LfComplications){.missing_ticks = (uint8_t)gone};
-    draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+    draw_with(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
     EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES - gone);
-    draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true, true}, &c);
+    draw_with(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, true}, &c);
     EXPECT_EQ(count_kind(LF_OP_LINE), 60 - gone);
   }
 }
@@ -200,7 +200,7 @@ static void test_battery_icon(void) {
 static void test_default_rect(void) {
   LfSettings s;
   lf_settings_defaults(&s);
-  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 30, true, true});
+  draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 30, true});
   // The dial first, the whole screen in the dial color.
   EXPECT_EQ(s_list.ops[0].kind, LF_OP_RECT);
   EXPECT_EQ(s_list.ops[0].color, LF_ARGB_WHITE);
@@ -210,10 +210,10 @@ static void test_default_rect(void) {
   EXPECT_EQ(count_kind(LF_OP_DIGIT), 15);
   // The pin last: contrast ring, then the filled disc.
   const LfOp *last = &s_list.ops[s_list.op_count - 1];
-  EXPECT_EQ(last->kind, LF_OP_CIRCLE);
-  EXPECT_EQ(last->value, 6);
+  EXPECT_EQ(last->kind, LF_OP_BLADE);
+  EXPECT_EQ(s_list.blades[last->value].radius, 13 * LF_SUB / 2);
   EXPECT_EQ(last->color, LF_ARGB_BLACK);
-  EXPECT_EQ(count_kind(LF_OP_CIRCLE), 2);
+  EXPECT_EQ(count_kind(LF_OP_BLADE), 4 + 2);          // stems and bodies, ring and pin
   // Every digit sits on screen.
   for (int i = 0; i < s_list.op_count; i++) {
     if (s_list.ops[i].kind == LF_OP_DIGIT) {
@@ -230,9 +230,28 @@ static void test_open_pin(void) {
   for (int open_pin = 0; open_pin < 2; open_pin++) {
     for (int connected = 0; connected < 2; connected++) {
       s.open_pin = (uint8_t)open_pin;
-      draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, connected != 0, true});
-      EXPECT_EQ(count_kind(LF_OP_CIRCLE), open_pin == connected ? 3 : 2);
+      draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, connected != 0});
+      EXPECT_EQ(count_kind(LF_OP_BLADE), 4 + (open_pin == connected ? 3 : 2));
     }
+  }
+}
+
+// Paddle stems are black on a light dial and white on a dark one, whatever the hands' colors.
+static void test_stem_color(void) {
+  LfSettings s;
+  lf_settings_defaults(&s);
+  for (int theme = 0; theme < LF_THEME_COUNT; theme++) {
+    s.colors[theme][LF_EL_HOUR] = s.colors[theme][LF_EL_MINUTE] = 0xF0;
+    draw(&k_rect, &s, (LfThemeId)theme, (LfFaceState){10, 9, 0, true});
+    int stems = 0;
+    for (int i = 0; i < s_list.op_count; i++) {
+      const LfOp *op = &s_list.ops[i];
+      if (op->kind == LF_OP_BLADE && s_list.blades[op->value].paint == LF_PAINT_STEM) {
+        EXPECT_EQ(op->color, theme == LF_THEME_DARK ? LF_ARGB_WHITE : LF_ARGB_BLACK);
+        stems++;
+      }
+    }
+    EXPECT_EQ(stems, 2);
   }
 }
 
@@ -244,19 +263,20 @@ static void test_round_busiest(void) {
   s.seconds = LF_SECOND_CIRCLE;
   s.hour_fill = LF_FILL_LUME;
   s.minute_fill = LF_FILL_HOLLOW;
-  draw(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false, true});
+  draw(&k_rect, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false});
   EXPECT_EQ(s_list.op_count < LF_FACE_MAX_OPS, 1);
   EXPECT_EQ(s_list.point_count < LF_FACE_MAX_POINTS, 1);
-  draw(&k_round, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false, true});
+  draw(&k_round, &s, LF_THEME_DARK, (LfFaceState){10, 9, 37, false});
   EXPECT_EQ(count_kind(LF_OP_LINE), 60);                  // 48 ticks and 12 markers
-  EXPECT_EQ(count_kind(LF_OP_CIRCLE), 3);                 // pin ring, pin, open center
+  EXPECT_EQ(count_kind(LF_OP_BLADE), 6 + 3);              // hands; pin ring, pin, open center
+  EXPECT_EQ(count_kind(LF_OP_HALO), 6);
   EXPECT_EQ(s_list.op_count < LF_FACE_MAX_OPS, 1);
   EXPECT_EQ(s_list.point_count < LF_FACE_MAX_POINTS, 1);
   // With a second hand the pin takes its color; the open center is the dial's.
   const LfOp *last = &s_list.ops[s_list.op_count - 1];
   EXPECT_EQ(last->color, LF_ARGB_BLACK);                  // Dark dial
   EXPECT_EQ(s_list.ops[s_list.op_count - 2].color, LF_ARGB_RED);
-  EXPECT_EQ(count_kind(LF_OP_OUTLINE) > 0, 1);            // halos and soft edges
+  EXPECT_EQ(s_list.blade_count <= LF_FACE_MAX_BLADES, 1);
 }
 
 static void test_options(void) {
@@ -264,15 +284,14 @@ static void test_options(void) {
   lf_settings_defaults(&s);
   s.numerals = 0;
   s.quiet_icon = 0;
-  draw(&k_round, &s, LF_THEME_NIGHT, (LfFaceState){3, 0, 0, true, false});
+  draw(&k_round, &s, LF_THEME_NIGHT, (LfFaceState){3, 0, 0, true});
   EXPECT_EQ(count_kind(LF_OP_DIGIT), 0);
-  EXPECT_EQ(count_kind(LF_OP_CIRCLE), 2);                  // pin ring and pin
-  EXPECT_EQ(count_kind(LF_OP_OUTLINE), 0);                 // no halo; no soft edges without AA
+  EXPECT_EQ(count_kind(LF_OP_HALO), 0);
   // A color override shows in its own theme only.
   s.colors[LF_THEME_NIGHT][LF_EL_DIAL] = 0xF0;
-  draw(&k_round, &s, LF_THEME_NIGHT, (LfFaceState){3, 0, 0, true, false});
+  draw(&k_round, &s, LF_THEME_NIGHT, (LfFaceState){3, 0, 0, true});
   EXPECT_EQ(s_list.ops[0].color, 0xF0);
-  draw(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){3, 0, 0, true, false});
+  draw(&k_round, &s, LF_THEME_LIGHT, (LfFaceState){3, 0, 0, true});
   EXPECT_EQ(s_list.ops[0].color, LF_ARGB_WHITE);
 }
 
@@ -282,6 +301,7 @@ int main(void) {
   }
   test_default_rect();
   test_open_pin();
+  test_stem_color();
   test_round_busiest();
   test_options();
   test_complications();

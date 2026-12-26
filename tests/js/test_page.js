@@ -28,7 +28,7 @@ page.load().then(function (preview) {
   expectEqual(at(rect, 100, 170), 0xFF, 'white dial');
   expectEqual(at(rect, 100, 114), 0xC0, 'black pin at the center');
   var list = preview.displayList(defaults, {platform: 'emery', theme: 'light'});
-  expectEqual(list.ops.filter(function (o) { return o.kind === 5; }).length, 15, 'digits of 1-12');
+  expectEqual(list.ops.filter(function (o) { return o.kind === 4; }).length, 15, 'digits of 1-12');
 
   var round = preview.render(settings.encode({themeMode: 'dark', seconds: 'circle'}),
                              {platform: 'gabbro', theme: 'dark', hour: 10, minute: 9, second: 30});
@@ -44,10 +44,10 @@ page.load().then(function (preview) {
     return preview.displayList(settings.encode(s), o).ops;
   };
   var count = function (list, kind) { return list.filter(function (o) { return o.kind === kind; }).length; };
-  expectEqual(count(ops({}, {}), 6), 4, 'texts: temperature, weekday, day, steps');
-  expectEqual(count(ops({dateStacked: false}, {}), 6), 3, 'texts with the date on one line');
-  expectEqual(count(ops({}, {}), 7), 1, 'icons: the weather');
-  expectEqual(count(ops({}, {battery: 15, quiet: true}), 7), 3, 'icons: weather, Quiet Time, battery');
+  expectEqual(count(ops({}, {}), 5), 4, 'texts: temperature, weekday, day, steps');
+  expectEqual(count(ops({dateStacked: false}, {}), 5), 3, 'texts with the date on one line');
+  expectEqual(count(ops({}, {}), 6), 1, 'icons: the weather');
+  expectEqual(count(ops({}, {battery: 15, quiet: true}), 6), 3, 'icons: weather, Quiet Time, battery');
   expectEqual(count(ops({}, {}), 1) - count(ops({batteryStyle: 'ticks'}, {battery: 5}), 1), 5, 'ticks gone');
 
   // Every font has digits at every size, and each digit's bitmap is the size of its box.

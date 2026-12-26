@@ -65,13 +65,12 @@ int lf_preview_icon_pixel(int icon, int x, int y) { return lf_icon_pixel(lf_icon
 
 // Draws the face; returns the number of operations, or -1 if the settings bytes are not valid.
 int lf_preview_draw(int w, int h, int round, int theme, int font_count, int hour, int minute,
-                    int second, int connected, int antialias) {
+                    int second, int connected) {
   if (!lf_settings_decode(s_settings_bytes, LF_SETTINGS_SIZE, font_count, &s_settings)) {
     return -1;
   }
   const LfScreen screen = {(int16_t)w, (int16_t)h, round != 0, lf_js_sin, lf_js_cos};
-  const LfFaceState state = {(uint8_t)hour, (uint8_t)minute, (uint8_t)second, connected != 0,
-                             antialias != 0};
+  const LfFaceState state = {(uint8_t)hour, (uint8_t)minute, (uint8_t)second, connected != 0};
   lf_face_layout(&screen, &s_settings, s_digits, &s_layout);
   lf_face_place_complications(&screen, &s_settings, &s_layout, hour, minute, &s_comps);
   lf_face_draw(&screen, &s_settings, (LfThemeId)theme, s_digits, &s_layout, &state, &s_comps, &s_list);
@@ -80,6 +79,12 @@ int lf_preview_draw(int w, int h, int round, int theme, int font_count, int hour
 
 LfOp *lf_preview_ops(void) { return s_list.ops; }
 LfPoint *lf_preview_points(void) { return s_list.points; }
+// Pixel (x, y) with an LF_OP_BLADE's or LF_OP_HALO's blade drawn over it.
+int lf_preview_shade(int index, int halo, int x, int y, int edges, int color, int inside, int under) {
+  const LfBlade *b = &s_list.blades[index];
+  return halo ? lf_blade_halo(b, x, y, (LfEdges)edges, (uint8_t)color, (uint8_t)under)
+              : lf_blade_shade(b, x, y, (LfEdges)edges, (uint8_t)color, (uint8_t)inside, (uint8_t)under);
+}
 int lf_preview_op_size(void) { return (int)sizeof(LfOp); }
 
 void *memcpy(void *dst, const void *src, size_t n) {

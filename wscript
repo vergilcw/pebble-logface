@@ -37,7 +37,7 @@ def build(ctx):
         # Preview switches: each LF_* variable set in the environment overrides the watch's saved
         # setting of the same name in this build (see the top of src/c/main.c), so emulator
         # screenshots can show any look. A normal build defines none of them.
-        for key in ('LF_FONT', 'LF_ROUND_SIZE', 'LF_THEME', 'LF_ANTIALIAS', 'LF_HANDS', 'LF_HOUR_FILL',
+        for key in ('LF_FONT', 'LF_ROUND_SIZE', 'LF_THEME', 'LF_EDGES', 'LF_HANDS', 'LF_HOUR_FILL',
                     'LF_MINUTE_FILL', 'LF_HAND_WIDTH', 'LF_HALO', 'LF_SECONDS', 'LF_WINDOW_FROM',
                     'LF_WINDOW_TO', 'LF_VIBE_DISCONNECT', 'LF_VIBE_HOURLY', 'LF_VIBE_FROM', 'LF_VIBE_TO',
                     'LF_QUIET_ICON', 'LF_SHOW_QUIET', 'LF_SHOW_DISCONNECTED', 'LF_COMP_SAMPLE',

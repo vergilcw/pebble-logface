@@ -19,8 +19,6 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 
 ## To do (not yet in a milestone)
 - **Dark in real sun (T6):** check on a real watch that the Dark look comes on only in full sun and not in a brightly lit room (the Health service's brightest ambient level), and tune the default of 5 minutes if needed.
-- **Paddle stems (D12):** the stems of the Paddle hands take their color from the dial, not from the rest of the hand: black on a light dial, white on a dark one. Make them thinner as well.
 - **Numerals along an inscribed shape:** align the numerals to a circle or rectangle inscribed in the dial, instead of placing each on its own.
 - **Weather icon under the temperature's visual center:** the degree sign is small and high, so an icon centered on the whole text looks off to the right.
 - **Pebble app favorites (C10):** let slots follow the readings ranked in the Pebble app (ADR 0007).
-- **Anti-aliasing of the hands:** the SDK smooths strokes only, so hands are aliased fills with a 1 px anti-aliased edge stroke. Without anti-aliasing (`LF_ANTIALIAS=0`) the edges are crisp and stepped, but 2 px hollow frames break up and would need to be thicker. Decide by looking at both on a real watch once builds can be installed on one; [pebble-fctx](https://unpkg.com/pebble-fctx@1.6.5/README.md) (anti-aliased fills, at the cost of an 8-bit frame buffer) is the alternative if neither looks right.

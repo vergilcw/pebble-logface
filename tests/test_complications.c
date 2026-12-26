@@ -2,14 +2,13 @@
 #include "../src/c/core/complications.h"
 #include "test_util.h"
 
-// A rectangle as a hand outline.
-static LfHandPart bar(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
-  LfHandPart p = {.count = 4, .fill = LF_PAINT_NONE, .stroke = 0};
-  p.points[0] = (LfPoint){x0, y0};
-  p.points[1] = (LfPoint){x1, y0};
-  p.points[2] = (LfPoint){x1, y1};
-  p.points[3] = (LfPoint){x0, y1};
-  return p;
+// The rectangle x0..x1, y0..y1 (not its last column and row) as a blade pointing up.
+static LfBlade bar(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
+  const int16_t half = (int16_t)((x1 - x0) / 2);
+  LfBlade b = {.pivot = {(int16_t)(x0 + half), y1}, .cos_v = LF_TRIG_RATIO, .tail = 1, .edge_count = 1,
+               .tip = (int16_t)((y1 - y0) * LF_SUB), .reach = (int16_t)(half * LF_SUB), .needle = INT16_MAX};
+  b.edges[0] = (LfBladeEdge){0, (int16_t)(half * LF_SUB), 0, -4096};
+  return b;
 }
 
 static void test_which_slots_move(void) {
@@ -34,27 +33,27 @@ static void test_homes(void) {
 
 static void test_cover(void) {
   const LfRect box = {0, 0, 20, 10};
-  const LfHandPart half = bar(-5, -5, 10, 20);  // pixel centres x 0..9 of 0..19 inside
+  const LfBlade half = bar(-11, -5, 9, 20);  // pixel centres x 0..9 of 0..19 inside
   EXPECT_EQ(lf_box_cover(box, &half, 1), 500);
   EXPECT_EQ(lf_box_cover(box, &half, 0), 0);
-  const LfHandPart away = bar(40, 40, 60, 60);
+  const LfBlade away = bar(40, 40, 60, 60);
   EXPECT_EQ(lf_box_cover(box, &away, 1), 0);
 }
 
 static void test_avoidance(void) {
   const LfRect home = {120, 105, 40, 18};   // the right slot's text, y 105..122
   // No hands near: home.
-  const LfHandPart far = bar(0, 0, 10, 10);
+  const LfBlade far = bar(0, 0, 10, 10);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &far, 1, 0), 0);
   // A hand's corner grazing the box's corner: little enough to stay.
-  const LfHandPart graze = bar(157, 120, 200, 140);
+  const LfBlade graze = bar(157, 120, 200, 140);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &graze, 1, 0), 0);
   // A hand along the box's bottom row (the margin under the letters): it moves, keeping a gap.
-  const LfHandPart edge = bar(100, 122, 200, 140);
+  const LfBlade edge = bar(100, 122, 200, 140);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &edge, 1, 0), -2);
   // A hand across the lower half: the box moves up (also the way the hands are leaving), a
   // little, and ends clear.
-  const LfHandPart lower = bar(100, 114, 200, 126);
+  const LfBlade lower = bar(100, 114, 200, 126);
   const int16_t up = lf_slot_offset(LF_SLOT_RIGHT, home, &lower, 1, 0);
   EXPECT_EQ(up < 0 && up >= -LF_SLOT_MAX_OFFSET, 1);
   const LfRect moved = {home.x, (int16_t)(home.y + up), home.w, home.h};
@@ -63,23 +62,23 @@ static void test_avoidance(void) {
   const LfRect closer = {home.x, (int16_t)(home.y + up + 2), home.w, home.h};
   EXPECT_EQ(lf_box_cover(closer, &lower, 1) > LF_SLOT_COVER_PERMILLE, 1);
   // A hand across the upper half: it moves down instead.
-  const LfHandPart upper = bar(100, 100, 200, 112);
+  const LfBlade upper = bar(100, 100, 200, 112);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &upper, 1, 0) > 0, 1);
   // A hand right through the middle, either way as near: up, away from where the hands go next.
-  const LfHandPart middle = bar(100, 111, 200, 117);
+  const LfBlade middle = bar(100, 111, 200, 117);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &middle, 1, 0) < 0, 1);
   // Next minute, the hand a little lower but still on home: the box stays where it went.
-  const LfHandPart lower2 = bar(100, 116, 200, 128);
+  const LfBlade lower2 = bar(100, 116, 200, 128);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &lower2, 1, up), up);
   // Home clear again: back home.
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &far, 1, up), 0);
   // A hand covering everything within reach: no pointless move.
-  const LfHandPart wide = bar(100, 60, 200, 170);
+  const LfBlade wide = bar(100, 60, 200, 170);
   EXPECT_EQ(lf_slot_offset(LF_SLOT_RIGHT, home, &wide, 1, 0), 0);
   // The top slot slides sideways, far enough to clear a hand through the middle of four
   // characters (about 32 px).
   const LfRect top = {84, 40, 32, 18};
-  const LfHandPart vertical = bar(96, 0, 104, 114);
+  const LfBlade vertical = bar(96, 0, 104, 114);
   const int16_t side = lf_slot_offset(LF_SLOT_TOP, top, &vertical, 1, 0);
   EXPECT_EQ(side != 0 && side >= -LF_SLOT_MAX_OFFSET_TOP && side <= LF_SLOT_MAX_OFFSET_TOP, 1);
   const LfRect beside = {(int16_t)(top.x + side), top.y, top.w, top.h};
@@ -94,7 +93,7 @@ static void test_sweep(void) {
   int16_t offset = 0;
   int jumps = 0, flips = 0;
   for (int16_t x = 60; x <= 140; x++) {
-    const LfHandPart hand = bar(x, 0, (int16_t)(x + 10), 114);
+    const LfBlade hand = bar(x, 0, (int16_t)(x + 10), 114);
     const int16_t next = lf_slot_offset(LF_SLOT_TOP, top, &hand, 1, offset);
     const LfRect at = {(int16_t)(top.x + next), top.y, top.w, top.h};
     EXPECT_EQ(lf_box_cover(at, &hand, 1) <= LF_SLOT_COVER_PERMILLE, 1);

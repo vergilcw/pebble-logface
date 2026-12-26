@@ -1,7 +1,6 @@
 #include "face.h"
 #include "clock_math.h"
 
-#define LF_HALO_WIDTH 3     // centred on the hand's edge: about a pixel shows outside it
 #define LF_HAND_GAP 3       // pixels between the minute hand's tip and the numerals
 #define LF_PIN_RADIUS 6
 
@@ -152,22 +151,30 @@ static void prv_line(LfBuild *b, uint8_t color, uint8_t width, LfPoint from, LfP
   }
 }
 
-static void prv_circle(LfBuild *b, uint8_t color, LfPoint center, int16_t radius) {
-  LfOp *op = prv_op(b, LF_OP_CIRCLE, color, 0, 1);
+// Keeps a blade in the list; returns its index, or -1 without room.
+static int prv_keep(LfBuild *b, const LfBlade *blade) {
+  LfDisplayList *l = b->list;
+  if (l->blade_count >= LF_FACE_MAX_BLADES) {
+    return -1;
+  }
+  l->blades[l->blade_count] = *blade;
+  return l->blade_count++;
+}
+
+static void prv_blade_op(LfBuild *b, LfOpKind kind, int index, uint8_t color, uint8_t inside) {
+  LfOp *op = index < 0 ? 0 : prv_op(b, kind, color, b->settings->edges, 3);
   if (op) {
-    prv_points(b, op)[0] = center;
-    op->value = radius;
+    const LfRect r = lf_blade_bounds(&b->list->blades[index], kind == LF_OP_HALO ? LF_HALO_PX : 0);
+    op->value = (int16_t)index;
+    prv_points(b, op)[0] = (LfPoint){r.x, r.y};
+    prv_points(b, op)[1] = (LfPoint){r.w, r.h};
+    prv_points(b, op)[2] = (LfPoint){inside, 0};
   }
 }
 
-// A polygon (fill) or its closed outline (stroke): the points are stored once per op.
-static void prv_shape(LfBuild *b, LfOpKind kind, uint8_t color, uint8_t width, const LfHandPart *part) {
-  LfOp *op = prv_op(b, kind, color, width, part->count);
-  if (op) {
-    for (int j = 0; j < part->count; j++) {
-      prv_points(b, op)[j] = part->points[j];
-    }
-  }
+static void prv_circle(LfBuild *b, uint8_t color, LfPoint center, int16_t radius) {
+  const LfBlade disc = lf_disc(center, 2 * radius + 1);
+  prv_blade_op(b, LF_OP_BLADE, prv_keep(b, &disc), color, 0);
 }
 
 // Point `depth` pixels in from a rectangular screen's edge along a clock direction; the same
@@ -400,12 +407,11 @@ void lf_face_place_complications(const LfScreen *screen, const LfSettings *setti
   static LfHand hands[2];
   prv_build_hand(screen, settings, layout, LF_HAND_HOUR, lf_hour_angle(hour, minute), &hands[0]);
   prv_build_hand(screen, settings, layout, LF_HAND_MINUTE, lf_minute_angle(minute, 0), &hands[1]);
-  // The hands' outer outlines, hour then minute.
-  static LfHandPart outlines[2 * LF_HAND_MAX_HALOS];
+  static LfBlade blades[2 * LF_HAND_MAX_BLADES];
   int count = 0;
   for (int h = 0; h < 2; h++) {
-    for (int i = 0; i < hands[h].halo_count; i++) {
-      outlines[count++] = hands[h].halos[i];
+    for (int i = 0; i < hands[h].count; i++) {
+      blades[count++] = hands[h].blades[i];
     }
   }
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
@@ -416,10 +422,10 @@ void lf_face_place_complications(const LfScreen *screen, const LfSettings *setti
     if (line.w && lf_slot_moves((LfSlot)slot, chars)) {
       // Text and icons move together.
       const LfRect unit = badges.x ? prv_union(line, prv_badge_box(line, badges)) : line;
-      offset = lf_slot_offset((LfSlot)slot, unit, outlines, count, comps->offset[slot]);
+      offset = lf_slot_offset((LfSlot)slot, unit, blades, count, comps->offset[slot]);
     } else if (badges.x && slot != LF_SLOT_BOTTOM) {
       // The text stays put (or there is none): the small icons move on their own to stay visible.
-      badge_offset = lf_slot_offset((LfSlot)slot, prv_badge_box(line, badges), outlines, count,
+      badge_offset = lf_slot_offset((LfSlot)slot, prv_badge_box(line, badges), blades, count,
                                     comps->badge_offset[slot]);
     }
     comps->offset[slot] = offset;
@@ -500,23 +506,20 @@ static int16_t prv_reach(const LfBuild *b, const LfFaceLayout *layout, int32_t s
   return lf_rect_hand_reach(layout->clear_hw, layout->clear_hh, s, c);
 }
 
-// A hand's parts: the halo first (the hand covers its inner half, leaving a narrow contrast line
-// outside), then each part filled, with a soft edge stroke where strokes are anti-aliased.
-static void prv_parts(LfBuild *b, const LfHand *hand, uint8_t color, uint8_t interior, bool antialias) {
-  if (b->settings->halo) {
-    const uint8_t contrast = prv_color(b, LF_EL_CONTRAST);
-    for (int i = 0; i < hand->halo_count; i++) {
-      prv_shape(b, LF_OP_OUTLINE, contrast, LF_HALO_WIDTH, &hand->halos[i]);
+// A hand's blades: their halos first, so that none crosses the hand, then the blades. The stem is
+// black on a light dial and white on a dark one, whatever the hand's color.
+static void prv_blades(LfBuild *b, const LfHand *hand, uint8_t color, uint8_t interior) {
+  int index[LF_HAND_MAX_BLADES];
+  for (int i = 0; i < hand->count; i++) {
+    index[i] = prv_keep(b, &hand->blades[i]);
+    if (b->settings->halo) {
+      prv_blade_op(b, LF_OP_HALO, index[i], prv_color(b, LF_EL_CONTRAST), 0);
     }
   }
+  const uint8_t stem = prv_brightness(prv_color(b, LF_EL_DIAL)) > 9 ? LF_ARGB_BLACK : LF_ARGB_WHITE;
   for (int i = 0; i < hand->count; i++) {
-    const LfHandPart *part = &hand->parts[i];
-    const uint8_t paint = part->fill == LF_PAINT_LUME ? interior : color;
-    prv_shape(b, LF_OP_POLYGON, paint, 0, part);
-    // Without anti-aliasing the stroke would only leave stray pixels along the edge.
-    if (part->stroke && antialias) {
-      prv_shape(b, LF_OP_OUTLINE, paint, part->stroke, part);
-    }
+    prv_blade_op(b, LF_OP_BLADE, index[i], hand->blades[i].paint == LF_PAINT_STEM ? stem : color,
+                 hand->fill == LF_FILL_LUME ? interior : 0);
   }
 }
 
@@ -533,23 +536,22 @@ static void prv_build_hand(const LfScreen *screen, const LfSettings *st, const L
                        st->window_from, st->window_to, prv_center(screen), s, c, length, hand);
 }
 
-static void prv_hand(LfBuild *b, const LfFaceLayout *layout, LfHandKind kind, int32_t angle,
-                     bool antialias) {
-  static LfHand hand;   // large: kept off the small watch stack
+static void prv_hand(LfBuild *b, const LfFaceLayout *layout, LfHandKind kind, int32_t angle) {
+  static LfHand hand;   // kept off the small watch stack
   const bool hour = kind == LF_HAND_HOUR;
   prv_build_hand(b->screen, b->settings, layout, kind, angle, &hand);
-  prv_parts(b, &hand, prv_color(b, hour ? LF_EL_HOUR : LF_EL_MINUTE),
-            prv_color(b, hour ? LF_EL_HOUR_INTERIOR : LF_EL_MINUTE_INTERIOR), antialias);
+  prv_blades(b, &hand, prv_color(b, hour ? LF_EL_HOUR : LF_EL_MINUTE),
+             prv_color(b, hour ? LF_EL_HOUR_INTERIOR : LF_EL_MINUTE_INTERIOR));
 }
 
-static void prv_second(LfBuild *b, const LfFaceLayout *layout, int second, bool antialias) {
+static void prv_second(LfBuild *b, const LfFaceLayout *layout, int second) {
   static LfHand hand;
   const int32_t angle = LF_ANGLE_MAX * second / 60;
   const int32_t s = b->screen->sin_fn(angle), c = b->screen->cos_fn(angle);
   lf_second_build((LfSecondStyle)b->settings->seconds, prv_center(b->screen), s, c,
                   prv_reach(b, layout, s, c), &hand);
   const uint8_t color = prv_color(b, LF_EL_SECOND);
-  prv_parts(b, &hand, color, color, antialias);
+  prv_blades(b, &hand, color, color);
 }
 
 // Center pin: a fixed disc the hands run into, ringed in the contrast color. It is filled while
@@ -570,6 +572,7 @@ void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId 
                   const LfComplications *comps, LfDisplayList *out) {
   out->op_count = 0;
   out->point_count = 0;
+  out->blade_count = 0;
   LfBuild b = {screen, settings, theme, out};
 
   prv_rect(&b, prv_color(&b, LF_EL_DIAL), (LfPoint){0, 0}, (LfPoint){screen->w, screen->h});
@@ -580,10 +583,10 @@ void lf_face_draw(const LfScreen *screen, const LfSettings *settings, LfThemeId 
   if (comps) {
     prv_complications(&b, layout, comps);
   }
-  prv_hand(&b, layout, LF_HAND_HOUR, lf_hour_angle(state->hour, state->minute), state->antialias);
-  prv_hand(&b, layout, LF_HAND_MINUTE, lf_minute_angle(state->minute, 0), state->antialias);
+  prv_hand(&b, layout, LF_HAND_HOUR, lf_hour_angle(state->hour, state->minute));
+  prv_hand(&b, layout, LF_HAND_MINUTE, lf_minute_angle(state->minute, 0));
   if (settings->seconds) {
-    prv_second(&b, layout, state->second, state->antialias);
+    prv_second(&b, layout, state->second);
   }
   prv_pin(&b, state->connected);
 }
