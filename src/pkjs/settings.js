@@ -2,7 +2,7 @@
 // version-2 bytes for the watch (src/c/core/settings.h has the layout; the two must agree, and
 // tests/fixtures/settings_v2.json pins them together).
 
-var VERSION = '0.4.0';   // as in package.json (tests/js/test_settings.js)
+var VERSION = '0.4.1';   // as in package.json (tests/js/test_settings.js)
 
 var THEME_MODES = ['auto', 'light', 'dark', 'night'];
 var SHAPES = ['standard', 'paddle', 'sword', 'baton', 'alpha', 'dauphine', 'pencil'];

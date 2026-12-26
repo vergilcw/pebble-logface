@@ -25,6 +25,7 @@ Analog Pebble watch face for **Pebble Time 2 (`emery`)** and **Pebble Round 2 (`
 - Keep geometry, layout and theme resolution in pure functions under `src/c/core/` with no Pebble UI calls, so they can be unit-tested on the host.
 - Redraw at most once per minute unless the second hand is enabled.
 - Colors only from the 64-color palette; always provide a black-and-white fallback via `PBL_IF_COLOR_ELSE`.
+- Versions: raise the last number for each build that goes to a watch (0.4.1, 0.4.2), and the middle one only for a milestone. Stay below 1.0 until the maintainer approves a 1.0 release. The version stands in `package.json` and `src/pkjs/settings.js`.
 - Every PR: builds for both platforms, updates screenshots if the look changed, references a requirement ID or issue.
 
 ## Privacy
