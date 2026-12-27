@@ -9,7 +9,7 @@ static void test_night_theme_is_black_on_white(void) {
     EXPECT_EQ(c == LF_ARGB_BLACK || c == LF_ARGB_WHITE, 1);     // no color at all
   }
   EXPECT_EQ(lf_theme_color(LF_THEME_DARK, LF_EL_DIAL), LF_ARGB_BLACK);
-  EXPECT_EQ(lf_theme_color(LF_THEME_LIGHT, LF_EL_MINUTE), LF_ARGB_COBALT_BLUE);
+  EXPECT_EQ(lf_theme_color(LF_THEME_LIGHT, LF_EL_MINUTE), LF_ARGB_DUKE_BLUE);
 }
 
 static void test_sun_hysteresis(void) {

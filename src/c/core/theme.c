@@ -2,7 +2,7 @@
 #include "theme.h"
 
 static const uint8_t s_themes[LF_THEME_COUNT][LF_EL_COUNT] = {
-  // Light: white dial, black numerals and hour hand, cobalt minute hand, pale lume.
+  // Light: white dial, black numerals and hour hand, deep blue minute hand, pale lume.
   [LF_THEME_LIGHT] = {
     [LF_EL_DIAL] = LF_ARGB_WHITE,
     [LF_EL_NUMERALS] = LF_ARGB_BLACK,
@@ -10,11 +10,11 @@ static const uint8_t s_themes[LF_THEME_COUNT][LF_EL_COUNT] = {
     [LF_EL_TICKS] = LF_ARGB_BLACK,
     [LF_EL_HOUR] = LF_ARGB_BLACK,
     [LF_EL_HOUR_INTERIOR] = LF_ARGB_PASTEL_YELLOW,
-    [LF_EL_MINUTE] = LF_ARGB_COBALT_BLUE,
+    [LF_EL_MINUTE] = LF_ARGB_DUKE_BLUE,
     [LF_EL_MINUTE_INTERIOR] = LF_ARGB_PASTEL_YELLOW,
     [LF_EL_SECOND] = LF_ARGB_DARK_CANDY_APPLE_RED,
     [LF_EL_PIN] = LF_ARGB_BLACK,
-    [LF_EL_QUIET] = LF_ARGB_DARK_GRAY,
+    [LF_EL_QUIET] = LF_ARGB_BLACK,
     [LF_EL_CONTRAST] = LF_ARGB_WHITE,
   },
   // Dark: black dial with white numerals and hands, for full sun.
@@ -25,7 +25,7 @@ static const uint8_t s_themes[LF_THEME_COUNT][LF_EL_COUNT] = {
     [LF_EL_TICKS] = LF_ARGB_LIGHT_GRAY,
     [LF_EL_HOUR] = LF_ARGB_WHITE,
     [LF_EL_HOUR_INTERIOR] = LF_ARGB_PASTEL_YELLOW,
-    [LF_EL_MINUTE] = LF_ARGB_PICTON_BLUE,
+    [LF_EL_MINUTE] = LF_ARGB_VERY_LIGHT_BLUE,
     [LF_EL_MINUTE_INTERIOR] = LF_ARGB_PASTEL_YELLOW,
     [LF_EL_SECOND] = LF_ARGB_RED,
     [LF_EL_PIN] = LF_ARGB_WHITE,

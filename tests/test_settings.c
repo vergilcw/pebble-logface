@@ -46,7 +46,7 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_MINUTE), 219);
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_LIGHT, LF_EL_DIAL), LF_ARGB_WHITE);
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_DARK, LF_EL_DIAL), LF_ARGB_COBALT_BLUE);
-  EXPECT_EQ(lf_settings_color(&s, LF_THEME_DARK, LF_EL_MINUTE), LF_ARGB_PICTON_BLUE);
+  EXPECT_EQ(lf_settings_color(&s, LF_THEME_DARK, LF_EL_MINUTE), LF_ARGB_VERY_LIGHT_BLUE);
   EXPECT_EQ(lf_settings_color(&s, LF_THEME_NIGHT, LF_EL_HOUR), LF_ARGB_BLACK);
   uint8_t out[LF_SETTINGS_SIZE];
   EXPECT_EQ(lf_settings_encode(&s, out), LF_SETTINGS_SIZE);
@@ -59,11 +59,11 @@ static void test_defaults_round_trip(void) {
   LfSettings d, back;
   lf_settings_defaults(&d);
   EXPECT_EQ(d.theme_mode, LF_THEME_MODE_AUTO);
-  EXPECT_EQ(d.hand_shape, LF_SHAPE_PADDLE);
+  EXPECT_EQ(d.hand_shape, LF_SHAPE_STANDARD);
   uint8_t bytes[LF_SETTINGS_SIZE];
   lf_settings_encode(&d, bytes);
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &back), true);
-  EXPECT_EQ(back.hour_fill, LF_FILL_HOLLOW);
+  EXPECT_EQ(back.hour_fill, LF_FILL_SOLID);
   EXPECT_EQ(back.window_to, LF_WINDOW_END);
 }
 
@@ -76,9 +76,9 @@ static void test_rejects_and_repairs(void) {
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), false);
   bytes[1] = LF_SETTINGS_VERSION;
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_MIN_SIZE - 1, 23, &s), false);   // too short
-  s.open_pin = 1;
+  s.open_pin = 0;
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_MIN_SIZE, 23, &s), true);        // from before the center pin
-  EXPECT_EQ(s.open_pin, 0);
+  EXPECT_EQ(s.open_pin, 1);
   EXPECT_EQ(s.edges, LF_EDGES_LIGHT);
   bytes[2 + 4] = 99;                                 // no such font
   bytes[2 + 7] = 42;                                 // no such hand shape
@@ -86,8 +86,8 @@ static void test_rejects_and_repairs(void) {
   bytes[2 + 26] = 0;                                 // from before each slot had a size
   bytes[2 + 20] = 0x3F;                              // not an opaque palette value
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_SIZE, 23, &s), true);
-  EXPECT_EQ(s.font, 0);
-  EXPECT_EQ(s.hand_shape, LF_SHAPE_PADDLE);
+  EXPECT_EQ(s.font, 2);
+  EXPECT_EQ(s.hand_shape, LF_SHAPE_STANDARD);
   EXPECT_EQ(s.window_from, LF_WINDOW_START);
   EXPECT_EQ(s.medium[0] == 1 && s.medium[1] == 0 && s.medium[2] == 1 && s.medium[3] == 1, 1);
   EXPECT_EQ(s.colors[0][0], 0);

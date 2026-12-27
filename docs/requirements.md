@@ -44,7 +44,7 @@ does not copy any other watch face's code, artwork, name or font files.
 ### 3.2 Center & status
 | ID | Requirement | Priority |
 |----|-------------|----------|
-| S1 | **Bluetooth status as the center cap:** filled dot = connected, hollow ring = disconnected (default), or the reverse | Must |
+| S1 | **Bluetooth status as the center cap:** filled dot = connected, hollow ring = disconnected, or the reverse (default) | Must |
 | S2 | Optional vibration on disconnect (three quick pulses; respects Quiet Time) | Should |
 | S4 | Optional hourly vibration within a configurable time window; the pattern encodes the hour (one long pulse per three hours, then one short pulse per remaining hour: 7 is long, long, short) | Could |
 | S6 | **Quiet Time indicator:** a small icon (a crescent moon) shown only while Quiet Time (Do Not Disturb) is on; on/off, own color, subject to hand avoidance | Must |
@@ -110,25 +110,23 @@ The shipped default look (the "Classic Light" theme). Colors are Pebble palette 
 | Cardinal markers (12/3/6/9) | Black |
 | Marker weight | Thick |
 | Hour hand | Black |
-| Minute hand | Cobalt Blue `0x0055AA` ⚠ |
+| Minute hand | Duke Blue `0x0000AA`; in the Dark theme Very Light Blue `0x5555FF` |
 | Second hand | Dark Candy Apple Red `0xAA0000` ⚠, **off** by default |
 | Complication colors | Black |
-| Complication text size | Large |
+| Complication text size | Medium; the date small |
 | Low-battery threshold | 30% |
 | Hourly vibration | Off |
 | Bluetooth disconnect vibration | Off |
 | Backlight on wrist raise | Off |
-| Bluetooth center cap | On (filled = connected) |
+| Bluetooth center cap | On (open = connected, filled = disconnected) |
 | Minute ticks | Rect: off · Round: all |
 | Markers | Rect: numerals 1–12 only · Round: numerals 1–12 **and** hour markers |
 | Numeral placement | Rect: hugging the screen edges, as large as fits · Round: on a ring inside the bezel (aviator style) |
-| Numeral font | Squared sans of medium width with a plain-stroke 1 (open font with that feel, see ADR 0004); every numeral about the same size, 10 and 12 only slightly wider than a single digit |
-| Hour hand | Outlined (hollow center), thick, rounded ends |
-| Minute hand | Solid, longer and thinner than the hour hand |
+| Numeral font | Orbitron Bold (LogFace's numerals made from it, ADR 0004) |
+| Hands | Standard: solid bars with rounded ends, medium width, slightly soft edges |
 | Complications | Top: **current temperature** · Right: weekday + date · Left: Quiet Time and low-battery icons, else empty · Bottom: steps · hand avoidance on (small shifts, never hops or swaps) |
 | Low-battery icon | At or below 30%, in the left slot; none while charging (PebbleOS shows its own animation) |
-| Quiet Time icon | On, as Zz (or a speaker with an x); in the left slot, moving to stay visible |
-| Hand stems | On for both hands (thin stem from the pivot, then the hand body) |
+| Quiet Time icon | On, black, as Zz (or a speaker with an x); in the left slot, moving to stay visible |
 
 ## 6. Out of scope (v1)
 Older platforms (aplite, basalt, chalk, diorite, flint); digital time display; health metrics beyond steps/sleep (see `feature-ideas.md`).

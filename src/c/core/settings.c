@@ -8,11 +8,11 @@ void lf_settings_defaults(LfSettings *s) {
     .sun_minutes = 5,
     .night_from = 20 * 4,        // 20:00
     .night_to = 7 * 4,           // 07:00
-    .font = 0,
+    .font = 2,                   // Orbitron Bold (scripts/numeral_fonts.py)
     .round_size = 0,
     .numerals = 1,
-    .hand_shape = LF_SHAPE_PADDLE,
-    .hour_fill = LF_FILL_HOLLOW,
+    .hand_shape = LF_SHAPE_STANDARD,
+    .hour_fill = LF_FILL_SOLID,
     .minute_fill = LF_FILL_SOLID,
     .hand_width = LF_WIDTH_MEDIUM,
     .window_from = LF_WINDOW_START,
@@ -31,7 +31,7 @@ void lf_settings_defaults(LfSettings *s) {
     .medium = {1, 0, 1, 1},
     .quiet_style = 0,
     .battery_style = LF_BATTERY_UPRIGHT,
-    .open_pin = 0,
+    .open_pin = 1,
     .edges = LF_EDGES_LIGHT,
   };
 }

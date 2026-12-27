@@ -81,7 +81,7 @@ static void test_complications(void) {
   const LfOp *zz = find(LF_OP_ICON, LF_ICON_QUIET_ZZ), *battery = find(LF_OP_ICON, LF_ICON_BATTERY_2);
   EXPECT_EQ(zz != NULL && battery != NULL, 1);
   if (zz && battery) {
-    EXPECT_EQ(zz->color, LF_ARGB_DARK_GRAY);            // the Quiet Time color
+    EXPECT_EQ(zz->color, LF_ARGB_BLACK);            // the Quiet Time color
     EXPECT_EQ(at(battery).x, at(zz).x + 16 + 4);         // side by side
     EXPECT_EQ(at(zz).y > at(left).y + 7 + 11, 1);       // below the left text
   }
@@ -208,12 +208,14 @@ static void test_default_rect(void) {
   // Pebble Time 2: the minute track; 15 digits for 1-12; no Quiet Time icon.
   EXPECT_EQ(count_kind(LF_OP_LINE), RECT_TICK_LINES);
   EXPECT_EQ(count_kind(LF_OP_DIGIT), 15);
-  // The pin last: contrast ring, then the filled disc.
+  // The pin last: contrast ring, the disc, and its open center while connected.
   const LfOp *last = &s_list.ops[s_list.op_count - 1];
   EXPECT_EQ(last->kind, LF_OP_BLADE);
-  EXPECT_EQ(s_list.blades[last->value].radius, 13 * LF_SUB / 2);
-  EXPECT_EQ(last->color, LF_ARGB_BLACK);
-  EXPECT_EQ(count_kind(LF_OP_BLADE), 4 + 2);          // stems and bodies, ring and pin
+  EXPECT_EQ(s_list.blades[last->value].radius, 9 * LF_SUB / 2);
+  EXPECT_EQ(last->color, LF_ARGB_WHITE);
+  EXPECT_EQ(s_list.blades[last[-1].value].radius, 13 * LF_SUB / 2);
+  EXPECT_EQ(last[-1].color, LF_ARGB_BLACK);
+  EXPECT_EQ(count_kind(LF_OP_BLADE), 2 + 3);          // hands; ring, pin and open center
   // Every digit sits on screen.
   for (int i = 0; i < s_list.op_count; i++) {
     if (s_list.ops[i].kind == LF_OP_DIGIT) {
@@ -231,7 +233,7 @@ static void test_open_pin(void) {
     for (int connected = 0; connected < 2; connected++) {
       s.open_pin = (uint8_t)open_pin;
       draw(&k_rect, &s, LF_THEME_LIGHT, (LfFaceState){10, 9, 0, connected != 0});
-      EXPECT_EQ(count_kind(LF_OP_BLADE), 4 + (open_pin == connected ? 3 : 2));
+      EXPECT_EQ(count_kind(LF_OP_BLADE), 2 + (open_pin == connected ? 3 : 2));
     }
   }
 }
@@ -240,6 +242,7 @@ static void test_open_pin(void) {
 static void test_stem_color(void) {
   LfSettings s;
   lf_settings_defaults(&s);
+  s.hand_shape = LF_SHAPE_PADDLE;
   for (int theme = 0; theme < LF_THEME_COUNT; theme++) {
     s.colors[theme][LF_EL_HOUR] = s.colors[theme][LF_EL_MINUTE] = 0xF0;
     draw(&k_rect, &s, (LfThemeId)theme, (LfFaceState){10, 9, 0, true});
@@ -260,6 +263,8 @@ static void test_round_busiest(void) {
   LfSettings s;
   lf_settings_defaults(&s);
   s.halo = 1;
+  s.hand_shape = LF_SHAPE_PADDLE;
+  s.open_pin = 0;
   s.seconds = LF_SECOND_CIRCLE;
   s.hour_fill = LF_FILL_LUME;
   s.minute_fill = LF_FILL_HOLLOW;

@@ -19,11 +19,11 @@ var d = settings.encode(settings.defaults());
 expectEqual(d.length, 69, 'length');
 expectEqual(settings.VERSION, require('../../package.json').version, 'version');
 expectEqual(d.slice(0, 4), [76, 2, 0, 5], 'header and theme');
-expectEqual(d[9], 1, 'default shape: paddle');
+expectEqual(d[9], 0, 'default shape: standard');
 // Missing and unknown values fall back to defaults; colors must be opaque palette values.
 var odd = settings.encode({handShape: 'trident', colors: {night: {dial: 12, pin: 0xC3}}});
 var night = settings.COLOR_OFFSET + 2 * settings.ELEMENTS.length;
-expectEqual(odd[9], 1, 'unknown shape');
+expectEqual(odd[9], 0, 'unknown shape');
 expectEqual(odd[night], 0, 'non-palette color dropped');
 expectEqual(odd[night + settings.ELEMENTS.indexOf('pin')], 0xC3, 'palette color kept');
 

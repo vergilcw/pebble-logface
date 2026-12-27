@@ -26,11 +26,12 @@ page.load().then(function (preview) {
   var rect = preview.render(defaults, {platform: 'emery', theme: 'light', hour: 10, minute: 9, second: 30});
   expectEqual([rect.width, rect.height, rect.round], [200, 228, false], 'Pebble Time 2 size');
   expectEqual(at(rect, 100, 170), 0xFF, 'white dial');
-  expectEqual(at(rect, 100, 114), 0xC0, 'black pin at the center');
+  expectEqual(at(rect, 100, 114), 0xFF, 'open pin at the center');
+  expectEqual(at(rect, 105, 114), 0xC0, 'its black ring');
   var list = preview.displayList(defaults, {platform: 'emery', theme: 'light'});
   expectEqual(list.ops.filter(function (o) { return o.kind === 4; }).length, 15, 'digits of 1-12');
 
-  var round = preview.render(settings.encode({themeMode: 'dark', seconds: 'circle'}),
+  var round = preview.render(settings.encode({themeMode: 'dark', seconds: 'circle', openPin: false}),
                              {platform: 'gabbro', theme: 'dark', hour: 10, minute: 9, second: 30});
   expectEqual([round.width, round.round], [260, true], 'Pebble Round 2 size');
   expectEqual(at(round, 130, 200), 0xF0, 'red second hand pointing at 6');

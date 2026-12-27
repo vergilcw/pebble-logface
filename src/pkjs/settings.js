@@ -21,9 +21,9 @@ var ELEMENTS = ['dial', 'numerals', 'markers', 'ticks', 'hour', 'hourInterior', 
 // for the settings page to show what an element looks like without an override.
 var THEME_COLORS = {
   light: {dial: 0xFF, numerals: 0xC0, markers: 0xC0, ticks: 0xC0, hour: 0xC0, hourInterior: 0xFE,
-          minute: 0xC6, minuteInterior: 0xFE, second: 0xE0, pin: 0xC0, quiet: 0xD5, contrast: 0xFF},
+          minute: 0xC2, minuteInterior: 0xFE, second: 0xE0, pin: 0xC0, quiet: 0xC0, contrast: 0xFF},
   dark: {dial: 0xC0, numerals: 0xFF, markers: 0xFF, ticks: 0xEA, hour: 0xFF, hourInterior: 0xFE,
-         minute: 0xDB, minuteInterior: 0xFE, second: 0xF0, pin: 0xFF, quiet: 0xEA, contrast: 0xC0},
+         minute: 0xD7, minuteInterior: 0xFE, second: 0xF0, pin: 0xFF, quiet: 0xEA, contrast: 0xC0},
   night: {dial: 0xFF, numerals: 0xC0, markers: 0xC0, ticks: 0xC0, hour: 0xC0, hourInterior: 0xFF,
           minute: 0xC0, minuteInterior: 0xFF, second: 0xC0, pin: 0xC0, quiet: 0xC0, contrast: 0xFF}
 };
@@ -31,13 +31,13 @@ var THEME_COLORS = {
 function defaults() {
   return {
     themeMode: 'auto', sunMinutes: 5, nightFrom: '20:00', nightTo: '07:00',
-    font: 0, roundSize: 0, numerals: true,
-    handShape: 'paddle', hourFill: 'hollow', minuteFill: 'solid', handWidth: 'medium',
+    font: 2, roundSize: 0, numerals: true,
+    handShape: 'standard', hourFill: 'solid', minuteFill: 'solid', handWidth: 'medium',
     windowFrom: 10, windowTo: 75, halo: false, seconds: 'off',
     vibeDisconnect: false, vibeHourly: false, hourlyFrom: 8, hourlyTo: 22, quietIcon: true,
     track: true, top: 'temperature', right: 'date', bottom: 'steps', left: 'off',
     topSize: 'medium', rightSize: 'small', bottomSize: 'medium', leftSize: 'medium',
-    dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright', openPin: false, edges: 'light',
+    dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright', openPin: true, edges: 'light',
     colors: {light: {}, dark: {}, night: {}}   // per theme: element name -> palette argb
   };
 }
