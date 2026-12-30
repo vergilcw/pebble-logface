@@ -48,9 +48,10 @@ static void test_darkness(void) {
   lf_dark_update(&d, LF_LIGHT_LIGHT, 10);       // light starts the count again
   lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
   EXPECT_EQ(d.in_dark, false);
-  // The sensor decides, whatever the sun does; without readings, the sun.
+  // Dark by day (indoors, a sleeve) isn't Night; without readings the hours decide.
   d.in_dark = true;
-  EXPECT_EQ(lf_night_theme(&d, 0, false), true);
+  EXPECT_EQ(lf_night_theme(&d, 0, true), true);
+  EXPECT_EQ(lf_night_theme(&d, 0, false), false);
   EXPECT_EQ(lf_night_theme(&d, LF_LIGHT_STALE_MINUTES, false), false);
   d.in_dark = false;
   EXPECT_EQ(lf_night_theme(&d, 0, true), false);

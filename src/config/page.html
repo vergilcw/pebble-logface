@@ -130,8 +130,11 @@
       <p class="hint" id="themeHint"></p>
       <div class="row" data-auto><label for="sunMinutes">Dark after full sun for</label>
         <select id="sunMinutes"></select></div>
-      <div class="row" data-auto><label for="darkMinutes">Night after darkness for<span class="hint">Back after 3 minutes of light</span></label>
+      <div class="row" data-auto><label for="darkMinutes">Night after darkness for<span class="hint">Back after 3 minutes of bright light</span></label>
         <select id="darkMinutes"></select></div>
+      <div class="row stack" data-auto><span>Night only between<span class="hint">The watch reads most indoor light as dark, so it also needs the hours.</span></span>
+        <span class="pair"><input type="time" id="nightFrom" step="900" aria-label="Night from">
+          <span>–</span><input type="time" id="nightTo" step="900" aria-label="Night until"></span></div>
       <div class="row" data-rect><label for="redLight">Red backlight at night<span class="hint">With the Night theme, on Pebble Time 2</span></label>
         <span class="switch"><input type="checkbox" id="redLight"><span></span></span></div>
     </section>
@@ -286,7 +289,7 @@
     ['quiet', 'Quiet Time icon'], ['contrast', 'Contrast outline']
   ];
   var THEME_HINTS = {
-    auto: 'Light, but Dark after a few minutes in full sun and Night after a while in the dark.',
+    auto: 'Light, but Dark after a few minutes in full sun and Night after a while in the dark at night.',
     light: 'Always Light.', dark: 'Always Dark: easiest to read in bright sun.',
     night: 'Always Night: black on white, no color.'
   };
@@ -352,6 +355,8 @@
     $('openPin').value = s.openPin ? 'open' : 'filled';
     $('quietMode').value = s.quietIcon ? s.quietStyle : 'off';
     renderSources();
+    $('nightFrom').value = s.nightFrom;
+    $('nightTo').value = s.nightTo;
     $('family').value = String(familyOf(s.font));
     $('size').value = String(s.roundSize);
     renderWeight();
@@ -499,7 +504,8 @@
       if (id === 'family') renderWeight();
       s.font = fontIndex(+$('family').value, $('weight').value === '1', s.roundSize);
       if (id === 'family') renderWeight();
-    } else if (id in s) s[id] = e.target.value;
+    } else if (id === 'nightFrom' || id === 'nightTo') { if (e.target.value) s[id] = e.target.value; }
+    else if (id in s) s[id] = e.target.value;
     if (id === 'themeMode' && s.themeMode !== 'auto') {
       state.look = s.themeMode;
       state.open = null;

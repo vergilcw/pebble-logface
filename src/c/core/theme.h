@@ -23,7 +23,7 @@ typedef enum {
 typedef enum { LF_THEME_LIGHT, LF_THEME_DARK, LF_THEME_NIGHT, LF_THEME_COUNT } LfThemeId;
 
 typedef enum {
-  LF_THEME_MODE_AUTO,     // Light, Dark in sustained full sun, Night in sustained darkness
+  LF_THEME_MODE_AUTO,     // Light, Dark in sustained full sun, Night in the dark at night
   LF_THEME_MODE_LIGHT,
   LF_THEME_MODE_DARK,
   LF_THEME_MODE_NIGHT,
@@ -78,10 +78,12 @@ void lf_dark_update(LfDarkState *state, LfLightLevel level, uint8_t minutes);
 // known (>= 0), otherwise in the fallback window night_from..night_to (minutes, may wrap).
 bool lf_is_night(int minute_of_day, int sunrise, int sunset, int night_from, int night_to);
 
-// Whether to show the Night theme: in the dark, or, when the sensor hasn't given a reading for
-// LF_LIGHT_STALE_MINUTES (no Health permission, say), when the sun is down.
+// Whether to show the Night theme: in the dark, during the night hours the user has set. The hours
+// are needed because the sensor reads LF_LIGHT_VERY_DARK in ordinary indoor light too (measured on a
+// Pebble Time 2). When it hasn't given a reading for LF_LIGHT_STALE_MINUTES (no Health permission,
+// say), the hours decide alone.
 #define LF_LIGHT_STALE_MINUTES 90
-bool lf_night_theme(const LfDarkState *dark, int minutes_since_reading, bool sun_down);
+bool lf_night_theme(const LfDarkState *dark, int minutes_since_reading, bool night_hours);
 
 // The theme to show: a fixed mode's theme, or for LF_THEME_MODE_AUTO, Night if `night`, Dark in
 // sustained full sun, Light otherwise.

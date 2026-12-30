@@ -308,7 +308,9 @@ static int prv_feed_light(void) {
   static time_t s_from, s_latest;
 #if defined(PBL_HEALTH)
   static HealthMinuteData s_minutes[60];
-  const time_t now = time(NULL);
+  // Whole minutes: the service returns nothing for a range that ends within one.
+  time_t now = time(NULL);
+  now -= now % SECONDS_PER_MINUTE;
   if (s_from < now - SECONDS_PER_HOUR || s_from > now) {
     s_from = now - SECONDS_PER_HOUR;
   }
@@ -361,7 +363,15 @@ static void prv_update_theme(void) {
                            s_settings.night_to * 15);
   bool night = false;
   if (s_settings.theme_mode == LF_THEME_MODE_AUTO) {
-    night = lf_night_theme(&s_dark, prv_feed_light(), s_sun_down);
+    const int age = prv_feed_light();
+    night = lf_night_theme(&s_dark, age, lf_is_night(minute_of_day, -1, -1, s_settings.night_from * 15,
+                                                     s_settings.night_to * 15));
+    static bool s_logged;
+    if (!s_logged) {
+      s_logged = true;
+      APP_LOG(APP_LOG_LEVEL_INFO, "LogFace light: latest reading %d min old, dark %d, sun %d, night %d", age,
+              s_dark.in_dark, s_sun.in_sun, night);
+    }
   }
   s_theme = lf_active_theme((LfThemeMode)s_settings.theme_mode, night, &s_sun);
   prv_update_backlight();

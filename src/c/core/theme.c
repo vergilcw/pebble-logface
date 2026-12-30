@@ -102,8 +102,8 @@ void lf_dark_update(LfDarkState *state, LfLightLevel level, uint8_t minutes) {
   }
 }
 
-bool lf_night_theme(const LfDarkState *dark, int minutes_since_reading, bool sun_down) {
-  return minutes_since_reading < LF_LIGHT_STALE_MINUTES ? dark->in_dark : sun_down;
+bool lf_night_theme(const LfDarkState *dark, int minutes_since_reading, bool night_hours) {
+  return night_hours && (dark->in_dark || minutes_since_reading >= LF_LIGHT_STALE_MINUTES);
 }
 
 bool lf_is_night(int minute_of_day, int sunrise, int sunset, int night_from, int night_to) {

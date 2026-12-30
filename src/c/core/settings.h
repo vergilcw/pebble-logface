@@ -9,8 +9,8 @@
 //    1 2                   version
 //    2 theme mode          LfThemeMode
 //    3 sun minutes         minutes of full sun before the Dark theme (1-60)
-//    4 night from          fallback night start, in quarter hours (0-95), when sun times are unknown
-//    5 night to            fallback night end, in quarter hours
+//    4 night from          the Night theme's earliest time, in quarter hours (0-95)
+//    5 night to            its latest time, in quarter hours
 //    6 font                numeral font index (order in scripts/numeral_fonts.py)
 //    7 round size          Pebble Round 2 numeral size, 0-2 (21, 24, 27 px)
 //    8 numerals            0 off, 1 on
