@@ -28,11 +28,13 @@ void lf_settings_defaults(LfSettings *s) {
     .source = {LF_SOURCE_TEMPERATURE, LF_SOURCE_DATE, LF_SOURCE_STEPS, LF_SOURCE_OFF},
     .date_stacked = 1,
     // Digits are narrow and need the medium size; the date's capitals read well without it.
-    .medium = {1, 0, 1, 1},
+    .size = {LF_TEXT_MEDIUM, LF_TEXT_SMALL, LF_TEXT_MEDIUM, LF_TEXT_MEDIUM},
     .quiet_style = 0,
     .battery_style = LF_BATTERY_UPRIGHT,
     .open_pin = 1,
     .edges = LF_EDGES_LIGHT,
+    .dark_minutes = 10,
+    .red_light = 1,
   };
 }
 
@@ -79,9 +81,20 @@ bool lf_settings_decode(const uint8_t *bytes, int length, int font_count, LfSett
     .open_pin = length > LF_SETTINGS_MIN_SIZE ? prv_pick(bytes[LF_SETTINGS_MIN_SIZE], 2, d.open_pin) : d.open_pin,
     .edges = length > LF_SETTINGS_MIN_SIZE + 1 ? prv_pick(bytes[LF_SETTINGS_MIN_SIZE + 1], LF_EDGES_COUNT, d.edges)
                                                : d.edges,
+    .dark_minutes = d.dark_minutes,
+    .red_light = d.red_light,
   };
+  if (length > LF_SETTINGS_MIN_SIZE + 3) {
+    const uint8_t minutes = bytes[LF_SETTINGS_MIN_SIZE + 2];
+    out.dark_minutes = minutes >= 1 && minutes <= 60 ? minutes : d.dark_minutes;
+    out.red_light = prv_pick(bytes[LF_SETTINGS_MIN_SIZE + 3], 2, d.red_light);
+  }
+  const uint8_t sizes = f[26];
   for (int slot = 0; slot < 4; slot++) {
-    out.medium[slot] = (f[26] & ~15) == LF_SETTINGS_SIZES ? (f[26] >> slot) & 1 : d.medium[slot];
+    out.size[slot] = (sizes & 0xD0) == LF_SETTINGS_SIZES ? (sizes >> slot) & 1 : d.size[slot];
+  }
+  if ((sizes & 0xD0) == LF_SETTINGS_SIZES && (sizes & LF_SETTINGS_BOTTOM_LARGE)) {
+    out.size[2] = LF_TEXT_LARGE;
   }
   if (out.window_from >= out.window_to) {
     out.window_from = d.window_from;
@@ -104,7 +117,9 @@ int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]) {
     s->window_to, s->halo, s->seconds, s->vibe_disconnect, s->vibe_hourly, s->hourly_from,
     s->hourly_to, s->quiet_icon, s->track, s->source[0], s->source[1], s->source[2], s->source[3],
     s->date_stacked,
-    (uint8_t)(LF_SETTINGS_SIZES | s->medium[0] | s->medium[1] << 1 | s->medium[2] << 2 | s->medium[3] << 3),
+    (uint8_t)(LF_SETTINGS_SIZES | (s->size[0] == LF_TEXT_MEDIUM) | (s->size[1] == LF_TEXT_MEDIUM) << 1 |
+              (s->size[2] == LF_TEXT_MEDIUM) << 2 | (s->size[3] == LF_TEXT_MEDIUM) << 3 |
+              (s->size[2] == LF_TEXT_LARGE ? LF_SETTINGS_BOTTOM_LARGE : 0)),
     s->quiet_style, s->battery_style,
   };
   bytes[0] = LF_SETTINGS_MAGIC;
@@ -119,6 +134,8 @@ int lf_settings_encode(const LfSettings *s, uint8_t bytes[LF_SETTINGS_SIZE]) {
   }
   bytes[LF_SETTINGS_MIN_SIZE] = s->open_pin;
   bytes[LF_SETTINGS_MIN_SIZE + 1] = s->edges;
+  bytes[LF_SETTINGS_MIN_SIZE + 2] = s->dark_minutes;
+  bytes[LF_SETTINGS_MIN_SIZE + 3] = s->red_light;
   return LF_SETTINGS_SIZE;
 }
 

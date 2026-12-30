@@ -1,6 +1,6 @@
 # ADR 0003 — Themes as base presets plus per-element overrides
 
-Status: **Accepted** (M5, M6)
+Status: **Accepted** (M5, M6) The Night theme now follows the light sensor instead of sunset and sunrise (T6).
 
 ## Decision
 - A **theme** is a full set of element colors (background, numerals, markers, minute ticks, hour hand, minute hand, second hand, center cap, complications).

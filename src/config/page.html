@@ -130,9 +130,10 @@
       <p class="hint" id="themeHint"></p>
       <div class="row" data-auto><label for="sunMinutes">Dark after full sun for</label>
         <select id="sunMinutes"></select></div>
-      <div class="row stack" data-auto><span>Night without location<span class="hint">Used until the phone knows sunset and sunrise.</span></span>
-        <span class="pair"><input type="time" id="nightFrom" step="900" aria-label="Night from">
-          <span>–</span><input type="time" id="nightTo" step="900" aria-label="Night until"></span></div>
+      <div class="row" data-auto><label for="darkMinutes">Night after darkness for<span class="hint">Back after 3 minutes of light</span></label>
+        <select id="darkMinutes"></select></div>
+      <div class="row" data-rect><label for="redLight">Red backlight at night<span class="hint">With the Night theme, on Pebble Time 2</span></label>
+        <span class="switch"><input type="checkbox" id="redLight"><span></span></span></div>
     </section>
 
     <section>
@@ -285,7 +286,7 @@
     ['quiet', 'Quiet Time icon'], ['contrast', 'Contrast outline']
   ];
   var THEME_HINTS = {
-    auto: 'Light by day, Dark after a few minutes in full sun, Night from sunset to sunrise.',
+    auto: 'Light, but Dark after a few minutes in full sun and Night after a while in the dark.',
     light: 'Always Light.', dark: 'Always Dark: easiest to read in bright sun.',
     night: 'Always Night: black on white, no color.'
   };
@@ -310,6 +311,7 @@
 
   // Static menus.
   options($('sunMinutes'), [1, 2, 3, 5, 10, 15, 20, 30], function (m) { return m + ' min'; });
+  options($('darkMinutes'), [1, 2, 5, 10, 15, 20, 30, 45, 60], function (m) { return m + ' min'; });
   options($('windowFrom'), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50], function (p) { return p + '%'; });
   options($('windowTo'), [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], function (p) { return p + '%'; });
   var hours = []; for (var h = 0; h < 24; h++) hours.push(h);
@@ -322,7 +324,8 @@
   });
 
   Array.prototype.forEach.call(document.querySelectorAll('select.size'), function (s) {
-    s.innerHTML = '<option value="small">Small</option><option value="medium">Medium</option>';
+    s.innerHTML = '<option value="small">Small</option><option value="medium">Medium</option>' +
+                  (s.id === 'bottomSize' ? '<option value="large">Large</option>' : '');
   });
 
   // What each slot can show. Heart rate is for the left slot, on watches that measure it.
@@ -344,13 +347,11 @@
   function render() {
     var s = state.settings;
     ['themeMode', 'handShape', 'handWidth', 'hourFill', 'minuteFill', 'seconds', 'batteryStyle', 'edges'].forEach(function (k) { $(k).value = s[k]; });
-    ['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
-    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].forEach(function (k) { $(k).checked = !!s[k]; });
+    ['sunMinutes', 'darkMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].forEach(function (k) { $(k).value = String(s[k]); });
+    ['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'redLight'].forEach(function (k) { $(k).checked = !!s[k]; });
     $('openPin').value = s.openPin ? 'open' : 'filled';
     $('quietMode').value = s.quietIcon ? s.quietStyle : 'off';
     renderSources();
-    $('nightFrom').value = s.nightFrom;
-    $('nightTo').value = s.nightTo;
     $('family').value = String(familyOf(s.font));
     $('size').value = String(s.roundSize);
     renderWeight();
@@ -491,15 +492,14 @@
     else if (id === 'quietMode') {
       s.quietIcon = e.target.value !== 'off';
       if (s.quietIcon) s.quietStyle = e.target.value;
-    } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked'].indexOf(id) >= 0) s[id] = e.target.checked;
-    else if (['sunMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
+    } else if (['numerals', 'halo', 'vibeDisconnect', 'vibeHourly', 'track', 'dateStacked', 'redLight'].indexOf(id) >= 0) s[id] = e.target.checked;
+    else if (['sunMinutes', 'darkMinutes', 'windowFrom', 'windowTo', 'hourlyFrom', 'hourlyTo'].indexOf(id) >= 0) s[id] = +e.target.value;
     else if (id === 'family' || id === 'weight' || id === 'size') {
       s.roundSize = +$('size').value;
       if (id === 'family') renderWeight();
       s.font = fontIndex(+$('family').value, $('weight').value === '1', s.roundSize);
       if (id === 'family') renderWeight();
-    } else if (id === 'nightFrom' || id === 'nightTo') { if (e.target.value) s[id] = e.target.value; }
-    else if (id in s) s[id] = e.target.value;
+    } else if (id in s) s[id] = e.target.value;
     if (id === 'themeMode' && s.themeMode !== 'auto') {
       state.look = s.themeMode;
       state.open = null;

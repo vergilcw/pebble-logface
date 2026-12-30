@@ -22,7 +22,9 @@ static void test_defaults(void) {
   EXPECT_TEXT(s_out.text[LF_SLOT_BOTTOM], "4,512");
   EXPECT_TEXT(s_out.text[LF_SLOT_LEFT], "");
   // The numbers are medium, the date small.
-  EXPECT_EQ(s_out.medium[LF_SLOT_TOP] && s_out.medium[LF_SLOT_BOTTOM] && !s_out.medium[LF_SLOT_RIGHT], 1);
+  EXPECT_EQ(s_out.text_size[LF_SLOT_TOP], LF_TEXT_MEDIUM);
+  EXPECT_EQ(s_out.text_size[LF_SLOT_BOTTOM], LF_TEXT_MEDIUM);
+  EXPECT_EQ(s_out.text_size[LF_SLOT_RIGHT], LF_TEXT_SMALL);
   EXPECT_EQ(s_out.badge[LF_SLOT_LEFT][1] | s_out.badge[LF_SLOT_LEFT][2], LF_ICON_NONE);
   r.night = true;
   compose(&r);

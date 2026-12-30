@@ -28,6 +28,35 @@ static void test_sun_hysteresis(void) {
   EXPECT_EQ(s.in_sun, false);                 // five minutes out of the sun
 }
 
+static void test_darkness(void) {
+  LfDarkState d = {0};
+  for (int i = 0; i < 9; i++) lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
+  EXPECT_EQ(d.in_dark, false);
+  lf_dark_update(&d, LF_LIGHT_DARK, 10);        // a dim minute and a missing one change nothing
+  lf_dark_update(&d, LF_LIGHT_UNKNOWN, 10);
+  EXPECT_EQ(d.in_dark, false);
+  lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
+  EXPECT_EQ(d.in_dark, true);
+  for (int i = 0; i < 2; i++) lf_dark_update(&d, LF_LIGHT_LIGHT, 10);
+  EXPECT_EQ(d.in_dark, true);                   // the light on for two minutes: stays Night
+  lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
+  for (int i = 0; i < 2; i++) lf_dark_update(&d, LF_LIGHT_LIGHT, 10);
+  EXPECT_EQ(d.in_dark, true);
+  lf_dark_update(&d, LF_LIGHT_LIGHT, 10);
+  EXPECT_EQ(d.in_dark, false);
+  for (int i = 0; i < 9; i++) lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
+  lf_dark_update(&d, LF_LIGHT_LIGHT, 10);       // light starts the count again
+  lf_dark_update(&d, LF_LIGHT_VERY_DARK, 10);
+  EXPECT_EQ(d.in_dark, false);
+  // The sensor decides, whatever the sun does; without readings, the sun.
+  d.in_dark = true;
+  EXPECT_EQ(lf_night_theme(&d, 0, false), true);
+  EXPECT_EQ(lf_night_theme(&d, LF_LIGHT_STALE_MINUTES, false), false);
+  d.in_dark = false;
+  EXPECT_EQ(lf_night_theme(&d, 0, true), false);
+  EXPECT_EQ(lf_night_theme(&d, LF_LIGHT_STALE_MINUTES, true), true);
+}
+
 static void test_night(void) {
   // Sunrise 6:30, sunset 19:45.
   EXPECT_EQ(lf_is_night(6 * 60 + 29, 390, 1185, 1200, 420), true);
@@ -53,6 +82,7 @@ static void test_active_theme(void) {
 int main(void) {
   test_night_theme_is_black_on_white();
   test_sun_hysteresis();
+  test_darkness();
   test_night();
   test_active_theme();
   return test_report("theme");

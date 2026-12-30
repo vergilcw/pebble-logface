@@ -29,12 +29,14 @@
     "dateStacked": false,
     "topSize": "small",
     "rightSize": "medium",
-    "bottomSize": "small",
+    "bottomSize": "large",
     "leftSize": "medium",
     "quietStyle": "mute",
     "batteryStyle": "ticks",
     "openPin": true,
     "edges": "smooth",
+    "darkMinutes": 25,
+    "redLight": false,
     "colors": {
       "light": {
         "hour": 240,
@@ -48,5 +50,5 @@
       "night": {}
     }
   },
-  "bytes": [76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0, 0, 3, 5, 0, 4, 0, 26, 1, 2, 0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2]
+  "bytes": [76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0, 0, 3, 5, 0, 4, 0, 58, 1, 2, 0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 25, 0]
 }

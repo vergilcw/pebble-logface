@@ -2,7 +2,7 @@
 // version-2 bytes for the watch (src/c/core/settings.h has the layout; the two must agree, and
 // tests/fixtures/settings_v2.json pins them together).
 
-var VERSION = '0.4.1';   // as in package.json (tests/js/test_settings.js)
+var VERSION = '0.4.2';   // as in package.json (tests/js/test_settings.js)
 
 var THEME_MODES = ['auto', 'light', 'dark', 'night'];
 var SHAPES = ['standard', 'paddle', 'sword', 'baton', 'alpha', 'dauphine', 'pencil'];
@@ -38,6 +38,7 @@ function defaults() {
     track: true, top: 'temperature', right: 'date', bottom: 'steps', left: 'off',
     topSize: 'medium', rightSize: 'small', bottomSize: 'medium', leftSize: 'medium',
     dateStacked: true, quietStyle: 'zz', batteryStyle: 'upright', openPin: true, edges: 'light',
+    darkMinutes: 10, redLight: true,
     colors: {light: {}, dark: {}, night: {}}   // per theme: element name -> palette argb
   };
 }
@@ -71,11 +72,11 @@ function clamp(value, lo, hi) {
   return isNaN(value) ? lo : Math.max(lo, Math.min(hi, value));
 }
 
-// Each slot's text size, a bit for the medium ones; 16 marks the byte.
+// Each slot's text size, a bit for the medium ones and 32 for a large bottom one; 16 marks the byte.
 function sizes(s) {
   return ['topSize', 'rightSize', 'bottomSize', 'leftSize'].reduce(function (byte, key, slot) {
     return byte | (s[key] === 'medium' ? 1 << slot : 0);
-  }, 16);
+  }, s.bottomSize === 'large' ? 48 : 16);
 }
 
 function encode(settings) {
@@ -99,7 +100,8 @@ function encode(settings) {
       bytes.push(typeof c === 'number' && c >= 0xC0 && c <= 0xFF ? c : 0);
     });
   });
-  bytes.push(s.openPin ? 1 : 0, index(EDGES, s.edges, d.edges));
+  bytes.push(s.openPin ? 1 : 0, index(EDGES, s.edges, d.edges),
+             clamp(s.darkMinutes, 1, 60), s.redLight ? 1 : 0);
   return bytes;
 }
 

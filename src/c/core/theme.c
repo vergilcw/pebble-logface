@@ -82,6 +82,30 @@ void lf_sun_update(LfSunState *state, LfLightLevel level, uint8_t minutes) {
   }
 }
 
+void lf_dark_update(LfDarkState *state, LfLightLevel level, uint8_t minutes) {
+  if (level == LF_LIGHT_VERY_DARK) {
+    state->bright_minutes = 0;
+    if (state->dark_minutes < 255) {
+      state->dark_minutes++;
+    }
+    if (state->dark_minutes >= (minutes < 1 ? 1 : minutes)) {
+      state->in_dark = true;
+    }
+  } else if (level == LF_LIGHT_LIGHT || level == LF_LIGHT_VERY_LIGHT) {
+    state->dark_minutes = 0;
+    if (state->bright_minutes < 255) {
+      state->bright_minutes++;
+    }
+    if (state->bright_minutes >= LF_BRIGHT_MINUTES) {
+      state->in_dark = false;
+    }
+  }
+}
+
+bool lf_night_theme(const LfDarkState *dark, int minutes_since_reading, bool sun_down) {
+  return minutes_since_reading < LF_LIGHT_STALE_MINUTES ? dark->in_dark : sun_down;
+}
+
 bool lf_is_night(int minute_of_day, int sunrise, int sunset, int night_from, int night_to) {
   if (sunrise >= 0 && sunset >= 0 && sunrise != sunset) {
     if (sunrise < sunset) {

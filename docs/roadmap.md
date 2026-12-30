@@ -18,6 +18,7 @@ Each milestone is a small, shippable step. Learning goals are listed so each ste
 | M9 | Plugins | Pebble plugin API (when out of preview) | Weather from the Pebble Weather plugin, Open-Meteo fallback |
 
 ## To do (not yet in a milestone)
+- **Night in real darkness (T6):** check on a real watch which sensor levels a dark bedroom, a dim room and a sleeve give, and tune the trigger if needed.
 - **Dark in real sun (T6):** check on a real watch that the Dark look comes on only in full sun and not in a brightly lit room (the Health service's brightest ambient level), and tune the default of 5 minutes if needed.
 - **Numerals along an inscribed shape:** align the numerals to a circle or rectangle inscribed in the dial, instead of placing each on its own.
 - **Weather icon under the temperature's visual center:** the degree sign is small and high, so an icon centered on the whole text looks off to the right.

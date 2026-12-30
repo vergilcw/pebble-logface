@@ -16,7 +16,7 @@ var fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 
 expectEqual(settings.encode(fixture.settings), fixture.bytes, 'fixture bytes');
 
 var d = settings.encode(settings.defaults());
-expectEqual(d.length, 69, 'length');
+expectEqual(d.length, 71, 'length');
 expectEqual(settings.VERSION, require('../../package.json').version, 'version');
 expectEqual(d.slice(0, 4), [76, 2, 0, 5], 'header and theme');
 expectEqual(d[9], 0, 'default shape: standard');

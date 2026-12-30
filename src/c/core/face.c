@@ -305,11 +305,12 @@ static int prv_chars(const char *text) {
 #define LF_BADGE_SPACING 4      // between two icons in a row
 #define LF_LINE_GAP 4            // between a stacked text's two lines
 
-// The capitals and digits of Pebble's Gothic Bold 18 and 24 within the font's text box
+// The capitals and digits of Pebble's Gothic Bold 18, 24 and 28 within the font's text box
 // (src/preview/text_glyphs.json).
 typedef struct { int16_t top, height; } LfInk;
 static LfInk prv_ink(const LfComplications *comps, int slot) {
-  return comps->medium[slot] ? (LfInk){10, 14} : (LfInk){7, 11};
+  static const LfInk k_ink[LF_TEXT_COUNT] = {{7, 11}, {10, 14}, {10, 18}};
+  return k_ink[comps->text_size[slot] < LF_TEXT_COUNT ? comps->text_size[slot] : LF_TEXT_SMALL];
 }
 
 static LfRect prv_union(LfRect a, LfRect b) {

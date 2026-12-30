@@ -5,11 +5,11 @@
 
 // The bytes of tests/fixtures/settings_v2.json.
 static const uint8_t k_fixture[] = {76, 2, 2, 7, 85, 26, 9, 2, 1, 2, 2, 1, 2, 20, 80, 1, 2, 1, 1, 9, 21, 0,
-                                    0, 3, 5, 0, 4, 0, 26, 1, 2,                       // complications
+                                    0, 3, 5, 0, 4, 0, 58, 1, 2,                       // complications
                                     0, 0, 0, 0, 240, 0, 219, 255, 0, 0, 0, 192,       // Light
                                     198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Dark
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,             // Night
-                                    1, 2};                                            // center pin, edges
+                                    1, 2, 25, 0};                                     // center pin, edges, dark minutes, red light
 
 static void test_fixture_decodes(void) {
   EXPECT_EQ(sizeof(k_fixture), LF_SETTINGS_SIZE);
@@ -35,7 +35,9 @@ static void test_fixture_decodes(void) {
   EXPECT_EQ(s.source[0], LF_SOURCE_STEPS);
   EXPECT_EQ(s.source[3], LF_SOURCE_HEART);
   EXPECT_EQ(s.date_stacked, 0);
-  EXPECT_EQ(s.medium[0] == 0 && s.medium[1] == 1 && s.medium[2] == 0 && s.medium[3] == 1, 1);
+  EXPECT_EQ(s.size[0] == LF_TEXT_SMALL && s.size[1] == LF_TEXT_MEDIUM && s.size[2] == LF_TEXT_LARGE, 1);
+  EXPECT_EQ(s.dark_minutes, 25);
+  EXPECT_EQ(s.red_light, 0);
   EXPECT_EQ(s.battery_style, 2);
   EXPECT_EQ(s.open_pin, 1);
   EXPECT_EQ(s.edges, LF_EDGES_SMOOTH);
@@ -80,6 +82,8 @@ static void test_rejects_and_repairs(void) {
   EXPECT_EQ(lf_settings_decode(bytes, LF_SETTINGS_MIN_SIZE, 23, &s), true);        // from before the center pin
   EXPECT_EQ(s.open_pin, 1);
   EXPECT_EQ(s.edges, LF_EDGES_LIGHT);
+  EXPECT_EQ(s.dark_minutes, 10);
+  EXPECT_EQ(s.red_light, 1);
   bytes[2 + 4] = 99;                                 // no such font
   bytes[2 + 7] = 42;                                 // no such hand shape
   bytes[2 + 11] = 90;                                // window from after window to
@@ -89,7 +93,7 @@ static void test_rejects_and_repairs(void) {
   EXPECT_EQ(s.font, 2);
   EXPECT_EQ(s.hand_shape, LF_SHAPE_STANDARD);
   EXPECT_EQ(s.window_from, LF_WINDOW_START);
-  EXPECT_EQ(s.medium[0] == 1 && s.medium[1] == 0 && s.medium[2] == 1 && s.medium[3] == 1, 1);
+  EXPECT_EQ(s.size[0] == LF_TEXT_MEDIUM && s.size[1] == LF_TEXT_SMALL && s.size[2] == LF_TEXT_MEDIUM, 1);
   EXPECT_EQ(s.colors[0][0], 0);
 }
 

@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
 """Reads the complication fonts' characters off the emulator, for the settings page's preview
 (ADR 0006): Pebble's built-in Gothic Bold fonts have no font file. A throwaway app draws every
-character in its own cell, once per font, and logs its advance.
+character in its own cell, a screenful at a time, and logs its advance.
 
 Writes src/preview/text_glyphs.json: {name: {height, inkTop, inkHeight, glyphs: {character:
-{left, width, advance, top, height, bits}}}}. Run with the pebble-tool venv's Python."""
+{left, width, advance, top, height, bits}}}}. Run with the pebble-tool venv's Python; names of
+fonts (small, medium, large) as arguments capture only those."""
 import base64
 import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONTS = {"small": "GOTHIC_18_BOLD", "large": "GOTHIC_24_BOLD"}
+FONTS = {"small": "GOTHIC_18_BOLD", "medium": "GOTHIC_24_BOLD", "large": "GOTHIC_28_BOLD"}   # LfTextSize
 CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\u00b0%:,.-+/ "
-COLS, CW, CH = 9, 22, 28
+COLS, CW, CH = 8, 25, 36
+CHUNK = COLS * 6           # characters that fit on a screen
 WSCRIPT = """
 top = '.'
 out = 'build'
@@ -78,10 +81,10 @@ int main(void) {
 """
 
 
-def capture(key):
+def capture_chunk(key, chars):
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(tmp + "/src/c")
-        strings = ", ".join('"%s"' % c.replace("\u00b0", "\\u00b0") for c in CHARS)
+        strings = ", ".join('"%s"' % c.replace("\u00b0", "\\u00b0") for c in chars)
         open(tmp + "/src/c/main.c", "w").write(APP % (strings, COLS, CW, COLS, CH, key))
         open(tmp + "/wscript", "w").write(WSCRIPT)
         json.dump({"name": "glyphs", "author": "LogFace", "version": "1.0.0", "private": True, "dependencies": {},
@@ -104,7 +107,7 @@ def capture(key):
             adv[int(start) + i] = int(v)
     height = int(re.findall(r"HEIGHT (\d+)", text)[-1])
     glyphs = {}
-    for i, c in enumerate(CHARS):
+    for i, c in enumerate(chars):
         x0, y0 = 2 + (i % COLS) * CW, (i // COLS) * CH
         ink = {(x, y) for y in range(CH) for x in range(-2, CW - 2)
                if x0 + x < shot.width and shot.getpixel((x0 + x, y0 + y)) < 128}
@@ -116,13 +119,23 @@ def capture(key):
             g["bits"] = base64.b64encode(bytes(sum(b << (7 - k) for k, b in enumerate(bits[j:j + 8]))
                                                for j in range(0, len(bits), 8))).decode()
         glyphs[c] = g
+    return height, glyphs
+
+
+def capture(key):
+    glyphs = {}
+    for at in range(0, len(CHARS), CHUNK):
+        height, part = capture_chunk(key, CHARS[at:at + CHUNK])
+        glyphs.update(part)
     return {"height": height, "inkTop": glyphs["H"]["top"], "inkHeight": glyphs["H"]["height"],
             "glyphs": glyphs}
 
 
 if __name__ == "__main__":
-    out = {name: capture(key) for name, key in FONTS.items()}
-    with open(os.path.join(ROOT, "src", "preview", "text_glyphs.json"), "w") as f:
+    path = os.path.join(ROOT, "src", "preview", "text_glyphs.json")
+    out = json.load(open(path)) if sys.argv[1:] else {}
+    out.update((name, capture(FONTS[name])) for name in sys.argv[1:] or FONTS)
+    with open(path, "w") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     for name, f in out.items():

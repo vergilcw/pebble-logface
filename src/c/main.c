@@ -31,7 +31,7 @@ _Static_assert(LF_TRIG_RATIO == TRIG_MAX_RATIO, "dial_layout trig unit must matc
 // LF_SECONDS (0-3), LF_WINDOW_FROM / LF_WINDOW_TO (percent), LF_VIBE_DISCONNECT, LF_VIBE_HOURLY,
 // LF_VIBE_FROM / LF_VIBE_TO (hours), LF_QUIET_ICON; and LF_SHOW_QUIET=1, LF_SHOW_DISCONNECTED=1
 // to draw the Quiet Time icon and the open pin, which the emulator cannot produce.
-// LF_TRACK (0/1), LF_STACKED (0/1), LF_TEXT_SIZES (a bit per slot, 1 medium), LF_LEFT (the left slot's LfSource),
+// LF_TRACK (0/1), LF_STACKED (0/1), LF_TEXT_SIZES (a digit 0-2 per slot, top first), LF_LEFT (the left slot's LfSource),
 // LF_QUIET_STYLE and LF_BATTERY_STYLE. LF_COMP_SAMPLE=1 shows fixed readings (core/readings.c),
 // and LF_SHOW_BATTERY=<percent> a battery level.
 #ifndef LF_SHOW_QUIET
@@ -57,7 +57,9 @@ static bool s_bt_connected = true;
 static LfSettings s_settings;
 static LfThemeId s_theme = LF_THEME_LIGHT;
 static LfSunState s_sun;
-static bool s_night;
+static LfDarkState s_dark;
+static bool s_sun_down;           // for the weather icon: the moon instead of the sun
+static bool s_red;                // the backlight is tinted red
 static int16_t s_sunrise = -1, s_sunset = -1;    // minutes after local midnight; -1 unknown
 static int s_loaded_font = -1, s_loaded_size = -1;
 
@@ -72,7 +74,7 @@ typedef struct {
   uint8_t rough;
 } LfWeather;
 static LfWeather s_weather = {.temperature = LF_NO_READING};
-static GFont s_comp_fonts[2];   // Gothic Bold 18 and 24, by LfComplications.medium
+static GFont s_comp_fonts[LF_TEXT_COUNT];
 static const char *const s_digit_text[10] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 
 static GPoint prv_gp(LfPoint p) { return GPoint(p.x, p.y); }
@@ -131,7 +133,7 @@ static void prv_run(GContext *ctx, const LfDisplayList *list) {
         break;
       case LF_OP_TEXT:
         graphics_context_set_text_color(ctx, color);
-        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_fonts[s_comps.medium[op->value % LF_SLOT_COUNT]],
+        graphics_draw_text(ctx, prv_comp_text(op->value), s_comp_fonts[s_comps.text_size[op->value % LF_SLOT_COUNT]],
                            GRect(p[0].x, p[0].y, p[1].x, p[1].y),
                            GTextOverflowModeFill, GTextAlignmentCenter, NULL);
         break;
@@ -186,7 +188,7 @@ static LfReadings prv_readings(void) {
 #endif
 #else
   LfReadings r = {.day = s_now.tm_mday, .steps = -1, .heart_rate = LF_NO_READING, .temperature = LF_NO_READING,
-                  .night = s_night, .battery = battery.charge_percent, .plugged = battery.is_plugged};
+                  .night = s_sun_down, .battery = battery.charge_percent, .plugged = battery.is_plugged};
   strftime(r.weekday, sizeof(r.weekday), "%a", &s_now);
   const time_t now = time(NULL);
   if (s_weather.temperature != LF_NO_READING && now - s_weather.time < LF_WEATHER_MAX_AGE) {
@@ -212,11 +214,11 @@ static LfReadings prv_readings(void) {
   return r;
 }
 
-static LfPoint prv_measure(const char *text, bool medium) {
+static LfPoint prv_measure(const char *text, uint8_t size_id) {
   if (!text[0]) {
     return (LfPoint){0, 0};
   }
-  const GSize size = graphics_text_layout_get_content_size(text, s_comp_fonts[medium], GRect(0, 0, 120, 40),
+  const GSize size = graphics_text_layout_get_content_size(text, s_comp_fonts[size_id], GRect(0, 0, 140, 40),
                                                            GTextOverflowModeFill, GTextAlignmentCenter);
   return (LfPoint){size.w + 2, size.h};
 }
@@ -224,12 +226,13 @@ static LfPoint prv_measure(const char *text, bool medium) {
 static void prv_comp_texts(void) {
   const LfReadings readings = prv_readings();
   // Pebble's own Gothic Bold, drawn for these pixels.
-  s_comp_fonts[0] = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
-  s_comp_fonts[1] = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  s_comp_fonts[LF_TEXT_SMALL] = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+  s_comp_fonts[LF_TEXT_MEDIUM] = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  s_comp_fonts[LF_TEXT_LARGE] = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
   lf_compose(&s_settings, s_screen.round, &readings, &s_comps);
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    s_comps.size[slot] = prv_measure(s_comps.text[slot], s_comps.medium[slot]);
-    s_comps.below_size[slot] = prv_measure(s_comps.below[slot], s_comps.medium[slot]);
+    s_comps.size[slot] = prv_measure(s_comps.text[slot], s_comps.text_size[slot]);
+    s_comps.below_size[slot] = prv_measure(s_comps.below[slot], s_comps.text_size[slot]);
   }
 }
 
@@ -298,28 +301,70 @@ static void prv_connection_handler(bool connected) {
   }
 }
 
-// The ambient light level over the last minute, from the Health service's minute history.
-static LfLightLevel prv_light_level(void) {
+// Feeds the ambient light the Health service has recorded since the last call to the theme's
+// switches, minute by minute: the last hour at the start, so a restart forgets nothing. Returns
+// how old the latest reading is, in minutes.
+static int prv_feed_light(void) {
+  static time_t s_from, s_latest;
 #if defined(PBL_HEALTH)
-  HealthMinuteData data;
-  time_t end = time(NULL), start = end - 2 * SECONDS_PER_MINUTE;
-  const uint32_t count = health_service_get_minute_history(&data, 1, &start, &end);
-  if (count == 1 && !data.is_invalid) {
-    return (LfLightLevel)data.light;
+  static HealthMinuteData s_minutes[60];
+  const time_t now = time(NULL);
+  if (s_from < now - SECONDS_PER_HOUR || s_from > now) {
+    s_from = now - SECONDS_PER_HOUR;
+  }
+  time_t start = s_from, end = now;
+  const uint32_t count = end - start < SECONDS_PER_MINUTE
+      ? 0 : health_service_get_minute_history(s_minutes, ARRAY_LENGTH(s_minutes), &start, &end);
+  for (uint32_t i = 0; i < count; i++) {
+    const LfLightLevel level = s_minutes[i].is_invalid ? LF_LIGHT_UNKNOWN : (LfLightLevel)s_minutes[i].light;
+    lf_sun_update(&s_sun, level, s_settings.sun_minutes);
+    lf_dark_update(&s_dark, level, s_settings.dark_minutes);
+    if (level != LF_LIGHT_UNKNOWN) {
+      s_latest = start + i * SECONDS_PER_MINUTE;
+    }
+  }
+  if (count > 0) {
+    s_from = end;
   }
 #endif
-  return LF_LIGHT_UNKNOWN;
+  return s_latest ? (int)((time(NULL) - s_latest) / SECONDS_PER_MINUTE) : LF_LIGHT_STALE_MINUTES;
+}
+
+// The Night theme's red backlight. The system drops the tint when something else takes the
+// screen, so it is set again whenever the face or the light comes back.
+static void prv_update_backlight(void) {
+  const bool red = s_settings.red_light && s_theme == LF_THEME_NIGHT;
+  if (red) {
+    light_set_color_rgb888(0xFF0000);
+  } else if (s_red) {
+    light_set_system_color();
+  }
+  s_red = red;
+}
+
+static void prv_backlight_handler(bool on) {
+  if (on) {
+    prv_update_backlight();
+  }
+}
+
+static void prv_focus_handler(bool in_focus) {
+  if (in_focus) {
+    prv_update_backlight();
+  }
 }
 
 // Which theme to show now: once a minute, and whenever settings or sun times change.
 static void prv_update_theme(void) {
-  if (s_settings.theme_mode == LF_THEME_MODE_AUTO) {
-    lf_sun_update(&s_sun, prv_light_level(), s_settings.sun_minutes);
-  }
   const int minute_of_day = s_now.tm_hour * 60 + s_now.tm_min;
-  s_night = lf_is_night(minute_of_day, s_sunrise, s_sunset, s_settings.night_from * 15,
-                                 s_settings.night_to * 15);
-  s_theme = lf_active_theme((LfThemeMode)s_settings.theme_mode, s_night, &s_sun);
+  s_sun_down = lf_is_night(minute_of_day, s_sunrise, s_sunset, s_settings.night_from * 15,
+                           s_settings.night_to * 15);
+  bool night = false;
+  if (s_settings.theme_mode == LF_THEME_MODE_AUTO) {
+    night = lf_night_theme(&s_dark, prv_feed_light(), s_sun_down);
+  }
+  s_theme = lf_active_theme((LfThemeMode)s_settings.theme_mode, night, &s_sun);
+  prv_update_backlight();
 }
 
 static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
@@ -427,7 +472,8 @@ static void prv_apply_preview_switches(LfSettings *s) {
 #endif
 #ifdef LF_TEXT_SIZES
   for (int slot = 0; slot < LF_SLOT_COUNT; slot++) {
-    s->medium[slot] = (LF_TEXT_SIZES >> slot) & 1;
+    static const int k_place[LF_SLOT_COUNT] = {1000, 100, 10, 1};
+    s->size[slot] = LF_TEXT_SIZES / k_place[slot] % 10;
   }
 #endif
 #ifdef LF_LEFT
@@ -557,6 +603,8 @@ static void prv_init(void) {
   s_bt_connected = connection_service_peek_pebble_app_connection();
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = prv_connection_handler});
   battery_state_service_subscribe(prv_battery_handler);
+  backlight_service_subscribe(prv_backlight_handler);
+  app_focus_service_subscribe_handlers((AppFocusHandlers){.did_focus = prv_focus_handler});
 
   app_message_register_inbox_received(prv_inbox);
   app_message_open(128, 64);
@@ -566,6 +614,8 @@ static void prv_deinit(void) {
   tick_timer_service_unsubscribe();
   connection_service_unsubscribe();
   battery_state_service_unsubscribe();
+  backlight_service_unsubscribe();
+  app_focus_service_unsubscribe();
   app_message_deregister_callbacks();
   window_destroy(s_window);
 }

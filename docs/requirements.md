@@ -60,10 +60,10 @@ does not copy any other watch face's code, artwork, name or font files.
 | C4 | Heart rate only offered on watches with a heart-rate sensor (Pebble Time 2; Pebble Round 2 has none), as a choice, not a default; uses the system's sampling, never forces faster sampling | Must |
 | C5 | Weather: °C/°F; cached on the watch; stale data marked; graceful offline | Must |
 | C6 | Weather source swappable (phone-side fetch today; Pebble Weather plugin when it is out of preview) | Should |
-| C7 | Each complication has its own color; each slot has its own text size, small or medium (default: medium, and small for the date on the right) | Must |
+| C7 | Each complication has its own color; each slot has its own text size, small or medium, and the wide bottom slot also large (default: medium, and small for the date on the right) | Must |
 | C8 | **Low-battery sign**, separate from the readings and unobtrusive, at 30% or less and not while charging. One of: a **small upright battery** (default) or **three dots** in the left slot, each in three levels (above 20%, above 10%, 10% or less); or the **last ticks disappear** one by one, from 4 minutes before 12 up to 12 itself, one for every 6% lost, so it is visible in low light too (on Pebble Time 2 this needs the minute track; without it the battery icon shows instead) | Must |
 | C12 | **Complications stay short:** at most 6 characters of text (plus an icon); longer readings are cut | Must |
-| C13 | **Complication font:** the most legible at this size, Pebble's own Gothic Bold (18 small, 24 medium; digits are narrow and need the larger one), drawn for the watch's pixels. The date can stand on **two lines**, weekday over day (default), so that wide weekdays such as MON don't constrain the font | Should |
+| C13 | **Complication font:** the most legible at this size, Pebble's own Gothic Bold (18 small, 24 medium, 28 large; digits are narrow and need the larger one), drawn for the watch's pixels. The date can stand on **two lines**, weekday over day (default), so that wide weekdays such as MON don't constrain the font | Should |
 | C10 | **The Pebble app's complication preferences:** any slot can show one of the readings the user ranked in the Pebble app (Settings → Plugins → Complications, up to five), read from `preferences/complications` on the phone. See ADR 0007 (proposed) | Should |
 | C11 | Readings from the phone (weather, plugin readings) are kept on the watch with their age, shown as stale after their validity, and kept across restarts, so the face works without the phone | Must |
 
@@ -75,7 +75,8 @@ does not copy any other watch face's code, artwork, name or font files.
 | T3 | **Save the current look as a named custom theme**; load/rename/delete custom themes | Must |
 | T4 | "Reset to defaults" restores the shipped default look | Must |
 | T5 | Export/import a theme as a short text code (shareable) | Could |
-| T6 | **Automatic theme** (the default): Light by day; Dark only after the watch has sensed full sun (the ambient light sensor's brightest level) for several minutes, back to Light once it hasn't for as long; Night from sunset to sunrise, to coincide with the phone's switch to red light. Sunset and sunrise come from the phone's location, with set hours as a fallback. A single fixed theme can be chosen instead | Should |
+| T6 | **Automatic theme** (the default), from the ambient light sensor: Light normally; Dark only after several minutes of full sun (the sensor's brightest level), back once it hasn't been there for as long; **Night after prolonged darkness** (its darkest level, for 10 minutes unless set otherwise), back after 3 minutes of light. A dim room changes nothing. Without light readings (no Health permission) Night runs from sunset to sunrise instead, from the phone's location, with set hours as a last resort. A single fixed theme can be chosen instead | Should |
+| T7 | **Red backlight with the Night theme** (on by default; Pebble Time 2, the watch with a color backlight): the face tints the light while it is showing. Menus and notifications keep the system's own color | Should |
 
 ### 3.5 Settings
 | ID | Requirement | Priority |

@@ -31,7 +31,8 @@
 //   23..26 sources        LfSource of the top, right, bottom and left slots
 //   27 stacked date       0/1: the weekday over the day
 //   28 text sizes         16 + a bit for each slot whose text is medium, else small (1 top, 2 right,
-//                         4 bottom, 8 left); any other value: the default sizes
+//                         4 bottom, 8 left), + 32 if the bottom one is large; any other value: the
+//                         default sizes
 //   29 Quiet Time style   0 Zz, 1 muted speaker
 //   30 low battery style  LfBatteryStyle
 //   31..66 colors          per theme (Light, Dark, Night), one per LfElement: 0 = the theme's own
@@ -39,7 +40,9 @@
 //                         to the Light look leaves the Dark and Night looks as they are.
 //   67 center pin         0 filled while the phone is connected and open when not, 1 the reverse.
 //   68 edges              LfEdges: how soft the hands' edges are
-//                         These two were added later: without them they take their defaults.
+//   69 dark minutes       minutes of darkness before the Night theme (1-60)
+//   70 red light          0/1: a red backlight with the Night theme
+//                         Bytes from 67 on were added later: without them they take their defaults.
 #include <stdbool.h>
 #include <stdint.h>
 #include "theme.h"
@@ -48,14 +51,18 @@
 #define LF_SETTINGS_VERSION 2
 #define LF_SETTINGS_FIELDS 29
 #define LF_SETTINGS_SIZES 16      // marks the text sizes byte
+#define LF_SETTINGS_BOTTOM_LARGE 32
 #define LF_SETTINGS_MIN_SIZE (2 + LF_SETTINGS_FIELDS + LF_THEME_COUNT * LF_EL_COUNT)
-#define LF_SETTINGS_SIZE (LF_SETTINGS_MIN_SIZE + 2)
+#define LF_SETTINGS_SIZE (LF_SETTINGS_MIN_SIZE + 4)
 
 // What a complication slot shows (C3). The status icons join the left slot whatever it shows.
 typedef enum {
   LF_SOURCE_OFF, LF_SOURCE_TEMPERATURE, LF_SOURCE_DATE, LF_SOURCE_STEPS, LF_SOURCE_HEART, LF_SOURCE_BATTERY,
   LF_SOURCE_COUNT
 } LfSource;
+
+// Pebble's Gothic Bold 18, 24 and 28.
+typedef enum { LF_TEXT_SMALL, LF_TEXT_MEDIUM, LF_TEXT_LARGE, LF_TEXT_COUNT } LfTextSize;
 
 typedef struct {
   uint8_t theme_mode;
@@ -81,11 +88,13 @@ typedef struct {
   uint8_t track;
   uint8_t source[4];        // LfSource by LfSlot: top, right, bottom, left
   uint8_t date_stacked;
-  uint8_t medium[4];        // by LfSlot: the text in the medium size, else small
+  uint8_t size[4];          // LfTextSize by LfSlot; large at the bottom only
   uint8_t quiet_style;
   uint8_t battery_style;    // LfBatteryStyle
   uint8_t open_pin;         // the center pin is open while connected, filled when not
   uint8_t edges;            // LfEdges
+  uint8_t dark_minutes;
+  uint8_t red_light;
   uint8_t colors[LF_THEME_COUNT][LF_EL_COUNT];   // 0: the theme's own color
 } LfSettings;
 
